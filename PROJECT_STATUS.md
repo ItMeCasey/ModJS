@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-11-13
+Updated: 2026-11-14
 Summary: ModJS 2026.11.35 is released on all ten builds (issues 2 to 6 closed; vein miner support, outlines, script key fix for 26.3); real-client frames exist only for NeoForge 26.3 and Forge 26.3.
 Spend: none
 
@@ -92,6 +92,9 @@ Spend: none
 - [x] 1.20.1 jars load in a normal game: the Forge jar is reobfuscated to the names a real game uses and uploaded for both loaders; seen loading, firing events and applying recipe changes in real Forge 47.4.28 and NeoForge 47.1.106 installs (w:4)
 - [~] Config API (2026.11.36 local): `Config.register` typed settings in `modjs/config/<name>.json5` with comments, validation, onChange, polling and `/modjs reload config`; plus first-run safety for the user's modjs folder (atomic writes, no overwrites, probe/ the only replaced file); unit tests and the headless self test pass on three builds, the other seven compile (w:4)
 - [~] Villager trades (2026.11.38 on branch villagers): `Villagers.addTrade/addTrades/replaceTrades/removeTrades/clearTrades` for professions and the wandering trader on all ten builds (26.x as data pack files and tags, 1.20.1 and 1.21.1 as trade lists), custom professions (`Villagers.profession`, job site POI, work sound, skin, level trades) registered on all ten builds; unit tests and the headless self test (a spawned villager of a custom profession rolls its trades) pass on all ten; not seen in a real village or client (w:5)
+- [x] ModJS's own settings in the loader's config (2026.11.39 local): `config/modjs-common.toml` as a NeoForge `ModConfigSpec` / Forge `ForgeConfigSpec` file with comments and allowed values, built from one list in shared code (`settings/ModSettings`), pushed into shared code on config load and reload, NeoForge config screen on 1.21.1 and 26.x; all ten builds compile; unit tests (`ModSettingsTest`, `ConfigTest`) pass (w:3)
+- [x] Settings migration: the first run without a toml imports every value of the old `modjs/config/unify.json` (all 16 keys, identical in every release since 2026.11.24), logs what was imported and what was invalid, then (toml re-read and checked, old file read cleanly, copy verified) moves the old file to `unify.json.back` with a header line and its exact content, leaves a corrupt or partly readable file in place, never overwrites a `.back` or an existing toml; unit tests use the files the released versions wrote plus edited, partial, empty, corrupt and wrong-type files (w:3)
+- [x] Script config files default to TOML (`<name>.toml`); a config that already has a `.json5` keeps using it untouched, a toml wins when both exist; documented on the wiki Config files page (w:2)
 
 ## VS Code extension and game dump
 - [x] `/modjs dump` (shared code, command on all ten builds): writes registries, tags, block states, recipes, loot table and advancement ids, command tree, game rules and mods into `modjs/probe/data/`, plus `ids.d.ts`, `tags.d.ts`, `states.d.ts`, `recipes.d.ts`, `overloads.d.ts` and `api.d.ts`; runs in 8 ms slices with chat progress; client dumps add language keys, resource pack file ids and key mappings; 18 unit tests; all ten builds compile (w:5)

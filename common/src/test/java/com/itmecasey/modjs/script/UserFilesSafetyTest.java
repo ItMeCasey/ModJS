@@ -2,6 +2,7 @@ package com.itmecasey.modjs.script;
 
 import com.itmecasey.modjs.config.ConfigManager;
 import com.itmecasey.modjs.config.ScriptConfig;
+import com.itmecasey.modjs.settings.ModSettings;
 import com.itmecasey.modjs.unify.UnifyFile;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -28,9 +29,13 @@ class UserFilesSafetyTest {
     @TempDir
     Path root;
 
+    @TempDir
+    Path gameConfig;
+
     @AfterEach
     void tearDown() {
         ConfigManager.clear();
+        ModSettings.reset();
     }
 
     private void put(String relative, byte[] bytes) throws IOException {
@@ -56,7 +61,6 @@ class UserFilesSafetyTest {
         put("data/mypack/recipes/x.json", "{\"type\":\"minecraft:crafting_shapeless\"}\n");
         put("assets/mypack/lang/en_us.json", "{\"item.mypack.ruby\":\"Ruby\"}\n");
         put("assets/mypack/textures/blob.bin", new byte[] {0, 1, 2, (byte) 0xFF, (byte) 0xFE, 10, 13});
-        put("config/unify.json", "{ \"prefer\": [\"mymod\"], \"note\": \"custom\" }\n");
         put("config/mypack.json5", "// my own comment\n{ \"speed\": 4, /* inline */ \"extra\": true }\n");
         put("config/mypack.json5.bak", "older backup\n");
         put("jsconfig.json", "{ \"compilerOptions\": { \"target\": \"ES5\" } }\n");
@@ -97,6 +101,7 @@ class UserFilesSafetyTest {
 
     private void runEverything() throws IOException {
         ScriptManager.setRoot(root);
+        ModSettings.configure(gameConfig, root);
         ScriptFolders.prepare(root);
         UnifyFile.applyStartup(root);
         UnifyFile.applyServer(root);

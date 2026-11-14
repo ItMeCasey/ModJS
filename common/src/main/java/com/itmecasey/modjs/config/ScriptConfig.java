@@ -88,6 +88,14 @@ public final class ScriptConfig {
         return schema;
     }
 
+    private boolean isToml() {
+        return file != null && file.getFileName().toString().endsWith(".toml");
+    }
+
+    private String render() {
+        return isToml() ? ConfigFormat.renderToml(schema, values) : ConfigFormat.render(schema, values);
+    }
+
     /** The file this config lives in, or null for a config that has no file (a client config on a dedicated server). */
     public Path file() {
         return file;
@@ -123,7 +131,7 @@ public final class ScriptConfig {
             @SuppressWarnings("unchecked")
             Map<String, Object> defaults = (Map<String, Object>) schema.defaultValue();
             values = defaults;
-            byte[] first = ConfigFormat.render(schema, values).getBytes(StandardCharsets.UTF_8);
+            byte[] first = render().getBytes(StandardCharsets.UTF_8);
             try {
                 if (SafeFiles.createIfAbsent(file, first)) {
                     lastWritten = first;
@@ -151,7 +159,7 @@ public final class ScriptConfig {
         }
         Object raw;
         try {
-            raw = ConfigFormat.parse(text);
+            raw = isToml() ? ConfigFormat.parseToml(text) : ConfigFormat.parse(text);
         } catch (ConfigFormat.ParseException e) {
             warn(file.getFileName() + " is not valid (" + e.getMessage() + "); keeping the current values and leaving the file as it is");
             return Set.of();
@@ -174,7 +182,7 @@ public final class ScriptConfig {
             return;
         }
         try {
-            byte[] next = ConfigFormat.render(schema, values).getBytes(StandardCharsets.UTF_8);
+            byte[] next = render().getBytes(StandardCharsets.UTF_8);
             if (Files.isRegularFile(file) && !java.util.Arrays.equals(Files.readAllBytes(file), lastWritten)) {
                 Path kept = SafeFiles.backup(file);
                 warn("kept a copy of the file you edited as " + kept.getFileName());

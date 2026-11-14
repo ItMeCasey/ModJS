@@ -71,6 +71,23 @@ class ConfigTest {
     }
 
     @Test
+    void tomlDefaultsRenderWithCommentsAndReadBackUnchanged() throws Exception {
+        ConfigSpec.GroupSpec s = schema();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> defaults = (Map<String, Object>) s.defaultValue();
+        String text = ConfigFormat.renderToml(s, defaults);
+        assertTrue(text.contains("# How fast it goes"));
+        assertTrue(text.contains("# Number from 0 to 10. Default: 1.5"));
+        assertTrue(text.contains("\n[nested]\n"));
+        assertTrue(text.contains("limit = 5"));
+        ConfigFormat.Validated again = ConfigFormat.validate(s, ConfigFormat.parseToml(text));
+        assertEquals(defaults, again.values());
+        assertTrue(again.problems().isEmpty(), again.problems().toString());
+        assertFalse(again.rewrite());
+        assertThrows(ConfigFormat.ParseException.class, () -> ConfigFormat.parseToml("speed = "));
+    }
+
+    @Test
     void missingKeysAreFilledInAndFlaggedForRewrite() throws Exception {
         ConfigFormat.Validated v = validate("{ \"speed\": 4 }");
         assertEquals(4.0, v.values().get("speed"));
@@ -136,11 +153,11 @@ class ConfigTest {
     @Test
     void theFileIsCreatedOnFirstRunNeverRewrittenByReloadsAndKeptWhenBroken() throws IOException {
         ScriptConfig config = ConfigManager.register("pack", ScriptConfig.Side.COMMON, schema());
-        Path file = root.resolve("config/pack.json5");
+        Path file = root.resolve("config/pack.toml");
         assertTrue(Files.isRegularFile(file));
         assertEquals(1.5, config.get("speed"));
         // a file from an older version of the schema: only one key. It is read, never rewritten by a reload.
-        String old = "{ \"speed\": 7 } // my note";
+        String old = "speed = 7 # my note\n";
         Files.writeString(file, old);
         assertTrue(config.reload());
         assertEquals(7.0, config.get("speed"));
@@ -148,15 +165,15 @@ class ConfigTest {
         assertEquals(old, Files.readString(file));
         // save() writes the whole file, and keeps a copy of the file the user wrote
         config.save();
-        assertTrue(Files.readString(file).contains("\"mode\": \"fast\""));
-        assertTrue(Files.readString(file).contains("// How fast it goes"));
-        assertEquals(old, Files.readString(root.resolve("config/pack.json5.bak")));
+        assertTrue(Files.readString(file).contains("mode = \"fast\""));
+        assertTrue(Files.readString(file).contains("# How fast it goes"));
+        assertEquals(old, Files.readString(root.resolve("config/pack.toml.bak")));
         config.save(); // unchanged since the last write: no second copy
-        assertFalse(Files.exists(root.resolve("config/pack.json5.bak-2")));
+        assertFalse(Files.exists(root.resolve("config/pack.toml.bak-2")));
         // a broken file is left alone and the values stay
-        Files.writeString(file, "{ speed: ");
+        Files.writeString(file, "speed = ");
         assertFalse(config.reload());
-        assertEquals("{ speed: ", Files.readString(file));
+        assertEquals("speed = ", Files.readString(file));
         assertEquals(7.0, config.get("speed"));
     }
 
@@ -171,16 +188,63 @@ class ConfigTest {
         assertEquals(2.0, config.get("speed"));
         assertEquals(8L, config.get("nested.limit"));
         config.save();
-        assertTrue(Files.readString(root.resolve("config/pack.json5")).contains("\"speed\": 2.0"));
+        assertTrue(Files.readString(root.resolve("config/pack.toml")).contains("speed = 2.0"));
         assertEquals(null, config.get("nope"));
+    }
+
+    @Test
+    void aNewConfigIsWrittenAsTomlWithTablesAndComments() throws IOException {
+        ConfigManager.register("pack", ScriptConfig.Side.COMMON, schema());
+        String text = Files.readString(root.resolve("config/pack.toml"));
+        assertTrue(text.contains("# How fast it goes"));
+        assertTrue(text.contains("speed = 1.5"));
+        assertTrue(text.contains("mode = \"fast\""));
+        assertTrue(text.contains("[nested]"));
+        assertFalse(Files.exists(root.resolve("config/pack.json5")));
+        // the file reads back as the same values
+        ScriptConfig again = ConfigManager.register("pack", ScriptConfig.Side.COMMON, schema());
+        assertTrue(again.file().getFileName().toString().endsWith(".toml"));
+        assertEquals(1.5, again.get("speed"));
+        assertEquals("fast", again.get("mode"));
+    }
+
+    @Test
+    void aConfigThatAlreadyHasAJson5FileKeepsUsingItAndTheFileIsNotConverted() throws IOException {
+        Path file = root.resolve("config/legacy.json5");
+        Files.createDirectories(file.getParent());
+        String mine = "// mine\n{ speed: 7, mode: 'slow' }\n";
+        Files.writeString(file, mine);
+        ScriptConfig config = ConfigManager.register("legacy", ScriptConfig.Side.COMMON, schema());
+        assertEquals(file, config.file());
+        assertEquals(7.0, config.get("speed"));
+        assertEquals("slow", config.get("mode"));
+        assertEquals(mine, Files.readString(file));
+        assertFalse(Files.exists(root.resolve("config/legacy.toml")));
+        config.save();
+        assertTrue(Files.readString(file).contains("\"speed\": 7.0"));
+        assertEquals(mine, Files.readString(root.resolve("config/legacy.json5.bak")));
+        assertFalse(Files.exists(root.resolve("config/legacy.toml")));
+    }
+
+    @Test
+    void aTomlFileWinsWhenBothExistAndANumberWithoutADecimalPointIsRead() throws IOException {
+        Path dir = root.resolve("config");
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("both.json5"), "{ speed: 2 }");
+        Files.writeString(dir.resolve("both.toml"), "speed = 9\n[nested]\nlimit = 3\n");
+        ScriptConfig config = ConfigManager.register("both", ScriptConfig.Side.COMMON, schema());
+        assertTrue(config.file().getFileName().toString().endsWith(".toml"));
+        assertEquals(9.0, config.get("speed"));
+        assertEquals(3L, config.get("nested.limit"));
+        assertEquals("{ speed: 2 }", Files.readString(dir.resolve("both.json5")));
     }
 
     @Test
     void sidesChooseTheFileName() {
         ConfigManager.register("a", ScriptConfig.Side.COMMON, schema());
         ConfigManager.register("b", ScriptConfig.Side.SERVER, schema());
-        assertTrue(Files.isRegularFile(root.resolve("config/a.json5")));
-        assertTrue(Files.isRegularFile(root.resolve("config/b-server.json5")));
+        assertTrue(Files.isRegularFile(root.resolve("config/a.toml")));
+        assertTrue(Files.isRegularFile(root.resolve("config/b-server.toml")));
         assertEquals(List.of("a", "b"), ConfigManager.serverSide().stream().map(c -> c.name).toList());
     }
 
@@ -236,8 +300,8 @@ class ConfigTest {
         ConfigManager.pollNow(false);
         assertEquals("speed=3", String.valueOf(eval("seen.join(',')")));
         // an edit of the file
-        Path file = root.resolve("config/pack.json5");
-        Files.writeString(file, "{ \"speed\": 6, \"mode\": \"slow\" }");
+        Path file = root.resolve("config/pack.toml");
+        Files.writeString(file, "speed = 6\nmode = \"slow\"\n");
         Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis() + 5000));
         ConfigManager.pollNow(false);
         assertEquals("speed=3,speed+mode=6", String.valueOf(eval("seen.join(',')")));

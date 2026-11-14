@@ -97,19 +97,19 @@ class ConfigCrossScriptTest {
     void saveFromAnotherScriptWritesTheFileAndKeepsACopyOfAnEditedOne() throws IOException {
         registerShared();
         run(ScriptType.SERVER, "var b = Config.get('shared'); b.value = 5; b.save();");
-        Path file = root.resolve("config/shared.json5");
-        assertTrue(Files.readString(file).contains("\"value\": 5.0"));
-        assertFalse(Files.exists(root.resolve("config/shared.json5.bak")), "a file ModJS wrote itself needs no copy");
+        Path file = root.resolve("config/shared.toml");
+        assertTrue(Files.readString(file).contains("value = 5.0"));
+        assertFalse(Files.exists(root.resolve("config/shared.toml.bak")), "a file ModJS wrote itself needs no copy");
         // the user edits the file; the other script saves
-        String edited = "// mine\n{ \"value\": 3 }\n";
+        String edited = "# mine\nvalue = 3\n";
         Files.writeString(file, edited);
         run(ScriptType.CLIENT, "var c = Config.get('shared'); c.reload();");
         assertEquals(3.0, number(ScriptType.STARTUP, "a.value"));
         run(ScriptType.CLIENT, "c.value = 4; c.save();");
-        assertEquals(edited, Files.readString(root.resolve("config/shared.json5.bak")));
-        assertTrue(Files.readString(file).contains("\"value\": 4.0"));
+        assertEquals(edited, Files.readString(root.resolve("config/shared.toml.bak")));
+        assertTrue(Files.readString(file).contains("value = 4.0"));
         run(ScriptType.SERVER, "b.save();");
-        assertFalse(Files.exists(root.resolve("config/shared.json5.bak-2")));
+        assertFalse(Files.exists(root.resolve("config/shared.toml.bak-2")));
     }
 
     @Test
@@ -162,8 +162,8 @@ class ConfigCrossScriptTest {
         assertEquals(before + 1, ConfigManager.notices().size());
         assertTrue(ConfigManager.notices().get(before).contains("already registered as a common config"));
         assertEquals("true", text(ScriptType.SERVER, "f.y"));
-        assertTrue(Files.isRegularFile(root.resolve("config/dup.json5")));
-        assertFalse(Files.exists(root.resolve("config/dup-server.json5")));
+        assertTrue(Files.isRegularFile(root.resolve("config/dup.toml")));
+        assertFalse(Files.exists(root.resolve("config/dup-server.toml")));
     }
 
     private static java.util.List<String> List_of() {

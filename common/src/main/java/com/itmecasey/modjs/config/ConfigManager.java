@@ -4,6 +4,7 @@ import com.itmecasey.modjs.script.PlatformBinding;
 import com.itmecasey.modjs.script.ScriptManager;
 import com.itmecasey.modjs.script.ScriptType;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -83,10 +84,21 @@ public final class ConfigManager {
         }
         // a client config has no file on a dedicated server: it holds its defaults and nothing else
         boolean hasFile = side != ScriptConfig.Side.CLIENT || new PlatformBinding().isClient();
-        ScriptConfig created = new ScriptConfig(name, side, schema, hasFile ? directory().resolve(name + side.suffix + ".json5") : null);
+        ScriptConfig created = new ScriptConfig(name, side, schema, hasFile ? fileFor(name, side) : null);
         CONFIGS.put(name, created);
         created.load();
         return created;
+    }
+
+    /**
+     * The file of a config: {@code <name>.toml} for a new config, but a config that already has a {@code <name>.json5} (and no toml) keeps using that
+     * file, so the files scripts and users wrote earlier are read as they are and never converted.
+     */
+    static Path fileFor(String name, ScriptConfig.Side side) {
+        String base = name + side.suffix;
+        Path toml = directory().resolve(base + ".toml");
+        Path json = directory().resolve(base + ".json5");
+        return !Files.exists(toml) && Files.isRegularFile(json) ? json : toml;
     }
 
     /** A registered config, or null when no script has registered that name (yet). */

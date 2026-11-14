@@ -1,0 +1,11 @@
+{
+  "registerMaterials": "yes",
+  "materials": 5,
+  "kinds": ["ingot", {"a": 1}],
+  "colors": [1, 2],
+  "inputs": "bogus",
+  "autoFluids": true,
+  "swapInventories": 0,
+  "futureKey": 1,
+  "_help": "text"
+}

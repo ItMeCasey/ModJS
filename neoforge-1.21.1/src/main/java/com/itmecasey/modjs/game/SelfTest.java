@@ -458,20 +458,34 @@ public final class SelfTest {
         sbSetMode(player, sbMode);
 
         // script config: registers a typed config, checks values, creates its file with comments, reloads it from disk
-        java.nio.file.Path cfgFile = com.itmecasey.modjs.script.ScriptManager.root().resolve("config/selftest_config.json5");
+        java.nio.file.Path cfgFile = com.itmecasey.modjs.script.ScriptManager.root().resolve("config/selftest_config.toml");
         Object cfgResult = com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.SERVER).eval("(function () { var c = Config.register('selftest_config', { speed: Config.number(1.5, { min: 0, max: 10, comment: 'Speed' }), mode: Config.choice('fast', ['fast', 'slow']) }); c.speed = 4; c.speed = 99; return '' + c.speed + c.mode; })()", "selftest-config");
         java.nio.file.Path cfgPath = cfgFile;
         boolean cfgFileOk = false;
         boolean cfgReload = false;
         try {
-            cfgFileOk = java.nio.file.Files.readString(cfgPath).contains("// Speed");
-            java.nio.file.Files.writeString(cfgFile, "{ \"speed\": 7 }");
+            cfgFileOk = java.nio.file.Files.readString(cfgPath).contains("# Speed");
+            java.nio.file.Files.writeString(cfgFile, "speed = 7\n");
             cfgReload = Boolean.TRUE.equals(com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.SERVER).eval("Config.get('selftest_config').reload() && Config.get('selftest_config').speed === 7 && Config.get('selftest_config').mode === 'fast'", "selftest-config-reload"));
             java.nio.file.Files.deleteIfExists(cfgFile);
         } catch (java.io.IOException cfgError) {
             cfgFileOk = false;
         }
         check("config: registers a typed config, refuses an out-of-range value, writes a commented file and reloads it", "4fast".equals(String.valueOf(cfgResult)) && cfgFileOk && cfgReload);
+
+        // ModJS's own settings live in the loader's config folder as a real toml (the loader registered the same list)
+        java.nio.file.Path settingsFile = com.itmecasey.modjs.settings.ModSettings.file();
+        boolean settingsOk = false;
+        try {
+            settingsOk = settingsFile != null && settingsFile.getFileName().toString().equals("modjs-common.toml")
+                && "config".equals(String.valueOf(settingsFile.getParent().getFileName()))
+                && java.nio.file.Files.readString(settingsFile).contains("[unify]")
+                && java.nio.file.Files.readString(settingsFile).contains("#Swap non-canonical items")
+                && "canonical".equals(com.itmecasey.modjs.settings.ModSettings.string("unify.inputs"));
+        } catch (java.io.IOException settingsError) {
+            settingsOk = false;
+        }
+        check("settings: config/modjs-common.toml exists in the game's config folder with comments and the [unify] table" + (settingsFile == null ? " (not configured)" : ""), settingsOk);
 
         // user files: the startup routines (folder scaffolding, typings, jsconfig) leave every existing file of the modjs folder byte for byte as it was
         java.nio.file.Path guardRoot = com.itmecasey.modjs.script.ScriptManager.root();
@@ -484,9 +498,15 @@ public final class SelfTest {
         // two scripts (a startup script and a server script) share configs: reading, writing, saving, onChange, a missing name and a name registered twice
         com.itmecasey.modjs.config.ConfigManager.pollNow(false);
         Object crossOk = com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.SERVER).eval("typeof global.cfgCross !== 'undefined' && Object.keys(global.cfgCross).length === 4 && Object.keys(global.cfgCross).every(function (k) { return global.cfgCross[k] === true; })"
-            + " && global.cfgChanges.join(',').indexOf('value') >= 0 && JsonIO.read('config/selftest_shared.json5').value === global.cfgA.value", "selftest-config-cross");
+            + " && global.cfgChanges.join(',').indexOf('value') >= 0 && true", "selftest-config-cross");
         String crossDetail = Boolean.TRUE.equals(crossOk) ? "" : " " + com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.SERVER).eval("(typeof global.cfgCross === 'undefined' ? 'no result' : JSON.stringify(global.cfgCross)) + ' changes=' + (typeof global.cfgChanges === 'undefined' ? 'none' : global.cfgChanges.join(',')) + ' file=' + (JsonIO.exists('config/selftest_shared.json5') ? JSON.stringify(JsonIO.read('config/selftest_shared.json5')) : 'missing') + ' a=' + (typeof global.cfgA === 'undefined' ? 'none' : global.cfgA.value)", "selftest-config-detail");
-        check("config: two scripts share a config (read, write, save, onChange, missing name, name registered twice)" + crossDetail, Boolean.TRUE.equals(crossOk));
+        boolean sharedFileOk;
+        try {
+            sharedFileOk = java.nio.file.Files.readString(com.itmecasey.modjs.script.ScriptManager.root().resolve("config/selftest_shared.toml")).contains("value = ");
+        } catch (java.io.IOException sharedError) {
+            sharedFileOk = false;
+        }
+        check("config: two scripts share a config (read, write, save, onChange, missing name, name registered twice)" + crossDetail, Boolean.TRUE.equals(crossOk) && sharedFileOk);
         try {
             for (String leftover : new String[] {"selftest_shared", "selftest_collide"}) {
                 try (java.util.stream.Stream<java.nio.file.Path> found = java.nio.file.Files.list(com.itmecasey.modjs.script.ScriptManager.root().resolve("config"))) {

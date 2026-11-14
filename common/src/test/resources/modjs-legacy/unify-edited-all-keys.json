@@ -1,0 +1,44 @@
+{
+  "_help": "Unify items like the old Ore Dictionary. Set registerMaterials to true to add ModJS items for the materials below. See docs/REFERENCE.md.",
+  "registerMaterials": true,
+  "materials": [
+    "tin",
+    "mythril"
+  ],
+  "kinds": [
+    "ingot",
+    "dust",
+    "plate"
+  ],
+  "includeVanilla": true,
+  "colors": {
+    "tin": 13226969,
+    "mythril": 8374005
+  },
+  "prefer": [
+    "create",
+    "mekanism",
+    "modjs"
+  ],
+  "auto": [
+    "ingots",
+    "ores"
+  ],
+  "autoFluids": true,
+  "oreWorldgen": true,
+  "oreChunks": true,
+  "inputs": "tag",
+  "skipMods": [
+    "thermal"
+  ],
+  "skipItems": [
+    "minecraft:copper_ingot",
+    "#c:dusts"
+  ],
+  "skipRecipes": [
+    "mymod:special",
+    "minecraft:iron_ingot_from_nuggets"
+  ],
+  "swapInventories": false,
+  "convertRecipes": false
+}

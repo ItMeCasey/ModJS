@@ -1,5 +1,5 @@
 // Config example: settings with limits, a nested group, and a callback when the file changes.
-// Put this in server_scripts. The file is created as modjs/config/example.json5 on first run.
+// Put this in server_scripts. The file is created as modjs/config/example.toml on first run.
 const cfg = Config.register('example', {
   speed: Config.number(1.5, { min: 0, max: 10, comment: 'Movement speed' }),
   enabled: Config.bool(true),

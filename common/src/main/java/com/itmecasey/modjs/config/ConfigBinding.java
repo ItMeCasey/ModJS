@@ -260,8 +260,8 @@ public final class ConfigBinding extends ScriptableObject {
     // -- register --------------------------------------------------------------------------------------------------------------
 
     /**
-     * {@code Config.register(name, schema, { side: 'common' | 'client' | 'server' })}. The file is {@code modjs/config/<name>.json5}
-     * ({@code <name>-client.json5} and {@code <name>-server.json5} for the other sides).
+     * {@code Config.register(name, schema, { side: 'common' | 'client' | 'server' })}. The file is {@code modjs/config/<name>.toml} (an existing {@code <name>.json5} keeps being used)
+     * ({@code <name>-client.toml} and {@code <name>-server.toml} for the other sides).
      */
     private static Object register(Context cx, Scriptable scope, Object[] args) {
         String name = text(args, 0, "Config.register");

@@ -1,0 +1,21 @@
+{
+  "_help": "Unify items like the old Ore Dictionary. Set registerMaterials to true to add ModJS items for the materials below. See docs/REFERENCE.md.",
+  "registerMaterials": false,
+  "materials": [],
+  "kinds": [],
+  "includeVanilla": false,
+  "colors": {},
+  "prefer": [
+    "modjs"
+  ],
+  "auto": [],
+  "autoFluids": false,
+  "oreWorldgen": false,
+  "oreChunks": false,
+  "inputs": "canonical",
+  "skipMods": [],
+  "skipItems": [],
+  "skipRecipes": [],
+  "swapInventories": true,
+  "convertRecipes": true
+}

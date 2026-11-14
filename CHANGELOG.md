@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.11.39
+
+All ten builds (the settings code is shared; each build registers the loader's own config spec).
+
+- **ModJS's own settings are a real mod config.** They are in `config/modjs-common.toml` (a NeoForge `ModConfigSpec` / Forge `ForgeConfigSpec` file with a comment per setting and the allowed values listed), built from one list in shared code and pushed into the shared code when the loader loads or reloads the file. NeoForge 1.21.1 and newer show them on the mod's config screen. The `[unify]` table holds what `modjs/config/unify.json` held (`registerMaterials`, `materials`, `kinds`, `includeVanilla`, `colors`, `prefer`, `auto`, `autoFluids`, `oreWorldgen`, `oreChunks`, `inputs`, `skipMods`, `skipItems`, `skipRecipes`, `swapInventories`, `convertRecipes`); `colors` is now a list of `"name=#rrggbb"`.
+- **Nothing is lost when you update.** When `modjs-common.toml` does not exist and `modjs/config/unify.json` does, every value you set is imported once under the same name; invalid values use the default and are logged, unknown keys are ignored, and the log lists what was imported. After checking that the new toml holds every migrated value and that the old file was read without a problem, ModJS moves `unify.json` to `unify.json.back` (a first line says where and why it migrated, then the exact original content; an existing `.back` is never overwritten, the next is `.back2`) and logs one line with the paths. If anything fails, or the old file is corrupt or only partly readable, `unify.json` stays where it is and the log says why. Once the toml exists nothing is imported again, so a toml you edited is never overwritten. Every released version (2026.11.24 and later) wrote the same file, and the unit tests import the exact files they wrote and files edited from them, including empty, corrupt, partial and wrong-type ones.
+- **Script configs default to TOML.** `Config.register('name', ...)` now creates `modjs/config/name.toml` (a `#` comment per entry, a `[table]` per group) instead of `name.json5`. A config that already has a `name.json5` keeps using that file as it is (read and saved as JSON with comments, never converted), and a toml wins when both exist. The format is documented on the wiki's Config files page.
+
 ## 2026.11.38
 
 All ten builds.

@@ -8,6 +8,7 @@ import com.itmecasey.modjs.recipe.RecipeChanges;
 import com.itmecasey.modjs.unify.TagIndex;
 import com.itmecasey.modjs.unify.Unifier;
 import com.itmecasey.modjs.unify.UnifyConfig;
+import com.itmecasey.modjs.settings.ModSettings;
 import com.itmecasey.modjs.unify.UnifyFile;
 import com.itmecasey.modjs.unify.UnifyMaterials;
 import org.junit.jupiter.api.AfterEach;
@@ -133,13 +134,21 @@ class UnifyExtrasTest {
         assertFalse(RecipeChanges.mapFluids(json("{\"fluid\":\"keep:me\"}"), id -> null));
     }
 
+    @org.junit.jupiter.api.AfterEach
+    void resetSettings() {
+        ModSettings.reset();
+    }
+
     @Test
-    void configFileIsCreatedAndRead(@TempDir Path root) throws Exception {
+    void settingsFileIsCreatedAndRead(@TempDir Path root) throws Exception {
+        ModSettings.configure(root.resolve("game-config"), root);
         UnifyFile.applyStartup(root);
-        Path file = root.resolve("config").resolve("unify.json");
+        Path file = root.resolve("game-config").resolve("modjs-common.toml");
         assertTrue(Files.isRegularFile(file));
         assertTrue(UnifyConfig.materialSpecs().isEmpty());
-        Files.writeString(file, "{\"registerMaterials\":true,\"materials\":[\"tin\"],\"kinds\":[\"ingot\"],\"prefer\":[\"create\"],\"auto\":[\"ingots\"],\"inputs\":\"tag\",\"skipMods\":[\"mekanism\"],\"swapInventories\":false}");
+        Files.writeString(file, "[unify]\n\tregisterMaterials = true\n\tmaterials = [\"tin\"]\n\tkinds = [\"ingot\"]\n\tprefer = [\"create\"]\n\tauto = [\"ingots\"]\n"
+            + "\tinputs = \"tag\"\n\tskipMods = [\"mekanism\"]\n\tswapInventories = false\n");
+        ModSettings.load();
         UnifyFile.applyStartup(root);
         assertEquals(1, UnifyConfig.materialSpecs().size());
         UnifyFile.applyServer(root);

@@ -1,0 +1,5 @@
+{
+  "registerMaterials": true,
+  "materials": ["tin"],
+  "inputs": "tag"
+}

@@ -59,6 +59,7 @@ public class ModJS {
         });
         com.itmecasey.modjs.unify.ColorSampler.setFinder(com.itmecasey.modjs.unify.ModTextureFinder.create());
         ScriptManager.setRoot(FMLPaths.GAMEDIR.get().resolve(MOD_ID));
+        ModJSConfig.register(modBus, container);
         LOGGER.info("ModJS loading scripts from {}", ScriptManager.root());
         ScriptFolders.prepare(ScriptManager.root());
 

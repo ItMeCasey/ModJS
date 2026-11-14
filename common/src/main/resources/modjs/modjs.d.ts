@@ -794,7 +794,7 @@ type ConfigObject<S> = ConfigValues<S> & ConfigMethods;
 /** Typed config files in modjs/config. */
 declare const Config: {
   /**
-   * Registers a config and reads (or creates) its file: modjs/config/<name>.json5, <name>-client.json5 or <name>-server.json5.
+   * Registers a config and reads (or creates) its file: modjs/config/<name>.toml, <name>-client.toml or <name>-server.toml (TOML; a config that already has a .json5 file keeps using it).
    * Missing entries are added with their defaults; wrong or out-of-range values are replaced by the default with a log line.
    */
   register<S extends ConfigSchema>(name: string, schema: S, options?: { side?: 'common' | 'client' | 'server' }): ConfigObject<S>;

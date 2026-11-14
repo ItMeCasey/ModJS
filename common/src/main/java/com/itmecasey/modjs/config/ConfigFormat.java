@@ -14,8 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The config file format: JSON with {@code //} comments, written with a comment above every entry (the file extension is {@code .json5}).
- * Reading accepts JSON5-style leniency (comments, unquoted names, single quotes); writing always produces plain quoted keys.
+ * The config file formats. New configs are written as TOML ({@code <name>.toml}, a {@code #} comment above every entry, a {@code [table]} per group).
+ * Configs that already have a {@code <name>.json5} keep using it: JSON with {@code //} comments, written with a comment above every entry; reading
+ * it accepts JSON5-style leniency (comments, unquoted names, single quotes) and writing produces plain quoted keys.
  */
 public final class ConfigFormat {
     private static final Gson GSON = new Gson();
@@ -54,6 +55,29 @@ public final class ConfigFormat {
         } catch (RuntimeException | java.io.IOException e) {
             throw new ParseException(e.getMessage() == null ? e.toString() : e.getMessage().replace('\n', ' '));
         }
+    }
+
+    /** Parses TOML file text into the same plain values as {@link #parse(String)} (every number is a double). Empty text is an empty table. */
+    public static Object parseToml(String text) throws ParseException {
+        try {
+            return numbersAsDoubles(com.itmecasey.modjs.settings.Toml.parse(text));
+        } catch (com.itmecasey.modjs.settings.Toml.ParseException e) {
+            throw new ParseException(e.getMessage());
+        }
+    }
+
+    private static Object numbersAsDoubles(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            map.forEach((k, v) -> out.put(String.valueOf(k), numbersAsDoubles(v)));
+            return out;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> out = new ArrayList<>();
+            list.forEach(v -> out.add(numbersAsDoubles(v)));
+            return out;
+        }
+        return value instanceof Long l ? (Object) l.doubleValue() : value;
     }
 
     private static Object plain(JsonElement element) {
@@ -157,6 +181,50 @@ public final class ConfigFormat {
         writeGroup(out, schema, values, 0);
         out.append('\n');
         return out.toString();
+    }
+
+    /** The TOML file text for the values: entries of a group first, each with a {@code #} comment above it, then a {@code [table]} per nested group. */
+    public static String renderToml(ConfigSpec.GroupSpec schema, Map<String, Object> values) {
+        StringBuilder out = new StringBuilder();
+        writeToml(out, schema, values, "");
+        return out.toString();
+    }
+
+    private static void writeToml(StringBuilder out, ConfigSpec.GroupSpec spec, Map<String, Object> values, String path) {
+        if (!path.isEmpty()) {
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            for (String line : comment(spec)) {
+                out.append("# ").append(line).append('\n');
+            }
+            out.append('[').append(path).append("]\n");
+        }
+        boolean first = path.isEmpty();
+        for (Map.Entry<String, ConfigSpec> child : spec.children.entrySet()) {
+            if (child.getValue() instanceof ConfigSpec.GroupSpec) {
+                continue;
+            }
+            if (!first) {
+                out.append('\n');
+            }
+            first = false;
+            for (String line : comment(child.getValue())) {
+                out.append("# ").append(line).append('\n');
+            }
+            Object value = values.get(child.getKey());
+            out.append(com.itmecasey.modjs.settings.Toml.key(child.getKey())).append(" = ")
+                .append(com.itmecasey.modjs.settings.Toml.value(value == null ? child.getValue().defaultValue() : value)).append('\n');
+        }
+        for (Map.Entry<String, ConfigSpec> child : spec.children.entrySet()) {
+            if (child.getValue() instanceof ConfigSpec.GroupSpec nested) {
+                Object inner = values.get(child.getKey());
+                @SuppressWarnings("unchecked")
+                Map<String, Object> innerValues = inner instanceof Map<?, ?> ? (Map<String, Object>) inner : Map.of();
+                String next = (path.isEmpty() ? "" : path + ".") + com.itmecasey.modjs.settings.Toml.key(child.getKey());
+                writeToml(out, nested, innerValues, next);
+            }
+        }
     }
 
     private static void writeGroup(StringBuilder out, ConfigSpec.GroupSpec spec, Map<String, Object> values, int depth) {
