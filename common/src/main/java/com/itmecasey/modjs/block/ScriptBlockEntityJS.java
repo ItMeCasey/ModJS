@@ -51,4 +51,17 @@ public interface ScriptBlockEntityJS {
     void sync();
 
     boolean isClientSide();
+
+    /** The id of the dimension this block entity is in, such as {@code minecraft:overworld} (empty when not placed in a level). */
+    default String getDimension() {
+        return "";
+    }
+
+    /**
+     * The scripted block entity at an offset from this one, or null when there is none (no block entity, a block entity that is not a
+     * scripted block, or an unloaded chunk). Lets a tick handler hand items to the next block: {@code be.neighbor(1, 0, 0)}.
+     */
+    default ScriptBlockEntityJS neighbor(int dx, int dy, int dz) {
+        return null;
+    }
 }

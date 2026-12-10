@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+For scripted games built on ModJS (a whole mod made from scripts). The pack, stagger and `fill` pieces are in shared code; the block entity, block look and shape, force-loading and creative tab pieces are on NeoForge 26.2 only until they are ported.
+
+- **Script packs from other mods.** `ScriptManager.addRoot(path)` adds a folder (or a folder inside a mod's jar) laid out like `modjs/`. Its scripts, assets and data load first, so the game folder's own files override them; `require('lib/x')` looks in the game folder first, then in each pack. A mod calls it before the startup scripts run.
+- **Scripted block entities reach their neighbors (NeoForge 26.2).** `be.getDimension()` and `be.neighbor(dx, dy, dz)` (the scripted block entity at an offset, or `null`) let a tick handler hand items on with `be.neighbor(1, 0, 0).insert(id, count)`. `Utils.blockEntity(...)` and `event.blockEntity` now also have `insert`, `getData`, `setData`, `getValue`, `setValue` and `isScripted()`, so a click handler can keep a cooldown in a scripted block's data.
+- **Tick staggering.** `.stagger(true)` on a scripted block spreads `onTick(interval, ...)` over the interval by block position, so a thousand blocks do not all run on the same tick. Off by default, so existing scripts keep their timing.
+- **Block look and shape (NeoForge 26.2).** `.noOcclusion()`, `.noCollision()`, `.shape([[x1, y1, z1, x2, y2, z2], ...])` (pixel units, 0 to 16) and `.renderType('solid' | 'cutout' | 'cutout_mipped' | 'translucent')`, which is written into the generated model.
+- **`level.fill(x1, y1, z1, x2, y2, z2, block)`** fills a box and returns how many blocks changed (limit 262,144 blocks per call), and **`level.forceLoad(chunkX, chunkZ, on)`** keeps a chunk loaded (NeoForge 26.2; other builds return `false`).
+- **Creative tabs can lose items (NeoForge 26.2).** In `StartupEvents.modifyCreativeTab`, `event.remove(...ids)` and `event.removeAll()` take items out of a tab, including the game's own, and ModJS runs this after other mods have filled the tab.
+
 ## 2026.12.2
 
 (2026.12.1 was tagged but its release build failed on one test, so it was never published; this release carries the same changes plus the fix.)

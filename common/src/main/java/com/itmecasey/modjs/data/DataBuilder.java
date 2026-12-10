@@ -43,7 +43,9 @@ public final class DataBuilder {
         data.clear();
         RecipeChanges.reset();
         TagChanges.reset();
-        FolderImporter.importInto(ScriptManager.root().resolve("data"), data);
+        for (java.nio.file.Path packRoot : ScriptManager.roots()) {
+            FolderImporter.importInto(packRoot.resolve("data"), data);
+        }
         Scheduler.reset();
         PersistentBinding.resetCache();
         com.itmecasey.modjs.unify.UnifyConfig.resetServer();
@@ -91,7 +93,9 @@ public final class DataBuilder {
 
     public static void buildClientAssets(GeneratedData data) {
         data.clear();
-        FolderImporter.importInto(ScriptManager.root().resolve("assets"), data);
+        for (java.nio.file.Path packRoot : ScriptManager.roots()) {
+            FolderImporter.importInto(packRoot.resolve("assets"), data);
+        }
         ScriptManager.of(ScriptType.CLIENT).reload();
 
         EventGroups.CLIENT.post("highPriorityAssets", new DataEventJS(data));

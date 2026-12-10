@@ -89,6 +89,9 @@ final class BlockModels {
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
         model.add("textures", textures);
+        if (block.renderTypeId() != null) {
+            model.addProperty("render_type", block.renderTypeId());
+        }
         return model;
     }
 }

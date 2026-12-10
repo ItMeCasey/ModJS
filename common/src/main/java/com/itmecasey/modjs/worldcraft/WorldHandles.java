@@ -70,6 +70,11 @@ public final class WorldHandles {
         /** Removes the block without dropping anything. */
         void removeBlock(int x, int y, int z);
 
+        /** Keeps a chunk loaded (or lets it unload again). Returns false when the build has no way to do it or nothing changed. */
+        default boolean forceLoad(int chunkX, int chunkZ, boolean on) {
+            return false;
+        }
+
         void spawnItem(double x, double y, double z, String itemId, int count);
 
         /** Runs a command as the server with the position as its origin. */

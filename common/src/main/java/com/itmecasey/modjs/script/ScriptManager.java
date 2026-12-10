@@ -65,6 +65,32 @@ public final class ScriptManager {
         return root;
     }
 
+    /** Extra script packs, for example the {@code modjs/} folder inside another mod's jar. They load before the game folder's scripts. */
+    private static final List<Path> EXTRA_ROOTS = new CopyOnWriteArrayList<>();
+
+    /**
+     * Adds a script pack: a folder (or a folder inside a jar) laid out like the game's {@code modjs/} folder, with
+     * {@code startup_scripts}, {@code server_scripts}, {@code client_scripts}, {@code assets} and {@code data}. Call it before
+     * the startup scripts run. Its scripts, assets and data load first, so the game folder's own files can override them.
+     */
+    public static void addRoot(Path packRoot) {
+        if (packRoot != null && !EXTRA_ROOTS.contains(packRoot)) {
+            EXTRA_ROOTS.add(packRoot);
+        }
+    }
+
+    /** Removes every added pack. For tests; the game never unloads a pack. */
+    public static void clearRoots() {
+        EXTRA_ROOTS.clear();
+    }
+
+    /** Every folder to read assets and data from, in load order: the added packs, then the game folder. */
+    public static List<Path> roots() {
+        List<Path> all = new ArrayList<>(EXTRA_ROOTS);
+        all.add(root);
+        return all;
+    }
+
     private final ScriptType type;
     private final ScriptConsole console;
     private final List<String> errors = new CopyOnWriteArrayList<>();
@@ -131,19 +157,11 @@ public final class ScriptManager {
             return;
         }
 
-        List<Path> files = new ArrayList<>();
-        try (Stream<Path> walk = Files.walk(dir)) {
-            walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".js")).sorted().forEach(files::add);
-        } catch (IOException e) {
-            LOGGER.error("Could not list {}", dir, e);
-            errors.add("Could not list " + dir + ": " + e.getMessage());
-            return;
-        }
-
         List<Loaded> loaded = new ArrayList<>();
-        for (Path file : files) {
-            readFile(dir, file, loaded);
+        for (Path packRoot : EXTRA_ROOTS) {
+            readFolder(packRoot.resolve(type.directory), loaded);
         }
+        readFolder(dir, loaded);
         // higher priority first; List.sort is stable, so equal priorities keep path order
         loaded.sort((a, b) -> Integer.compare(b.priority, a.priority));
 
@@ -160,6 +178,34 @@ public final class ScriptManager {
             com.itmecasey.modjs.worldcraft.WorldRecipes.rebuild();
         }
         LOGGER.info("[{}] loaded {} script(s), {} error(s)", type, loadedCount, errors.size());
+    }
+
+    /** Reads every {@code .js} file under a folder in path order; a folder that does not exist is skipped. */
+    private void readFolder(Path dir, List<Loaded> loaded) {
+        if (!Files.isDirectory(dir)) {
+            return;
+        }
+        List<Path> files = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".js")).sorted().forEach(files::add);
+        } catch (IOException e) {
+            LOGGER.error("Could not list {}", dir, e);
+            errors.add("Could not list " + dir + ": " + e.getMessage());
+            return;
+        }
+        for (Path file : files) {
+            readFile(dir, file, loaded);
+        }
+    }
+
+    /** This type's script folders, absolute and normalized: the game folder first, then each added pack. */
+    private List<Path> scriptDirs() {
+        List<Path> dirs = new ArrayList<>();
+        dirs.add(directory().toAbsolutePath().normalize());
+        for (Path packRoot : EXTRA_ROOTS) {
+            dirs.add(packRoot.resolve(type.directory).toAbsolutePath().normalize());
+        }
+        return dirs;
     }
 
     private Scriptable newScope() {
@@ -295,11 +341,31 @@ public final class ScriptManager {
      * file gives its parsed content. The result is the module's {@code module.exports}; each file runs once per reload.
      */
     Object require(Context cx, String spec, Path baseDir) {
-        Path root = directory().toAbsolutePath().normalize();
-        Path base = baseDir != null ? baseDir : currentDir != null ? currentDir : root;
-        Path wanted = spec.startsWith("./") || spec.startsWith("../") ? base.resolve(spec) : root.resolve(spec.startsWith("/") ? spec.substring(1) : spec);
-        Path file = locate(wanted.toAbsolutePath().normalize());
-        if (file == null || !file.startsWith(root)) {
+        List<Path> dirs = scriptDirs();
+        Path primary = dirs.get(0);
+        Path base = baseDir != null ? baseDir : currentDir != null ? currentDir : primary;
+        Path file = null;
+        if (spec.startsWith("./") || spec.startsWith("../")) {
+            file = locate(base.resolve(spec).toAbsolutePath().normalize());
+        } else {
+            String bare = spec.startsWith("/") ? spec.substring(1) : spec;
+            for (Path dir : dirs) {
+                file = locate(dir.resolve(bare).toAbsolutePath().normalize());
+                if (file != null) {
+                    break;
+                }
+            }
+        }
+        Path root = null;
+        if (file != null) {
+            for (Path dir : dirs) {
+                if (file.startsWith(dir)) {
+                    root = dir;
+                    break;
+                }
+            }
+        }
+        if (file == null || root == null) {
             throw Context.reportRuntimeError("Cannot find module '" + spec + "' in " + type.directory + "/ (tried " + spec + ", " + spec + ".js and "
                 + spec + "/index.js)");
         }

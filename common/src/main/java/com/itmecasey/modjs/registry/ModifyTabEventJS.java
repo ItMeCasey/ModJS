@@ -28,4 +28,27 @@ public final class ModifyTabEventJS extends EventJS {
     public List<String> added() {
         return added;
     }
+
+    private final List<String> removed = new ArrayList<>();
+    private boolean removeAll;
+
+    /** Removes items by id from the tab (ids without a namespace mean {@code minecraft:}). Wins over items added by other mods that load earlier. */
+    public void remove(String... itemIds) {
+        for (String id : itemIds) {
+            removed.add(id.contains(":") ? id : "minecraft:" + id);
+        }
+    }
+
+    /** Empties the tab of everything added so far (vanilla and other mods); items added with {@code add} in the same handler stay. */
+    public void removeAll() {
+        removeAll = true;
+    }
+
+    public List<String> removed() {
+        return removed;
+    }
+
+    public boolean isRemoveAll() {
+        return removeAll;
+    }
 }

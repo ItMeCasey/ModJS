@@ -34,6 +34,11 @@ public final class BlockBuilderJS {
     private final List<String> valueNames = new ArrayList<>();
     private Function tickFunction;
     private int tickInterval = 1;
+    private boolean staggerTicks;
+    private boolean noOcclusion;
+    private boolean noCollision;
+    private final List<double[]> shapeBoxes = new ArrayList<>();
+    private String renderType;
     private Function buttonFunction;
     private Function screenFunction;
     private TitleScreenConfig screenConfig;
@@ -210,6 +215,91 @@ public final class BlockBuilderJS {
         return "orientable".equals(model);
     }
 
+    // -- look and shape ------------------------------------------------------------------------------------------------
+
+    /** Neighbors are not hidden by this block's faces; needed for see-through blocks (glass, ghost blocks). */
+    public BlockBuilderJS noOcclusion() {
+        this.noOcclusion = true;
+        return this;
+    }
+
+    public boolean isNoOcclusion() {
+        return noOcclusion;
+    }
+
+    /** Entities walk through the block. */
+    public BlockBuilderJS noCollision() {
+        this.noCollision = true;
+        return this;
+    }
+
+    public boolean isNoCollision() {
+        return noCollision;
+    }
+
+    /**
+     * The outline and collision of the block as boxes in pixel units (0 to 16): {@code shape([[0, 0, 0, 16, 8, 16]])} is a bottom slab.
+     * A single box may be given flat: {@code shape([0, 0, 0, 16, 8, 16])}.
+     */
+    public BlockBuilderJS shape(Object boxes) {
+        if (!(boxes instanceof List<?> list) || list.isEmpty()) {
+            throw new IllegalArgumentException("shape needs a list of boxes, for example shape([[0, 0, 0, 16, 8, 16]])");
+        }
+        List<double[]> parsed = new ArrayList<>();
+        if (list.get(0) instanceof Number) {
+            parsed.add(box(list));
+        } else {
+            for (Object entry : list) {
+                if (!(entry instanceof List<?> inner)) {
+                    throw new IllegalArgumentException("every box in shape must be a list of six numbers");
+                }
+                parsed.add(box(inner));
+            }
+        }
+        shapeBoxes.clear();
+        shapeBoxes.addAll(parsed);
+        return this;
+    }
+
+    private static double[] box(List<?> values) {
+        if (values.size() != 6) {
+            throw new IllegalArgumentException("a box in shape needs six numbers: x1, y1, z1, x2, y2, z2");
+        }
+        double[] out = new double[6];
+        for (int i = 0; i < 6; i++) {
+            if (!(values.get(i) instanceof Number n)) {
+                throw new IllegalArgumentException("a box in shape needs six numbers: x1, y1, z1, x2, y2, z2");
+            }
+            out[i] = Math.max(0, Math.min(16, n.doubleValue()));
+        }
+        return out;
+    }
+
+    public boolean hasShape() {
+        return !shapeBoxes.isEmpty();
+    }
+
+    public List<double[]> shapeBoxes() {
+        return shapeBoxes;
+    }
+
+    /**
+     * How the generated model is drawn: {@code solid}, {@code cutout} (see-through pixels, like leaves) or {@code translucent} (blended,
+     * like stained glass). It goes into the generated model; a model of your own sets {@code render_type} itself.
+     */
+    public BlockBuilderJS renderType(String type) {
+        if (!List.of("solid", "cutout", "cutout_mipped", "translucent").contains(type)) {
+            throw new IllegalArgumentException("renderType must be solid, cutout, cutout_mipped or translucent, got '" + type + "'");
+        }
+        this.renderType = "minecraft:" + type;
+        return this;
+    }
+
+    /** The render type id for the generated model, or null for the default. */
+    public String renderTypeId() {
+        return renderType;
+    }
+
     // -- block entity, inventory, screen ------------------------------------------------------------------------------
 
     /** True for blocks with a block entity of their own (from {@code inventory()}, {@code entity()}, ticks or a screen). */
@@ -310,6 +400,19 @@ public final class BlockBuilderJS {
 
     public int tickInterval() {
         return tickInterval;
+    }
+
+    /**
+     * Spreads {@code onTick} over the interval by block position, so a thousand blocks with {@code onTick(20, ...)} do not all run on
+     * the same tick. Each block still runs once per interval. Off by default, so existing scripts keep their timing.
+     */
+    public BlockBuilderJS stagger(boolean on) {
+        this.staggerTicks = on;
+        return this;
+    }
+
+    public boolean staggerTicks() {
+        return staggerTicks;
     }
 
     /** Runs {@code fn(buttonId, blockEntity, player)} on the server when a screen button with an id is pressed. */

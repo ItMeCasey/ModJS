@@ -148,6 +148,24 @@ public final class ScriptBlocks {
             return RenderShape.MODEL;
         }
 
+        private net.minecraft.world.phys.shapes.VoxelShape shape;
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                net.minecraft.world.phys.shapes.CollisionContext context) {
+            if (def == null || !def.hasShape()) {
+                return super.getShape(state, level, pos, context);
+            }
+            if (shape == null) {
+                net.minecraft.world.phys.shapes.VoxelShape built = net.minecraft.world.phys.shapes.Shapes.empty();
+                for (double[] b : def.shapeBoxes()) {
+                    built = net.minecraft.world.phys.shapes.Shapes.or(built, net.minecraft.world.level.block.Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
+                }
+                shape = built;
+            }
+            return shape;
+        }
+
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (def == null || !def.hasScriptInventory()) {
@@ -519,6 +537,23 @@ public final class ScriptBlocks {
         @Override
         public boolean isClientSide() {
             return level != null && level.isClientSide();
+        }
+
+        @Override
+        public String getDimension() {
+            return level == null ? "" : level.dimension().identifier().toString();
+        }
+
+        @Override
+        public ScriptBlockEntityJS neighbor(int dx, int dy, int dz) {
+            if (level == null) {
+                return null;
+            }
+            BlockPos at = worldPosition.offset(dx, dy, dz);
+            if (!level.isLoaded(at)) {
+                return null;
+            }
+            return level.getBlockEntity(at) instanceof ScriptEntity other ? other : null;
         }
     }
 

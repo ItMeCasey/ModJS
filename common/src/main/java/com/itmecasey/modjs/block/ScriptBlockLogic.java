@@ -25,7 +25,11 @@ public final class ScriptBlockLogic {
     /** Server tick of one block entity: runs {@code onTick} when the interval has come. */
     public static void tick(BlockBuilderJS def, ScriptBlockEntityJS be, long gameTime) {
         Function fn = def.tickFunction();
-        if (fn == null || gameTime % def.tickInterval() != 0) {
+        if (fn == null) {
+            return;
+        }
+        long phase = def.staggerTicks() ? Math.floorMod((long) be.getX() * 31 + be.getY() * 17 + be.getZ() * 13, def.tickInterval()) : 0;
+        if ((gameTime + phase) % def.tickInterval() != 0) {
             return;
         }
         call("block." + def.id() + ".onTick", fn, be);

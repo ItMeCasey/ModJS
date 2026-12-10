@@ -179,6 +179,47 @@ public final class LevelJS {
         return level.setBlock(x, y, z, block);
     }
 
+    /** The most blocks one {@code fill} call may change, so a script mistake cannot freeze the server. */
+    public static final int MAX_FILL = 262144;
+
+    /**
+     * Fills a box (both corners included, in any order) with a block and returns how many blocks were changed. Stops at
+     * {@value #MAX_FILL} blocks; a larger box is an error, so split it.
+     */
+    public int fill(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
+        writable("fill");
+        int minX = Math.min(x1, x2);
+        int maxX = Math.max(x1, x2);
+        int minY = Math.min(y1, y2);
+        int maxY = Math.max(y1, y2);
+        int minZ = Math.min(z1, z2);
+        int maxZ = Math.max(z1, z2);
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > MAX_FILL) {
+            throw org.mozilla.javascript.Context.reportRuntimeError("fill covers " + volume + " blocks; the limit is " + MAX_FILL + ", so split it into smaller boxes");
+        }
+        int changed = 0;
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    if (level.setBlock(x, y, z, block)) {
+                        changed++;
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * Keeps the chunk with the given chunk coordinates loaded (true) or releases it (false). Returns whether anything changed.
+     * Chunk coordinates are block coordinates divided by 16, rounded down.
+     */
+    public boolean forceLoad(int chunkX, int chunkZ, boolean on) {
+        writable("forceLoad");
+        return level.forceLoad(chunkX, chunkZ, on);
+    }
+
     /**
      * Applies the same growth as a bone meal item to the block (crops, saplings, grass, flowers, mushrooms, kelp, moss and so on). Returns
      * whether anything grew. No item is used up.
