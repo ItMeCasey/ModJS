@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.12.1
+
+All ten builds (shared code).
+
+- **Script load priority.** Put `// priority: 10` in the leading comment lines of a script to load it before others in its folder. Higher numbers load first, the default is 0, negative numbers load last, and equal priorities keep path order. A value that is not a whole number is reported and the script loads at 0.
+- **Key names instead of key numbers.** New global `Keys`: `Keys.code('g')` is 71, `Keys.name(71)` is `'g'`. Letters, digits, punctuation, `space`, `enter`, `f1` to `f25`, arrows, `page up`, keypad keys and modifiers work, and case, spaces and `_` do not matter. `ClientEvents.keyBindings` (`event.register('pack:open', 'g', 'Open')`) and `ClientEvents.keyPressed('f6', ...)` take a name or a number. An unknown name is a script error that names the key.
+- **New: custom entities.** `StartupEvents.registry('entity_type', event => event.create('mypack:ruby_golem')...)` registers a mob with a hostile, neutral, passive or no AI preset, health, speed, damage, armor and size, a spawn egg, a name, and a renderer that draws the game's humanoid or pig model with your skin (a placeholder skin is made when you have none). Drops, spawns and reactions use the normal script APIs.
+- **Natural spawning for scripted entities.** `.spawn({ biomes, weight, minCount, maxCount, rule })` on an entity type adds it to biomes and registers the game's own spawn rule for it (`monster`, `animal`, `water` or `any`, chosen by default from the category and movement), so monsters, animals, flyers and water creatures spawn on their own.
+- **Flying and swimming entities.** `.movement('fly')` and `.movement('swim')` on an entity type: flyers hover and fly with the game's flying navigation and controls and take no fall damage; swimmers are water animals with water navigation and smooth swimming, and suffocate on land. The AI presets and goals follow the movement (`wander` flies or swims).
+- **Custom models, animations and AI for entities.** `.geometry(...)` draws an entity with your own Bedrock model from Blockbench, `.animations(...)` plays its idle, walk and attack animations (rotation, position and scale keyframes, loops, smooth blending), and `.goal(...)`, `.target(...)` and `.clearGoals()` build the AI from built-in goals (`melee_attack`, `wander`, `panic`, `avoid`, `leap_at_target`, `nearest` target and more) or goals you write with `canUse`, `start`, `tick` and `stop` functions and a `mob` helper.
+- **`require()` for script modules.** `require('./lib/util')` or `require('lib/util')` loads another file and returns its `module.exports`. Files run once per reload, cycles work, `.json` files load as objects, and errors show the module's own file and line. A file in a `lib` folder or with `// module` on its first comment lines is only loaded by `require` and not run on its own.
+- **Saved data of entities and block entities.** `Utils.readNbt(target)` and `Utils.mergeNbt(target, data)` for entities and block entities, `Utils.persistentData(entity)` and `Utils.mergePersistentData(entity, data)` for custom data (also on players).
+- **Sounds and particles.** `Utils.playSound`, `Utils.playSoundTo` and `Utils.spawnParticles`, built on the game's own commands so they match every version; custom sounds work through `sounds.json` in the assets folder.
+- **Advancements.** `ServerEvents.advancements(event => event.add(id, { icon, title, criteria, rewards, ... }))` writes the advancement JSON for the running version; `Utils.grantAdvancement` and `Utils.revokeAdvancement` give and take them.
+- **Loot for every table.** `ServerEvents.lootDrops(event => ...)` can add, remove, replace and multiply the items of any loot roll (blocks, mobs, chests, other mods' tables), by table, block, entity or tool.
+- **The VS Code extension ships in the jar.** On launch ModJS writes `modjs/vscode/modjs-<version>.vsix` (never replacing a file that is there); install it with "Extensions: Install from VSIX...". `scripts/bundle_vsix.py` refreshes the bundled file after the extension changes.
+- **Key combinations.** `'ctrl+t'`, `'ctrl+shift+f5'` and so on work in `ClientEvents.keyBindings` and `ClientEvents.keyPressed`; a combo fires only with exactly those modifiers held. `keyPressed` events now have `e.ctrl`, `e.shift`, `e.alt`, `e.super` and `e.modifiers`, and `Keys.combo('ctrl+t')` parses a combo. The modifier tracking is in shared code, so it behaves the same on every build.
+
 ## 2026.11.39
 
 All ten builds (the settings code is shared; each build registers the loader's own config spec).

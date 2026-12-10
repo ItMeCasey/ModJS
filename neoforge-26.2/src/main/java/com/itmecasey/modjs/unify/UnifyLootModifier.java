@@ -34,7 +34,7 @@ public final class UnifyLootModifier extends LootModifier {
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         Unifier unifier = Unifier.current();
         if (!unifier.active()) {
-            return loot;
+            return com.itmecasey.modjs.game.ScriptLoot.apply(loot, context);
         }
         for (int i = 0; i < loot.size(); i++) {
             ItemStack stack = loot.get(i);
@@ -47,7 +47,7 @@ public final class UnifyLootModifier extends LootModifier {
                 }
             }
         }
-        return loot;
+        return com.itmecasey.modjs.game.ScriptLoot.apply(loot, context);
     }
 
     @Override

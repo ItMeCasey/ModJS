@@ -25,6 +25,7 @@ public final class RegistryManager {
     private static final Map<String, FluidBuilderJS> FLUIDS = new LinkedHashMap<>();
     private static final Map<String, CreativeTabBuilderJS> TABS = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> PROFESSIONS = new LinkedHashMap<>();
+    private static final Map<String, EntityBuilderJS> ENTITIES = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> DIRECT_PROFESSIONS = new LinkedHashMap<>();
     private static final Map<String, com.itmecasey.modjs.unify.UnifyMaterials.Entry> UNIFY_ENTRIES = new LinkedHashMap<>();
     private static boolean contributorsInstalled;
@@ -42,6 +43,7 @@ public final class RegistryManager {
         TIERS.clear();
         ARMOR_MATERIALS.clear();
         PROFESSIONS.clear();
+        ENTITIES.clear();
         UNIFY_ENTRIES.clear();
         com.itmecasey.modjs.item.ItemModifications.clear();
         com.itmecasey.modjs.block.BlockModifications.clear();
@@ -54,6 +56,7 @@ public final class RegistryManager {
         EventGroups.STARTUP.postExact("registry", "block", new RegistryEventJS<>("block", BLOCKS, BlockBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "item", new RegistryEventJS<>("item", ITEMS, ItemBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "villager_profession", new RegistryEventJS<>("villager profession", PROFESSIONS, ProfessionBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "entity_type", new RegistryEventJS<>("entity type", ENTITIES, EntityBuilderJS::new));
         collectProfessions();
         for (BlockBuilderJS block : BLOCKS.values()) {
             if (!block.isNoItem() && ITEMS.remove(block.fullId()) != null) {
@@ -126,6 +129,15 @@ public final class RegistryManager {
         DIRECT_PROFESSIONS.clear();
     }
 
+    public static Collection<EntityBuilderJS> entities() {
+        return ENTITIES.values();
+    }
+
+    /** The entity type builder for a full id, or null. */
+    public static EntityBuilderJS entity(String fullId) {
+        return ENTITIES.get(fullId);
+    }
+
     public static Collection<ProfessionBuilderJS> professions() {
         return PROFESSIONS.values();
     }
@@ -186,6 +198,7 @@ public final class RegistryManager {
 
     static void writeAssets(GeneratedData data) {
         Map<String, JsonObject> langs = new LinkedHashMap<>();
+        Map<String, com.itmecasey.modjs.model.EntityModels.Bundle> bundles = new LinkedHashMap<>();
         for (ItemBuilderJS item : ITEMS.values()) {
             lang(langs, item.namespace()).addProperty("item." + item.namespace() + "." + item.id(), item.displayName());
             if (VersionFormat.current().usesItemDefinitions()) {
@@ -256,6 +269,33 @@ public final class RegistryManager {
                 data.putBytes(NAMESPACE, path, com.itmecasey.modjs.unify.UnifyMaterials.texture(entry.kind(), entry.color()));
             }
         }
+        for (EntityBuilderJS entity : ENTITIES.values()) {
+            JsonObject names = lang(langs, entity.namespace());
+            names.addProperty("entity." + entity.namespace() + "." + entity.id(), entity.displayName());
+            com.itmecasey.modjs.model.EntityModels.Bundle bundle = EntityModelLoader.load(data, entity, bundles);
+            EntityAssets.writeSkin(data, entity, bundle == null ? 64 : bundle.model().textureWidth(),
+                bundle == null ? (entity.model().equals("pig") ? 32 : 64) : bundle.model().textureHeight());
+            if (entity.hasSpawnEgg()) {
+                names.addProperty("item." + entity.namespace() + "." + entity.eggPath(), entity.displayName() + " Spawn Egg");
+                JsonObject eggModel = new JsonObject();
+                if (VersionFormat.current().usesItemDefinitions()) {
+                    // newer versions draw each spawn egg from its own picture
+                    writeItemDefinition(data, entity.namespace(), entity.eggPath(), entity.namespace() + ":item/" + entity.eggPath());
+                    eggModel.addProperty("parent", "minecraft:item/generated");
+                    JsonObject eggTextures = new JsonObject();
+                    eggTextures.addProperty("layer0", entity.namespace() + ":item/" + entity.eggPath());
+                    eggModel.add("textures", eggTextures);
+                    if (!data.has(entity.namespace(), "textures/item/" + entity.eggPath() + ".png")) {
+                        data.putBytes(entity.namespace(), "textures/item/" + entity.eggPath() + ".png", EntityAssets.spawnEgg(entity.eggPrimary(), entity.eggSecondary()));
+                    }
+                } else {
+                    // older versions tint the game's egg template with the colors given to the item
+                    eggModel.addProperty("parent", "minecraft:item/template_spawn_egg");
+                }
+                data.putJson(entity.namespace(), "models/item/" + entity.eggPath(), eggModel);
+            }
+        }
+        com.itmecasey.modjs.model.EntityModels.replaceAll(bundles);
         for (ProfessionBuilderJS profession : PROFESSIONS.values()) {
             JsonObject names = lang(langs, profession.namespace());
             names.addProperty("entity." + profession.namespace() + ".villager." + profession.id(), profession.displayName());

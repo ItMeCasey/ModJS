@@ -254,7 +254,16 @@ public final class EventGroup extends ScriptableObject {
             if (count == 1 && args[from] instanceof Function function) {
                 register(owner, event, null, function, scopeFor(owner), priority, once);
             } else if (count == 2 && args[from + 1] instanceof Function function) {
-                register(owner, event, Context.toString(args[from]), function, scopeFor(owner), priority, once);
+                String id = Context.toString(args[from]);
+                if (event.equals("keyPressed")) {
+                    // ClientEvents.keyPressed('g', ...), ('ctrl+t', ...) or a key code
+                    try {
+                        id = com.itmecasey.modjs.client.KeyDispatch.handlerId(com.itmecasey.modjs.client.KeyCodes.resolveCombo(args[from] instanceof Number n ? n : id));
+                    } catch (IllegalArgumentException e) {
+                        throw Context.reportRuntimeError(name + "." + event + ": " + e.getMessage());
+                    }
+                }
+                register(owner, event, id, function, scopeFor(owner), priority, once);
             } else {
                 throw Context.reportRuntimeError(name + "." + event + " expects (handler) or (id, handler)");
             }

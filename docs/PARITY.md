@@ -85,7 +85,8 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 | Creative tab | yes |
 | Fluid (source, flowing, block, bucket, tint) | yes (registered; look and behavior unchecked on a client) |
 | Container block entity (`block.container(rows)`) | yes (checked on both versions) |
-| Entity type, other block entities, sound, enchantment, and the rest | no (entity types need a renderer and AI, and are not in KubeJS core either) |
+| Entity type (`StartupEvents.registry('entity_type')`: AI presets and goals, attributes, spawn egg, game or Bedrock models with animations, flying and swimming, natural spawning) | yes (headless self test on six builds; the renderers were never run in a client) |
+| Other block entities, sound, enchantment, and the rest | no |
 
 ## Recipes
 
@@ -112,7 +113,7 @@ Mod-specific recipe schemas (for example Create): no.
 
 ## Left unbuilt on purpose
 
-- **Entity types:** a new mob needs a model, renderer, attributes and AI. A script cannot supply those safely without a client to check, and KubeJS core has no entity registry either.
+- **Entity types:** supported through one generic scripted mob (see `docs/REFERENCE.md`, Entities): a preset or scripted AI, attributes, a game model or a Blockbench (Bedrock) model with animations, flying and swimming movement, and natural spawning. Custom entity classes written in Java are not part of it.
 - **Block detectors** (`detectorChanged`, `detectorPowered`, `detectorUnpowered`): they belong to a KubeJS-only detector block. Use a normal block with `BlockEvents` or a container block.
 - **`recipeTypeRegistry`, `specialRecipeSerializers`:** new recipe types need Java serializers; scripts cannot define them.
 - **Create and other mod recipe schemas:** their JSON formats change between mod versions and cannot be checked here. Use `event.custom({...})` with the mod's own JSON.

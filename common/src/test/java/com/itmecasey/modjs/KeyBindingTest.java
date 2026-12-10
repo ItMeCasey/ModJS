@@ -16,6 +16,17 @@ class KeyBindingTest {
     }
 
     @Test
+    void keyBindingsAcceptKeyNames() {
+        KeyBindingEventJS event = new KeyBindingEventJS();
+        event.register("pack:menu", "g", "Menu");
+        event.register("pack:fast", "left shift", "Fast");
+        assertEquals(71, event.definitions().get(0).defaultKey());
+        assertEquals(340, event.definitions().get(1).defaultKey());
+        assertThrows(IllegalArgumentException.class, () -> event.register("pack:bad", "banana", "Bad"));
+        assertEquals(2, event.definitions().size());
+    }
+
+    @Test
     void invalidAndDuplicateKeysCannotReplaceAValidDefinition() {
         KeyBindingEventJS event = new KeyBindingEventJS();
         event.register("pack:menu", 71, "Menu");

@@ -60,6 +60,105 @@ public final class UtilsBinding {
         return null;
     }
 
+    // -- sounds, particles and advancements: the game's own commands, built and checked by Effects ------------------------
+
+    private boolean run(String command) {
+        return runCommand(command);
+    }
+
+    /** Plays a sound at a position for the players near it, in a dimension ({@code 'minecraft:overworld'}). Volume above 1 carries further. */
+    public boolean playSound(String dimension, String sound, double x, double y, double z) {
+        return playSound(dimension, sound, x, y, z, 1.0, 1.0, "master");
+    }
+
+    public boolean playSound(String dimension, String sound, double x, double y, double z, double volume, double pitch) {
+        return playSound(dimension, sound, x, y, z, volume, pitch, "master");
+    }
+
+    /** {@code source} is the volume slider the sound follows: master, music, record, weather, block, hostile, neutral, player, ambient or voice. */
+    public boolean playSound(String dimension, String sound, double x, double y, double z, double volume, double pitch, String source) {
+        return run(com.itmecasey.modjs.effects.Effects.playSound(dimension, sound, source, x, y, z, volume, pitch));
+    }
+
+    /** Plays a sound for one player (by name), at their position. */
+    public boolean playSoundTo(String player, String sound) {
+        return playSoundTo(player, sound, 1.0, 1.0, "master");
+    }
+
+    public boolean playSoundTo(String player, String sound, double volume, double pitch) {
+        return playSoundTo(player, sound, volume, pitch, "master");
+    }
+
+    public boolean playSoundTo(String player, String sound, double volume, double pitch, String source) {
+        return run(com.itmecasey.modjs.effects.Effects.playSoundTo(player, sound, source, volume, pitch));
+    }
+
+    /** Spawns one particle. {@code particle} is the game's own particle text, for example {@code 'minecraft:flame'}. */
+    public boolean spawnParticles(String dimension, String particle, double x, double y, double z) {
+        return spawnParticles(dimension, particle, x, y, z, 1, 0.0, 0.0, 0.0, 0.0, false);
+    }
+
+    public boolean spawnParticles(String dimension, String particle, double x, double y, double z, int count) {
+        return spawnParticles(dimension, particle, x, y, z, count, 0.0, 0.0, 0.0, 0.0, false);
+    }
+
+    /** {@code dx, dy, dz} is how far the particles spread, {@code speed} how fast they move. */
+    public boolean spawnParticles(String dimension, String particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        return spawnParticles(dimension, particle, x, y, z, count, dx, dy, dz, speed, false);
+    }
+
+    /** {@code force} shows the particles to players up to 512 blocks away instead of 32. */
+    public boolean spawnParticles(String dimension, String particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed, boolean force) {
+        return run(com.itmecasey.modjs.effects.Effects.spawnParticles(dimension, particle, x, y, z, count, dx, dy, dz, speed, force));
+    }
+
+    /** Gives a player (by name) an advancement. */
+    public boolean grantAdvancement(String player, String advancement) {
+        return run(com.itmecasey.modjs.effects.Effects.grantAdvancement(player, advancement, null));
+    }
+
+    /** Completes one criterion of an advancement. */
+    public boolean grantAdvancement(String player, String advancement, String criterion) {
+        return run(com.itmecasey.modjs.effects.Effects.grantAdvancement(player, advancement, criterion));
+    }
+
+    public boolean revokeAdvancement(String player, String advancement) {
+        return run(com.itmecasey.modjs.effects.Effects.revokeAdvancement(player, advancement, null));
+    }
+
+    public boolean revokeAdvancement(String player, String advancement, String criterion) {
+        return run(com.itmecasey.modjs.effects.Effects.revokeAdvancement(player, advancement, criterion));
+    }
+
+    // -- saved data (NBT) of entities and block entities ---------------------------------------------------------------
+
+    /** The saved data of an entity, player or block entity ({@code Utils.blockEntity(...)}) as a plain object. */
+    public Object readNbt(Object target) {
+        return com.itmecasey.modjs.json.JsonUtil.toScript(NbtAccess.read(target));
+    }
+
+    /** Merges an object into the saved data of an entity or block entity, like {@code /data merge}. Players cannot be merged; use persistent data. */
+    public void mergeNbt(Object target, Object data) {
+        NbtAccess.merge(target, asObject(data));
+    }
+
+    /** The custom data mods and scripts keep on an entity or player as a plain object. */
+    public Object persistentData(Object entity) {
+        return com.itmecasey.modjs.json.JsonUtil.toScript(NbtAccess.readPersistent(entity));
+    }
+
+    /** Merges an object into an entity's or player's persistent data. */
+    public void mergePersistentData(Object entity, Object data) {
+        NbtAccess.mergePersistent(entity, asObject(data));
+    }
+
+    private static com.google.gson.JsonObject asObject(Object data) {
+        if (com.itmecasey.modjs.json.JsonUtil.toJson(data) instanceof com.google.gson.JsonObject object) {
+            return object;
+        }
+        throw new IllegalArgumentException("Expected an object, for example { Invulnerable: true }");
+    }
+
     public long currentTimeMillis() {
         return System.currentTimeMillis();
     }

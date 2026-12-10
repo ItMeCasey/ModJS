@@ -2,6 +2,7 @@ package com.itmecasey.modjs.script;
 
 import com.itmecasey.modjs.ModJSInfo;
 import com.itmecasey.modjs.event.EventGroups;
+import org.mozilla.javascript.Context;
 import org.mozilla.javascript.RhinoException;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
@@ -69,6 +70,10 @@ public final class ScriptManager {
     private final List<String> errors = new CopyOnWriteArrayList<>();
     private volatile Scriptable scope;
     private int loadedCount;
+    /** Modules loaded with {@code require} since the last reload, by file; a module is added before it runs so cycles see its partial exports. */
+    private final Map<Path, Scriptable> modules = new java.util.HashMap<>();
+    /** The folder of the script that is loading right now, for relative requires in a plain script. */
+    private volatile Path currentDir;
 
     private ScriptManager(ScriptType type) {
         this.type = type;
@@ -110,6 +115,7 @@ public final class ScriptManager {
     public synchronized void reload() {
         errors.clear();
         loadedCount = 0;
+        modules.clear();
         EventGroups.clear(type);
         com.itmecasey.modjs.config.ConfigManager.scriptsReloading(type);
         com.itmecasey.modjs.villager.TradeOps.scriptsReloading(type);
@@ -134,11 +140,18 @@ public final class ScriptManager {
             return;
         }
 
+        List<Loaded> loaded = new ArrayList<>();
+        for (Path file : files) {
+            readFile(dir, file, loaded);
+        }
+        // higher priority first; List.sort is stable, so equal priorities keep path order
+        loaded.sort((a, b) -> Integer.compare(b.priority, a.priority));
+
         LOADING.set(type);
         try {
             scope = newScope();
-            for (Path file : files) {
-                runFile(dir, file);
+            for (Loaded script : loaded) {
+                runFile(script);
             }
         } finally {
             LOADING.remove();
@@ -153,6 +166,7 @@ public final class ScriptManager {
         return ModJSContextFactory.INSTANCE.call(cx -> {
             ScriptableObject fresh = cx.initSafeStandardObjects();
             Bindings.install(type, cx, fresh, console);
+            ScriptableObject.putProperty(fresh, "require", new RequireFunction(this, null));
             return fresh;
         });
     }
@@ -178,7 +192,69 @@ public final class ScriptManager {
         }
     }
 
-    private void runFile(Path dir, Path file) {
+    private record Loaded(String name, String source, int priority, Path dir) {
+    }
+
+    private static final java.util.regex.Pattern PRIORITY_LINE =
+        java.util.regex.Pattern.compile("^//\\s*priority\\s*:\\s*(.*?)\\s*$", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern MODULE_LINE =
+        java.util.regex.Pattern.compile("^//\\s*module\\s*$", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** What a script's leading comment lines (blank lines and {@code //} comments before the first code line) declare. */
+    private record Header(Integer priority, boolean moduleOnly) {
+    }
+
+    private static Header header(String source) {
+        Integer priority = 0;
+        boolean moduleOnly = false;
+        for (String raw : source.split("\\R", -1)) {
+            String line = raw.strip();
+            if (line.startsWith("\uFEFF")) {
+                line = line.substring(1).strip();
+            }
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (!line.startsWith("//")) {
+                break;
+            }
+            java.util.regex.Matcher m = PRIORITY_LINE.matcher(line);
+            if (m.matches()) {
+                try {
+                    priority = Integer.parseInt(m.group(1));
+                } catch (NumberFormatException e) {
+                    priority = null;
+                }
+            } else if (MODULE_LINE.matcher(line).matches()) {
+                moduleOnly = true;
+            }
+        }
+        return new Header(priority, moduleOnly);
+    }
+
+    /**
+     * The load priority a script declares with a {@code // priority: N} line in its leading comment block. Higher numbers load
+     * first; no line means 0. Returns null when the line is present but its value is not a whole number.
+     */
+    public static Integer priorityOf(String source) {
+        return header(source).priority;
+    }
+
+    /**
+     * True for a file that is only loaded by {@code require}: its first comment lines hold {@code // module}, or it sits in a
+     * folder named {@code lib}. Such a file is not run on its own.
+     */
+    public static boolean isModuleOnly(String relativeName, String source) {
+        String[] parts = relativeName.split("/");
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (parts[i].equals("lib")) {
+                return true;
+            }
+        }
+        return header(source).moduleOnly;
+    }
+
+    private void readFile(Path dir, Path file, List<Loaded> out) {
         String name = dir.relativize(file).toString().replace('\\', '/');
         String source;
         try {
@@ -188,11 +264,92 @@ public final class ScriptManager {
             errors.add("Could not read " + name + ": " + e.getMessage());
             return;
         }
+        if (isModuleOnly(name, source)) {
+            return;
+        }
+        Integer priority = priorityOf(source);
+        if (priority == null) {
+            errors.add(name + ": priority must be a whole number, for example // priority: 10");
+            priority = 0;
+        }
+        out.add(new Loaded(name, source, priority, file.getParent()));
+    }
+
+    private void runFile(Loaded script) {
+        currentDir = script.dir;
         try {
-            ModJSContextFactory.INSTANCE.call(cx -> cx.evaluateString(scope, source, name, 1, null));
+            ModJSContextFactory.INSTANCE.call(cx -> cx.evaluateString(scope, script.source, script.name, 1, null));
             loadedCount++;
         } catch (RhinoException e) {
-            reportError(name, e);
+            reportError(script.name, e);
+        } finally {
+            currentDir = null;
         }
+    }
+
+    // -- require -------------------------------------------------------------------------------------------------
+
+    /**
+     * Loads a module for {@code require(spec)}: {@code './x'} and {@code '../x'} are relative to the requiring file's folder, anything else
+     * is relative to this script type's folder. {@code .js} may be left off, a folder loads its {@code index.js}, and a {@code .json}
+     * file gives its parsed content. The result is the module's {@code module.exports}; each file runs once per reload.
+     */
+    Object require(Context cx, String spec, Path baseDir) {
+        Path root = directory().toAbsolutePath().normalize();
+        Path base = baseDir != null ? baseDir : currentDir != null ? currentDir : root;
+        Path wanted = spec.startsWith("./") || spec.startsWith("../") ? base.resolve(spec) : root.resolve(spec.startsWith("/") ? spec.substring(1) : spec);
+        Path file = locate(wanted.toAbsolutePath().normalize());
+        if (file == null || !file.startsWith(root)) {
+            throw Context.reportRuntimeError("Cannot find module '" + spec + "' in " + type.directory + "/ (tried " + spec + ", " + spec + ".js and "
+                + spec + "/index.js)");
+        }
+        Scriptable cached = modules.get(file);
+        if (cached != null) {
+            return ScriptableObject.getProperty(cached, "exports");
+        }
+        String name = root.relativize(file).toString().replace('\\', '/');
+        String source;
+        try {
+            source = Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw Context.reportRuntimeError("Could not read module " + name + ": " + e.getMessage());
+        }
+        Scriptable top = scope;
+        Scriptable module = cx.newObject(top);
+        Scriptable exports = cx.newObject(top);
+        ScriptableObject.putProperty(module, "exports", exports);
+        ScriptableObject.putProperty(module, "id", name);
+        modules.put(file, module);
+        if (name.endsWith(".json")) {
+            Object parsed = org.mozilla.javascript.NativeJSON.parse(cx, top, source, (c, s, t, a) -> a[1]);
+            ScriptableObject.putProperty(module, "exports", parsed);
+            return parsed;
+        }
+        // the header and the source share line 1, so error lines match the file
+        org.mozilla.javascript.Function fn = cx.compileFunction(top, "function (exports, require, module, __filename, __dirname) {" + source + "\n}", name, 1, null);
+        Path dir = file.getParent();
+        try {
+            fn.call(cx, top, top, new Object[] {exports, new RequireFunction(this, dir), module, name, dir.toString()});
+        } catch (RuntimeException e) {
+            modules.remove(file);
+            throw e;
+        }
+        return ScriptableObject.getProperty(module, "exports");
+    }
+
+    private static Path locate(Path wanted) {
+        if (Files.isRegularFile(wanted)) {
+            return wanted;
+        }
+        Path js = wanted.resolveSibling(wanted.getFileName() + ".js");
+        if (Files.isRegularFile(js)) {
+            return js;
+        }
+        Path json = wanted.resolveSibling(wanted.getFileName() + ".json");
+        if (Files.isRegularFile(json)) {
+            return json;
+        }
+        Path index = wanted.resolve("index.js");
+        return Files.isRegularFile(index) ? index : null;
     }
 }

@@ -116,6 +116,18 @@ public final class BlockEntityJS {
         return entity.saveWithFullMetadata().toString();
     }
 
+    BlockEntity entity() {
+        return entity;
+    }
+
+    Level level() {
+        return level;
+    }
+
+    BlockPos pos() {
+        return pos;
+    }
+
     private Container container() {
         if (!(entity instanceof Container container)) {
             throw new IllegalStateException(getId() + " has no inventory");

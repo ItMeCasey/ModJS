@@ -130,7 +130,8 @@ class UserFilesSafetyTest {
         // the typings file in probe is ModJS's, so it was created next to the user's notes; nothing else new appeared in the user's folders
         Set<String> added = new TreeSet<>(snapshot().keySet());
         added.removeAll(before.keySet());
-        assertEquals(Set.of("probe/modjs.d.ts"), added);
+        // the bundled VS Code extension is ModJS's too: a new file in a folder ModJS creates, never over anything of the user's
+        assertEquals(Set.of("probe/modjs.d.ts", "vscode/" + VsixBundle.bundledName()), added);
     }
 
     @Test

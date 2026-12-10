@@ -347,4 +347,45 @@ public final class ClientTweaks {
             return false;
         }
     }
+
+    // ---- screenshot tours ----
+
+    /**
+     * Moves the game's idea of where the mouse is, in window pixels, without touching the real cursor. Screenshot tours use it to hover
+     * a slot so its tooltip shows; the next frame draws the screen with the new position.
+     */
+    public static void moveMouse(double x, double y) {
+        try {
+            Object mc = minecraft();
+            Object handler = fieldNamed(mc.getClass(), "mouseHandler").get(mc);
+            Field xpos = fieldNamed(handler.getClass(), "xpos");
+            Field ypos = fieldNamed(handler.getClass(), "ypos");
+            xpos.setDouble(handler, x);
+            ypos.setDouble(handler, y);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            warnOnce("moveMouse", "moving the mouse", e);
+        }
+    }
+
+    /**
+     * Opens a tab of the open creative inventory screen by its display name ({@code "Ingredients"}, {@code "Gems"}); returns whether a tab
+     * with that name was found. For screenshot tours.
+     */
+    public static boolean selectCreativeTab(Object screen, String displayName) {
+        try {
+            Class<?> tabs = Class.forName("net.minecraft.world.item.CreativeModeTabs");
+            Object list = NameMap.method(tabs, "allTabs").invoke(null);
+            for (Object tab : (Iterable<?>) list) {
+                Object name = NameMap.method(tab.getClass(), "getDisplayName").invoke(tab);
+                if (displayName.equals(text(name))) {
+                    Method select = methodNamed(screen.getClass(), "selectTab", 1);
+                    select.invoke(screen, tab);
+                    return true;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            warnOnce("selectCreativeTab", "selecting a creative tab", e);
+        }
+        return false;
+    }
 }

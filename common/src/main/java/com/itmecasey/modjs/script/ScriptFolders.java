@@ -11,7 +11,7 @@ import java.nio.file.Path;
 
 /**
  * Prepares the {@code modjs} folder on launch: creates the script directories, writes example scripts the first
- * time a directory is created, and refreshes the editor type declarations.
+ * time a directory is created, refreshes the editor type declarations and writes the VS Code extension to {@code vscode/}.
  */
 public final class ScriptFolders {
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
@@ -70,6 +70,7 @@ public final class ScriptFolders {
             Files.createDirectories(root.resolve("assets"));
             Files.createDirectories(root.resolve("data"));
             copyTypes(root);
+            VsixBundle.extract(root);
             Path config = root.resolve("jsconfig.json");
             if (!Files.exists(config)) {
                 SafeFiles.createIfAbsent(config, """

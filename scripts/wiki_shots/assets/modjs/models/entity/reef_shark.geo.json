@@ -1,0 +1,220 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.reef_shark",
+    "texture_width": 64,
+    "texture_height": 64
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0,
+      8,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        5,
+        -10
+       ],
+       "size": [
+        8,
+        7,
+        20
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "body",
+     "pivot": [
+      0,
+      8,
+      -10
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.5,
+        6,
+        -16
+       ],
+       "size": [
+        7,
+        5,
+        6
+       ],
+       "uv": [
+        0,
+        27
+       ]
+      }
+     ]
+    },
+    {
+     "name": "fin",
+     "parent": "body",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        12,
+        -2
+       ],
+       "size": [
+        1,
+        6,
+        6
+       ],
+       "uv": [
+        26,
+        27
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tail",
+     "parent": "body",
+     "pivot": [
+      0,
+      8.5,
+      10
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        6,
+        10
+       ],
+       "size": [
+        3,
+        5,
+        8
+       ],
+       "uv": [
+        0,
+        39
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        5,
+        17
+       ],
+       "size": [
+        1,
+        9,
+        5
+       ],
+       "uv": [
+        26,
+        39
+       ]
+      }
+     ]
+    },
+    {
+     "name": "fin_l",
+     "parent": "body",
+     "pivot": [
+      4,
+      6,
+      -4
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4,
+        5.5,
+        -6
+       ],
+       "size": [
+        7,
+        1,
+        4
+       ],
+       "uv": [
+        26,
+        0
+       ],
+       "pivot": [
+        4,
+        6,
+        -4
+       ],
+       "rotation": [
+        0,
+        0,
+        -20
+       ]
+      }
+     ]
+    },
+    {
+     "name": "fin_r",
+     "parent": "body",
+     "pivot": [
+      -4,
+      6,
+      -4
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11,
+        5.5,
+        -6
+       ],
+       "size": [
+        7,
+        1,
+        4
+       ],
+       "uv": [
+        26,
+        0
+       ],
+       "pivot": [
+        -4,
+        6,
+        -4
+       ],
+       "rotation": [
+        0,
+        0,
+        20
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -161,23 +161,29 @@ public final class WorldgenEventJS extends EventJS {
         if (entity == null) {
             throw Context.reportRuntimeError("addSpawn needs an 'entity'");
         }
+        addSpawnEntry(id, entity, intOption(options, "weight", 10), intOption(options, "minCount", 1), intOption(options, "maxCount", 3),
+            biomes(options, "biomes", "#minecraft:is_overworld"));
+    }
+
+    /** Writes the biome modifier that adds a mob spawn; used by {@code addSpawn} and by entity types that spawn naturally. */
+    public void addSpawnEntry(String id, String entity, int weight, int minCount, int maxCount, JsonElement biomes) {
         JsonObject spawner = new JsonObject();
         spawner.addProperty("type", entity);
-        spawner.addProperty("weight", intOption(options, "weight", 10));
+        spawner.addProperty("weight", weight);
         if (com.itmecasey.modjs.script.PlatformBinding.atLeast(26, 3)) {
             // 26.3 spawner entries carry one int provider instead of minCount and maxCount.
             JsonObject count = new JsonObject();
             count.addProperty("type", "minecraft:uniform");
-            count.addProperty("min_inclusive", intOption(options, "minCount", 1));
-            count.addProperty("max_inclusive", intOption(options, "maxCount", 3));
+            count.addProperty("min_inclusive", minCount);
+            count.addProperty("max_inclusive", maxCount);
             spawner.add("count", count);
         } else {
-            spawner.addProperty("minCount", intOption(options, "minCount", 1));
-            spawner.addProperty("maxCount", intOption(options, "maxCount", 3));
+            spawner.addProperty("minCount", minCount);
+            spawner.addProperty("maxCount", maxCount);
         }
         JsonObject json = new JsonObject();
         json.addProperty("type", com.itmecasey.modjs.format.LoaderNames.id("add_spawns"));
-        json.add("biomes", biomes(options, "biomes", "#minecraft:is_overworld"));
+        json.add("biomes", biomes);
         JsonArray spawners = new JsonArray();
         spawners.add(spawner);
         json.add("spawners", spawners);

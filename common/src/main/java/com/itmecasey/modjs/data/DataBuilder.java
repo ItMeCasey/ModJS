@@ -71,7 +71,16 @@ public final class DataBuilder {
         EventGroups.SERVER.post("entityLootTables", new LootEventJS("entities", "minecraft:entity", data));
         EventGroups.SERVER.post("chestLootTables", new LootEventJS("chests", "minecraft:chest", data));
         EventGroups.SERVER.post("genericLootTables", new LootEventJS("", "minecraft:generic", data));
-        EventGroups.WORLDGEN.post("add", new WorldgenEventJS(data));
+        EventGroups.SERVER.post("advancements", new com.itmecasey.modjs.advancement.AdvancementEventJS(data));
+        WorldgenEventJS worldgen = new WorldgenEventJS(data);
+        EventGroups.WORLDGEN.post("add", worldgen);
+        for (com.itmecasey.modjs.registry.EntityBuilderJS entity : com.itmecasey.modjs.registry.RegistryManager.entities()) {
+            int index = 0;
+            for (com.itmecasey.modjs.registry.EntityBuilderJS.SpawnSpec spawn : entity.spawns()) {
+                worldgen.addSpawnEntry(entity.namespace() + "_" + entity.id().replace('/', '_') + "_spawn" + index++, entity.fullId(), spawn.weight(),
+                    spawn.minCount(), spawn.maxCount(), spawn.biomes());
+            }
+        }
         EventGroups.DIMENSION.post("add", new com.itmecasey.modjs.worldgen.DimensionEventJS(data));
         com.itmecasey.modjs.worldgen.WorldTypes.writeTo(data);
 

@@ -39,7 +39,9 @@ public final class ScriptedKeys {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         KEYS.forEach((id, mapping) -> {
-            while (mapping.consumeClick()) EventGroups.CLIENT.post("keyBindingPressed", id, new KeyBindingEventJS.Pressed(id));
+            while (mapping.consumeClick()) {
+                if (KeyDispatch.modifiersMatch(KeyBindingEventJS.modifiersOf(id))) EventGroups.CLIENT.post("keyBindingPressed", id, new KeyBindingEventJS.Pressed(id));
+            }
         });
     }
 }

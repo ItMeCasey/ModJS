@@ -11,6 +11,13 @@ on every launch, so editors such as VS Code complete every name below.
 | `assets/<namespace>/...` | copied into a generated resource pack | F3+T |
 | `data/<namespace>/...` | copied into a generated data pack | `/reload` |
 
+Load order: scripts in a folder run in path order. Put `// priority: 10` in the leading comment lines of a script (before any code) to make it load earlier; higher numbers load first, the default is 0, negative numbers load last, and scripts with the same priority keep path order. A value that is not a whole number is reported and the script loads at 0. Handlers keep their own priority (`.priority(n, handler)`).
+
+Modules: `require('./lib/util')` (relative to the requiring file) or `require('lib/util')` (relative to the script folder) loads another file and returns its `module.exports`
+(or `exports`). `.js` can be left off, a folder loads its `index.js`, a `.json` file gives its parsed content, each file runs once per reload, and cycles get the exports made so far.
+A file that is only meant to be required is not run on its own when it sits in a folder named `lib` or starts with the comment line `// module` (it can be combined with `// priority: N`).
+A file you require runs in the same scope as the script type's other scripts, so `ServerEvents...` and the other globals work inside it. Errors show the module's own file and line.
+
 Handlers: `ServerEvents.recipes(event => ...)`. With an id filter: `BlockEvents.broken('minecraft:stone', event => ...)`.
 Extras: `ServerEvents.recipes.once(handler)`, `.priority(10, handler)` (higher runs first), `.off(handler)`.
 Call `event.cancel()` in a cancellable event to stop the action. A script error is logged, shown by `/modjs errors`,
@@ -29,6 +36,39 @@ and never stops other scripts.
 | `/modjs trace on` / `off` | operators | prints every script event (name, player, block, item, entity) to your chat and the log as it fires; `trace on ticks` includes tick events |
 
 ## Startup scripts
+
+Entities: `StartupEvents.registry('entity_type', event => event.create('mypack:ruby_golem').ai('hostile').model('humanoid').size(0.8, 2).health(40).speed(0.28).attackDamage(6).spawnEgg(0xa31621, 0xf2c14e))`
+registers a mob with a spawn egg (`mypack:ruby_golem_spawn_egg`, in the spawn eggs tab) and a name (`entity.mypack.ruby_golem`). It is one generic scripted mob whose behavior comes from the builder: `ai` is `hostile`
+(a monster that attacks players on sight, hostile spawn rules), `neutral` (fights back when hurt), `passive` (wanders and runs from damage) or `none` (stands still, for your scripts to drive). It is drawn with one of the game's
+models, `model('humanoid')` (the zombie model with armor and held items, 64x64 skin) or `model('pig')` (the four-legged pig model, 64x32 skin), using `modjs/assets/<namespace>/textures/entity/<id>.png` or `texture('ns:textures/entity/x.png')`;
+when the file is missing ModJS writes a plain placeholder skin so the mob is visible. Other builder calls: `name`, `category` (`monster`, `creature`, `ambient`, `water_creature`, `water_ambient`, `misc`), `size(width, height)`,
+`health`, `speed`, `attackDamage`, `followRange`, `knockbackResistance`, `armor`, `fireImmune()`, `spawnEgg(primary, secondary)` (numbers or `'#rrggbb'`), `noSpawnEgg()`, `trackingRange(chunks)`. Everything else uses the
+normal APIs: drops with `ServerEvents.entityLootTables`, spawning with the worldgen spawn calls, reactions with `EntityEvents.*` (filtered by the entity id), data with `Utils.readNbt`. Custom models, animations, custom goals and
+spawn placement rules are not part of this; a restart is needed after changing a registration. `examples/entities`.
+
+Flying and swimming: `.movement('fly')` makes a mob that hovers and flies around (the game's flying navigation and move control, a flying speed taken from `speed`, no fall damage, flying wander instead of walking and no float goal),
+`.movement('swim')` makes a water animal (water navigation, smooth swimming controls, swims around instead of walking, breathes under water and suffocates on land; its category is `water_creature` unless you pick another with `category`).
+The `ai` presets, `goal` and `target` work with both: `wander` picks the flying or swimming wander for the mob, and `melee_attack` and the `nearest` target work as for a walker. A hostile swimmer is a water animal, not a monster.
+A script goal can steer a flyer with `mob.moveTo(x, y, z, speed)`.
+
+Natural spawning: `.spawn({ biomes: ['minecraft:plains', '#minecraft:is_forest'], weight: 10, minCount: 1, maxCount: 3, rule: 'monster' })` adds the entity to those biomes (`weight` is how often, a zombie is 100, a cow 8; `minCount` and `maxCount` the size of a group)
+and registers the placement rule the game checks before spawning. The rules are the game's own: `monster` (dark places, not on peaceful; the default for the `monster` category), `animal` (grass in enough light; the default for `creature`), `water` (in water near the surface; the default for swimmers and the water categories)
+and `any` (any solid ground; the default for `ambient` and `misc`, and the one to use for flyers). Biomes default to `#minecraft:is_overworld` (`#minecraft:is_ocean` for swimmers); call `spawn` again for another list of biomes, and a `rule` given in any call is used. The spawn list is data (a biome modifier per call), so `/modjs reload`
+or `/reload` changes it; the placement rule needs a restart. The category (`monster`, `creature`, `ambient`, `water_creature`, `water_ambient`) decides which spawn cap and which spawn cycle counts it. `WorldgenEvents` `addSpawn` and `removeSpawn` work for these entities as for any other.
+
+Your own model and animations: export a model from Blockbench as **Bedrock Entity** (Project: Box UV, not per-face UV) and put it in `modjs/assets/<namespace>/models/entity/golem.geo.json`,
+then `.geometry('mypack:models/entity/golem.geo.json')` (and `.geometryName('geometry.golem')` if the file holds several). The skin is your texture file; it must match the model's texture size, and
+a plain placeholder of that size is written when it is missing. Bones become the game's model parts, boxes keep their rotation, and a bone called `head` follows where the mob looks. Animations: export from Blockbench's Animate tab as
+**Bedrock Animation** to `modjs/assets/<namespace>/animations/golem.animation.json` and add `.animations('mypack:animations/golem.animation.json')`. Three states are played: `idle` (always; fades out while walking when there is a `walk`
+animation), `walk` (blended in by how fast it walks) and `attack` (plays through each swing). Animations whose names end in `.idle`, `.walk` or `.attack` are found by their names; `.animation('attack', 'animation.golem.bite')` picks one by name.
+Rotation, position and scale keyframes are supported with linear and smooth (`catmullrom`) blending, loops, one-shots and hold-on-last-frame; keyframes must be plain numbers (Molang expressions are reported and not used).
+A model or animation file that is missing or wrong is logged with the reason and the mob keeps the game's model. Models are drawn without armor or held items.
+
+AI: `.ai(...)` picks a preset; `.goal(priority, name, options)` and `.target(priority, name, options)` add to it and `.clearGoals()` drops the preset's goals first (lower numbers run first).
+Goals: `float`, `melee_attack` (`speed`, `followUnseen`), `wander` (`speed`), `look_at_player` (`range`), `look_around`, `panic` (`speed`), `avoid` (`type`, `distance`, `walkSpeed`, `sprintSpeed`), `leap_at_target` (`height`).
+Targets: `hurt_by`, `nearest` (`type` such as `minecraft:villager`, default the player, `mustSee`, `interval`). A goal you write: `.goal(4, { canUse: mob => mob.target != null, start: mob => {}, tick: mob => { mob.moveToEntity(mob.target, 1.2); if (mob.distanceTo(mob.target) < 2) mob.attack(mob.target); }, stop: mob => {} })`
+with optional `canContinue` and `flags` (`move`, `look`, `jump`, `target`). `mob` offers `entity` (the real mob), `x`, `y`, `z`, `age`, `health`, `type`, `target` (read and write), `distanceTo`, `canSee`, `lookAt`, `moveTo`, `moveToEntity`, `stopMoving`, `isMoving`, `attack`, `randomInt`, `random`.
+A goal that throws is switched off and its error is listed in `/modjs errors`.
 
 ```js
 StartupEvents.registry('item', event => {
@@ -173,8 +213,8 @@ Argument types in a usage string: `word`, `string`, `text` (rest of line), `inte
 `ServerEvents.command("gamemode", e => e.cancel())` runs for every command typed, filtered by command name (`e.message` is the full line).
 
 Gameplay events (`BlockEvents`, `ItemEvents`, `PlayerEvents`, `EntityEvents`, `LevelEvents`) hand you a `GameEvent` with
-`player`, `playerName`, `level`, `entity`, `entityId`, `item`, `itemId`, `blockId`, `x`, `y`, `z`, `message`, `amount`,
-`tell(text)`, `runCommand(command)` and `blockEntity` (the chest, furnace or sign at the event's block, or null). Chat can be rewritten with `event.message = '...'`; hurt damage with
+`player`, `playerName`, `level`, `entity`, `entityId`, `item`, `itemId`, `blockId`, `x`, `y`, `z`, `message`, `amount` (read only; change it with `setAmount`),
+`tell(text)`, `runCommand(command)` (runs as the server console, not as the player: write `give ' + event.playerName + ' minecraft:apple`, not `give @s ...`) and `blockEntity` (the chest, furnace or sign at the event's block, or null). Chat can be rewritten with `event.message = '...'`; hurt damage with
 `event.setAmount(n)`.
 
 `dimension` is the event's dimension id, `sneaking` whether its player is crouching, and `world` (null on the client) reads and changes blocks around the event: `getBlock(x, y, z)` (`{id, properties, x, y, z}` or null when unloaded), `getBlockId`, `matches(x, y, z, matcher)`, `isLoaded`, `findBlocks(x1, y1, z1, x2, y2, z2, matcher)`, `findBlocksAround(x, y, z, radius, matcher)`, `connected(x, y, z, matcher, diagonal, limit)` and `connectedSame(x, y, z, diagonal, limit)` (flood fill; positions come back as `{x, y, z}`), `destroyBlock(x, y, z, drop)`, `setBlock(x, y, z, 'id[state=value]')` and `bonemeal(x, y, z)`. A matcher is an id, a `#tag`, or either with state values (`minecraft:wheat[age=7]`). Searches are capped at 262,144 blocks per box and 4,096 results.
@@ -185,8 +225,32 @@ A block entity gives `id`, `blockId`, `x/y/z`, `hasInventory`, `size`, `getItemI
 `setItem(slot, id, count)`, `clearSlot(slot)` and `nbt` (SNBT text). Example:
 `BlockEvents.rightClicked('minecraft:chest', e => { const be = e.blockEntity; if (be) e.tell(be.items.length + ' stacks'); })`.
 
+Saved data (NBT): `Utils.readNbt(target)` returns the saved data of an entity, a player or a block entity (`Utils.blockEntity(dim, x, y, z)`) as a plain object, and
+`Utils.mergeNbt(target, { Invulnerable: true })` merges an object into it, like `/data merge`; players cannot be merged. `Utils.persistentData(entity)` and
+`Utils.mergePersistentData(entity, { quest: 3 })` read and write the custom data kept on an entity or player, which also works for players. Numbers you write
+become ints or doubles; the game accepts either for byte and short fields. `blockEntity.nbt` is still the SNBT text.
+
+Sounds and particles (server scripts, the game's own commands underneath): `Utils.playSound(dimension, 'minecraft:entity.player.levelup', x, y, z[, volume, pitch, source])`
+plays for the players near that spot (volume above 1 carries further), `Utils.playSoundTo(playerName, sound[, volume, pitch, source])` plays for one player, and
+`Utils.spawnParticles(dimension, 'minecraft:flame', x, y, z[, count, dx, dy, dz, speed[, force]])` spawns particles. The particle is the game's own text, so options follow the
+Minecraft version: `'minecraft:dust{color:[1.0,0.0,0.0],scale:1.0}'` on 1.20.5 and newer, `'minecraft:dust 1 0 0 1'` on 1.20.1. A sound can be any id in a `sounds.json`, including your own:
+put `assets/<namespace>/sounds.json` and the `.ogg` files under `assets/<namespace>/sounds/` in the `modjs/assets` folder.
+`Utils.grantAdvancement(playerName, 'mypack:story/ruby'[, criterion])` and `Utils.revokeAdvancement(...)` give and take advancements.
+
+Advancements: `ServerEvents.advancements(event => event.add('mypack:story/ruby', { parent: 'minecraft:story/mine_stone', icon: 'minecraft:diamond', title: 'Ruby!',
+description: 'Find a ruby', frame: 'goal', criteria: { got: { trigger: 'minecraft:inventory_changed', conditions: { items: [{ items: ['mypack:ruby'] }] } } }, rewards: { experience: 50, recipes: ['mypack:ruby_block'] } }))`.
+Fields: `parent`, `icon` (an item id), `title`, `description` (text or a JSON text component), `frame` (`task`, `goal`, `challenge`), `background`, `toast`, `announce`, `hidden`, `criteria`
+(`name: 'minecraft:impossible'` or `{ trigger, conditions }`; a trigger without a namespace is `minecraft:`), `requirements`, `rewards` (`experience`, `recipes`, `loot`, `function`). An advancement with a display and no `parent` starts a new tab and needs a `background` texture (the game refuses it otherwise); give it a `parent` to join an existing tab. Leave out `icon` and `title` for a helper advancement
+that has no display (grant it with `Utils.grantAdvancement`). `event.addJson(id, json)` writes advancement JSON as it is. The JSON follows the running Minecraft version (`item` or `id` for the icon, `advancements` or `advancement` folder).
+
+Loot for every table: `ServerEvents.lootDrops(event => ...)` runs each time the game rolls loot (blocks, mobs, chests, fishing, other mods' tables) and may change the result:
+`event.table`, `event.block`, `event.entity`, `event.tool` (ids, empty when they do not apply), `event.tableMatches('minecraft:blocks/*')`, `event.drops` (`{id, count}`), `event.count(id)`, `event.has(id)`,
+`event.add(id[, count])`, `event.remove(idOrPattern)`, `event.replace(idOrPattern, newId)`, `event.multiply(idOrPattern, factor)` and `event.clear()`; `*` in an id matches any text
+(`'minecraft:*_ore'`). It runs after item unification and only when a script has a handler, so unscripted loot is untouched. It uses the same global loot modifier as unification, so it
+needs no data pack. To change one table's file instead, use `ServerEvents.blockLootTables` and `event.modify(...)`.
+
 More events: `ItemEvents.firstRightClicked` / `firstLeftClicked` / `canPickUp` (cancellable), `PlayerEvents.inventoryChanged` (`event.slot`, `event.item`),
-`PlayerEvents.decorateChat` (runs before `chat`; set `event.message`), `ServerEvents.basicCommand` (every command; `event.message`; cancellable),
+`PlayerEvents.decorateChat` (runs before `chat`; set `event.message`), `ServerEvents.basicCommand` (every command; only `event.message` is set, there is no `event.player`; cancellable; use `ServerEvents.command(name, ...)` when you need `event.player`),
 `ServerEvents.compostableRecipes(event => event.add(0.3, 'minecraft:stone'))` (0 removes), `EntityEvents.checkSpawn` (cancel to deny a spawn).
 Script errors are also shown in chat to operators when they join (server and startup scripts) and to every player for their own client scripts.
 On 26.1.2 blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`, `.defaultState.properties`.
@@ -211,6 +275,21 @@ ClientEvents.keyBindingPressed('pack:open_menu', event => {
   Client.openScreen('hub');
 });
 ```
+
+Key combinations: write the modifiers and the key joined with `+`, `'ctrl+t'`, `'ctrl+shift+f5'`, `'alt+1'`, in `event.register` and in
+`ClientEvents.keyPressed('ctrl+t', e => ...)`. Modifiers are `ctrl`, `shift`, `alt` and `super` (either side). A combo fires only with exactly those
+modifiers held, so `'ctrl+t'` does not fire for Ctrl+Shift+T. A plain `'t'` handler still fires for every T press, with or without modifiers.
+A registered combo shows only its key (`T`) in Controls; the modifiers are part of the script's binding, so a player can rebind the key but not the
+modifiers. A `keyPressed` event has `e.key`, `e.action`, `e.ctrl`, `e.shift`, `e.alt`, `e.super` and `e.modifiers` (shift 1, ctrl 2, alt 4, super 8),
+so `ClientEvents.keyPressed(e => { if (e.ctrl && e.key === Keys.code('t') && e.action === 1) ... })` works as well. `Keys.combo('ctrl+t')` returns
+`{ key, ctrl, shift, alt, super, modifiers }`. `Client.isKeyHeld(id)` only checks the key, not the modifiers.
+
+Anywhere a key is expected you can write a name instead of a number: `event.register('pack:open_menu', 'g', 'Open pack menu')`,
+`ClientEvents.keyPressed('f6', e => ...)`. `Keys.code(name)` returns the key code (`Keys.code('g')` is 71) and `Keys.name(code)` the name
+(`Keys.name(32)` is `'space'`). Names are a letter, a digit or punctuation character (`'g'`, `'5'`, `'-'`), or `space`, `enter`, `escape`, `tab`,
+`backspace`, `insert`, `delete`, `home`, `end`, `page up`, `page down`, `up`, `down`, `left`, `right`, `caps lock`, `f1` to `f25`, `keypad 0` to
+`keypad 9`, `keypad enter`, `shift`, `ctrl`, `alt`, `super` (with `left` or `right` in front for one side; plain `shift`, `ctrl` and `alt` mean the
+left key), and so on; case, spaces, `_` and `-` do not matter. An unknown name is an error that names the key, so a typo shows up at once.
 
 `keyBindingPressed` fires once per queued press while a player is in a world; holding a key follows
 Minecraft's normal key mapping behavior. `ClientEvents.keyPressed` remains available for raw key codes.

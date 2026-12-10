@@ -142,9 +142,7 @@ public final class ClientBridge {
         });
 
         MinecraftForge.EVENT_BUS.addListener((InputEvent.Key e) -> {
-            if (EventGroups.CLIENT.hasHandlers("keyPressed")) {
-                EventGroups.CLIENT.post("keyPressed", String.valueOf(e.getKey()), new ClientEventJS(e.getKey(), e.getAction()));
-            }
+            KeyDispatch.fire(e.getKey(), e.getAction());
         });
     }
 }

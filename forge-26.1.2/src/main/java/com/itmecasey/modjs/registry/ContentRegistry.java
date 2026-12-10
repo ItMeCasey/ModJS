@@ -195,6 +195,7 @@ public final class ContentRegistry {
             BLOCK_ENTITIES.register(modBusGroup);
         }
         ProfessionRegistry.register(modBusGroup);
+        EntityRegistry.register(modBusGroup, ITEMS, TAB_ENTRIES);
         MENUS.registerAll(r -> r.register(modBusGroup));
         TABS.registerAll(r -> r.register(modBusGroup));
         BLOCKS.registerAll(r -> r.register(modBusGroup));

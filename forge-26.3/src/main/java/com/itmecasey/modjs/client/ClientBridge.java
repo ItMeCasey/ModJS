@@ -128,9 +128,7 @@ public final class ClientBridge {
         });
 
         InputEvent.Key.BUS.addListener((InputEvent.Key e) -> {
-            if (EventGroups.CLIENT.hasHandlers("keyPressed")) {
-                EventGroups.CLIENT.post("keyPressed", String.valueOf(KeyCodes.scancodeToGlfw(e.getInfo().key())), new ClientEventJS(KeyCodes.scancodeToGlfw(e.getInfo().key()), e.getAction()));
-            }
+            KeyDispatch.fire(KeyCodes.scancodeToGlfw(e.getInfo().key()), e.getAction());
         });
     }
 }

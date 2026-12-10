@@ -13,6 +13,13 @@ npm run package
 
 `npm run package` writes `modjs-<version>.vsix`. `npx vsce ls` lists the files that go into it (only `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE`, `icon.png`, `snippets/` and the compiled `out/src/`).
 
+## Bundled in the mod jar
+
+The game jar carries a copy of the `.vsix` (`common/src/main/resources/modjs/vscode/`, with `bundle.txt` naming the file). On launch ModJS writes it to
+`<game folder>/modjs/vscode/modjs-<version>.vsix` through `VsixBundle`, only when that file does not exist, so nothing is replaced or deleted and a new mod
+version with a new extension version adds a new file. After you change the extension and raise its version in `package.json`, run `python scripts/bundle_vsix.py`
+(it builds in a temporary folder) and commit the new `.vsix`; a unit test fails when the bundled version differs from `vscode-modjs/package.json`.
+
 ## Workflows
 
 | Workflow | When | What |

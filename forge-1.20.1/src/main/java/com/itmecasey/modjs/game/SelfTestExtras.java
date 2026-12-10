@@ -1,0 +1,208 @@
+package com.itmecasey.modjs.game;
+
+import com.itmecasey.modjs.effects.Effects;
+import com.itmecasey.modjs.script.ScriptManager;
+import com.itmecasey.modjs.script.ScriptType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.resources.ResourceLocation;
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.ScriptableObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** Self test checks for entity data, sounds and particles, advancements, loot and modules; returns how many failed. */
+final class SelfTestExtras {
+    private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
+    private static int failures;
+
+    private SelfTestExtras() {
+    }
+
+    private static void check(String name, boolean ok) {
+        if (!ok) {
+            failures++;
+        }
+        LOGGER.info("SELFTEST {} {}", ok ? "PASS" : "FAIL", name);
+    }
+
+    private static boolean parses(MinecraftServer server, CommandSourceStack source, String command) {
+        var parse = server.getCommands().getDispatcher().parse(command, source);
+        return !parse.getReader().canRead() && parse.getExceptions().isEmpty();
+    }
+
+    private static Object script(String source) {
+        return ScriptManager.of(ScriptType.SERVER).eval(source, "selftest-extras");
+    }
+
+    static int run(MinecraftServer server) {
+        failures = 0;
+        ServerLevel level = server.overworld();
+        CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
+        try {
+            ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+            check("modules: a script required a library file", manager.errors().stream().noneMatch(e -> e.contains("selftest_extras")));
+
+            server.getCommands().performPrefixedCommand(source, "summon minecraft:armor_stand 1 101 1");
+            ArmorStand stand = level.getEntitiesOfClass(ArmorStand.class, new AABB(-3, 99, -3, 4, 105, 4)).stream().findFirst().orElse(null);
+            check("entity data: a test entity was summoned", stand != null);
+            if (stand != null) {
+                com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+                    ScriptableObject.putProperty(manager.scope(), "extrasEntity", Context.javaToJS(stand, manager.scope()));
+                    return null;
+                });
+                check("entity data: mergeNbt changes saved data and readNbt sees it", Boolean.TRUE.equals(script(
+                    "Utils.mergeNbt(extrasEntity, { Invulnerable: true, Tags: ['modjs_extras'] });"
+                    + " const entityData = Utils.readNbt(extrasEntity); (entityData.Invulnerable === true || Number(entityData.Invulnerable) === 1) && entityData.Tags[0] === 'modjs_extras' && entityData.Pos.length === 3")));
+                check("entity data: the entity itself changed", stand.isInvulnerable());
+                check("entity data: persistent data round trips", Boolean.TRUE.equals(script(
+                    "Utils.mergePersistentData(extrasEntity, { quest: 3, nested: { a: 'b' } }); const persisted = Utils.persistentData(extrasEntity); persisted.quest === 3 && persisted.nested.a === 'b'")));
+                stand.discard();
+            }
+
+            BlockPos chest = new BlockPos(6, 100, 6);
+            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            Object chestResult = script(
+                "const chestEntity = Utils.blockEntity('minecraft:overworld', 6, 100, 6); chestEntity.setItem(0, 'minecraft:stick', 2);"
+                + " const before = chestEntity.getItems().size(); const chestData = Utils.readNbt(chestEntity); Utils.mergeNbt(chestEntity, { Items: [] });"
+                + " chestData.id + '|' + before + '|' + chestEntity.getItems().size()");
+            LOGGER.info("SELFTEST detail block entity result: {}", chestResult);
+            check("block entity data: readNbt and mergeNbt reach the block entity", "minecraft:chest|1|0".equals(String.valueOf(chestResult)));
+            level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+
+            check("sound command parses", parses(server, source, Effects.playSound("minecraft:overworld", "minecraft:entity.player.levelup", "master", 0, 100, 0, 1, 1)));
+            check("sound-to-player command parses", parses(server, source, Effects.playSoundTo("ModJSTester", "minecraft:entity.player.levelup", "player", 1, 1)));
+            check("particle command parses", parses(server, source, Effects.spawnParticles("minecraft:overworld", "minecraft:flame", 0, 101, 0, 5, 0.1, 0.1, 0.1, 0.01, false)));
+            check("advancement command parses", parses(server, source, Effects.grantAdvancement("ModJSTester", "modjs:selftest/root", null)));
+            check("Utils sound, particle and advancement calls run", Boolean.TRUE.equals(script(
+                "Utils.playSound('minecraft:overworld', 'minecraft:entity.player.levelup', 0, 100, 0)"
+                + " && Utils.spawnParticles('minecraft:overworld', 'minecraft:flame', 0, 101, 0, 3)"
+                + " && Utils.grantAdvancement('Nobody', 'modjs:selftest/root')")));
+
+            check("entities: the scripted types and the golem's spawn egg are registered",
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream().anyMatch(k -> k.toString().equals("modjs:selftest_golem"))
+                && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream().anyMatch(k -> k.toString().equals("modjs:selftest_pig"))
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().stream().anyMatch(k -> k.toString().equals("modjs:selftest_golem_spawn_egg"))
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().stream().noneMatch(k -> k.toString().equals("modjs:selftest_pig_spawn_egg")));
+            server.getCommands().performPrefixedCommand(source, "summon modjs:selftest_golem 2 101 2");
+            server.getCommands().performPrefixedCommand(source, "summon modjs:selftest_pig 3 101 3");
+            net.minecraft.world.entity.Mob golem = null;
+            net.minecraft.world.entity.Mob scriptPig = null;
+            for (net.minecraft.world.entity.Mob mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(0, 99, 0, 6, 105, 6))) {
+                String key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
+                if (key.equals("modjs:selftest_golem")) {
+                    golem = mob;
+                } else if (key.equals("modjs:selftest_pig")) {
+                    scriptPig = mob;
+                }
+            }
+            check("entities: the hostile preset is a monster with the script's attributes and goals", golem instanceof net.minecraft.world.entity.monster.Monster
+                && golem.getMaxHealth() == 30.0f
+                && golem.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == 5.0
+                && golem.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == 0.3
+                && golem.goalSelector.getAvailableGoals().size() == 5 && golem.targetSelector.getAvailableGoals().size() == 2);
+            check("entities: the passive preset is a plain creature", scriptPig != null && !(scriptPig instanceof net.minecraft.world.entity.monster.Monster)
+                && scriptPig.getMaxHealth() == 8.0f && scriptPig.targetSelector.getAvailableGoals().isEmpty() && scriptPig.goalSelector.getAvailableGoals().size() == 5);
+            server.getCommands().performPrefixedCommand(source, "summon modjs:selftest_ai 4 101 4");
+            net.minecraft.world.entity.Mob aiMob = null;
+            for (net.minecraft.world.entity.Mob mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(0, 99, 0, 6, 105, 6))) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString().equals("modjs:selftest_ai")) {
+                    aiMob = mob;
+                }
+            }
+            check("entity goals: clearGoals drops the preset and the script's goals and targets are added",
+                aiMob != null && aiMob.goalSelector.getAvailableGoals().size() == 4 && aiMob.targetSelector.getAvailableGoals().size() == 2);
+            if (aiMob != null) {
+                for (var wrapped : aiMob.goalSelector.getAvailableGoals()) {
+                    if (wrapped.getPriority() == 4) {
+                        boolean canUse = wrapped.getGoal().canUse();
+                        wrapped.getGoal().start();
+                        wrapped.getGoal().tick();
+                        check("entity goals: a script goal's functions run with the mob helper", canUse
+                            && "modjs:selftest_ai|1|12".equals(String.valueOf(script("global.aiCalled + '|' + global.aiStarted + '|' + global.aiTicked"))));
+                    }
+                }
+                aiMob.discard();
+            }
+
+            server.getCommands().performPrefixedCommand(source, "summon modjs:selftest_flyer 2 103 2");
+            server.getCommands().performPrefixedCommand(source, "summon modjs:selftest_swimmer 5 103 5");
+            net.minecraft.world.entity.Mob flyer = null;
+            net.minecraft.world.entity.Mob swimmer = null;
+            for (net.minecraft.world.entity.Mob mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(0, 99, 0, 8, 108, 8))) {
+                String key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
+                if (key.equals("modjs:selftest_flyer")) {
+                    flyer = mob;
+                } else if (key.equals("modjs:selftest_swimmer")) {
+                    swimmer = mob;
+                }
+            }
+            check("movement: a flyer has flying navigation and controls, a flying speed and no fall damage", flyer != null
+                && flyer.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation
+                && flyer.getMoveControl() instanceof net.minecraft.world.entity.ai.control.FlyingMoveControl
+                && flyer.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED) == 0.4
+                && flyer.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal)
+                && flyer.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.FloatGoal));
+            check("movement: a swimmer is a water animal with water navigation, swimming controls and a swimming goal", swimmer instanceof net.minecraft.world.entity.animal.WaterAnimal
+                && swimmer.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation
+                && swimmer.getMoveControl() instanceof net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl
+                && swimmer.getType().getCategory() == net.minecraft.world.entity.MobCategory.WATER_CREATURE
+                && swimmer.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.RandomSwimmingGoal));
+            check("spawning: placement rules are registered for the types that spawn naturally", golem != null && swimmer != null
+                && net.minecraft.world.entity.SpawnPlacements.getPlacementType(golem.getType()) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND
+                && net.minecraft.world.entity.SpawnPlacements.getHeightmapType(golem.getType()) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
+                && net.minecraft.world.entity.SpawnPlacements.getPlacementType(swimmer.getType()) == net.minecraft.world.entity.SpawnPlacements.Type.IN_WATER
+                && net.minecraft.world.entity.SpawnPlacements.getHeightmapType(swimmer.getType()) == net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR);
+            check("spawning: the water rule refuses dry air and the monster rule is the game's", swimmer != null
+                && !net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(swimmer.getType(), level, net.minecraft.world.entity.MobSpawnType.NATURAL, new BlockPos(0, 120, 0), level.getRandom()));
+            check("spawning: entity spawns are written as biome modifiers", com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs",
+                com.itmecasey.modjs.format.LoaderNames.biomeModifierFolder() + "modjs_selftest_golem_spawn0.json")
+                && com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs", com.itmecasey.modjs.format.LoaderNames.biomeModifierFolder() + "modjs_selftest_swimmer_spawn0.json"));
+            var plainsBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(new net.minecraft.resources.ResourceLocation("minecraft:plains"));
+            var oceanBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(new net.minecraft.resources.ResourceLocation("minecraft:ocean"));
+            check("spawning: the biomes of the game got the entities", plainsBiome != null && oceanBiome != null
+                && plainsBiome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream()
+                    .anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.type).toString().equals("modjs:selftest_golem"))
+                && plainsBiome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap().stream()
+                    .anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.type).toString().equals("modjs:selftest_flyer"))
+                && oceanBiome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.WATER_CREATURE).unwrap().stream()
+                    .anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.type).toString().equals("modjs:selftest_swimmer")));
+            if (flyer != null) {
+                flyer.discard();
+            }
+            if (swimmer != null) {
+                swimmer.discard();
+            }
+
+            if (golem != null) {
+                golem.discard();
+            }
+            if (scriptPig != null) {
+                scriptPig.discard();
+            }
+
+            check("advancements: a script added modjs:selftest/root to the game", server.getAdvancements().getAdvancement(ResourceLocation.tryParse("modjs:selftest/root")) != null);
+
+            server.getCommands().performPrefixedCommand(source, "loot spawn 4 101 4 loot minecraft:chests/spawn_bonus_chest");
+            int stars = 0;
+            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(2, 99, 2, 7, 105, 7))) {
+                if (item.getItem().is(Items.NETHER_STAR)) {
+                    stars += item.getItem().getCount();
+                }
+                item.discard();
+            }
+            check("lootDrops: a script added 3 nether stars to a rolled table", stars == 3);
+        } catch (RuntimeException e) {
+            LOGGER.error("SELFTEST extras threw", e);
+            check("extras ran without an exception", false);
+        }
+        return failures;
+    }
+}

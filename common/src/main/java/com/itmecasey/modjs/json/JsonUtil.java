@@ -110,4 +110,11 @@ public final class JsonUtil {
         }
         return null;
     }
+
+    /** A JSON value as a script value (objects and arrays become plain JavaScript objects), created in the running script's scope. */
+    public static Object toScript(JsonElement element) {
+        org.mozilla.javascript.Context cx = org.mozilla.javascript.Context.getCurrentContext();
+        return org.mozilla.javascript.NativeJSON.parse(cx, org.mozilla.javascript.ScriptRuntime.getTopCallScope(cx), element.toString(),
+            (c, s, thisObj, args) -> args[1]);
+    }
 }

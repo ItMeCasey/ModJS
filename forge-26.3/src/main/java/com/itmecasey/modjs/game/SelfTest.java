@@ -611,6 +611,7 @@ public final class SelfTest {
         check("world types: labels become language entries", "Self Test Void".equals(worldTypeLang.get("generator.modjs.selftest_void").getAsString())
             && "Self Test Amplified".equals(worldTypeLang.get("generator.modjs.selftest_amp").getAsString()));
 
+        failures += SelfTestExtras.run(server);
         LOGGER.info("SELFTEST DONE failures={}", failures);
     }
 

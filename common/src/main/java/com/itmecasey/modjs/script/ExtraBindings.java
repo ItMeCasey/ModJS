@@ -29,6 +29,7 @@ public final class ExtraBindings {
         ScriptableObject.putProperty(scope, "SECOND", 1000);
         ScriptableObject.putProperty(scope, "MINUTE", 60_000);
         ScriptableObject.putProperty(scope, "HOUR", 3_600_000);
+        ScriptableObject.putProperty(scope, "Keys", Context.javaToJS(new com.itmecasey.modjs.client.KeyCodes.Binding(), scope));
         ScriptableObject.putProperty(scope, "JsonIO", Context.javaToJS(new JsonIOBinding(), scope));
         if (type != ScriptType.CLIENT) {
             ScriptableObject.putProperty(scope, "Villagers", Context.javaToJS(new com.itmecasey.modjs.villager.VillagerBinding(), scope));

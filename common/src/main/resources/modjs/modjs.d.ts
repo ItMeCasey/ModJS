@@ -82,6 +82,47 @@ interface LootTable {
   addFunction(json: object): LootTable;
 }
 
+interface LootDropsEvent extends EventBase {
+  /** The loot table id, e.g. minecraft:blocks/stone. */
+  readonly table: string;
+  /** The block, entity and tool ids, or '' when they do not apply. */
+  readonly block: string;
+  readonly entity: string;
+  readonly tool: string;
+  readonly drops: { id: string; count: number }[];
+  /** True when the table id matches a pattern where * is any text. */
+  tableMatches(pattern: string): boolean;
+  count(idOrPattern: string): number;
+  has(idOrPattern: string): boolean;
+  add(id: string, count?: number): void;
+  remove(idOrPattern: string): number;
+  replace(idOrPattern: string, newId: string): void;
+  multiply(idOrPattern: string, factor: number): void;
+  clear(): void;
+}
+interface AdvancementSpec {
+  parent?: string;
+  icon?: string;
+  title?: any;
+  description?: any;
+  frame?: 'task' | 'goal' | 'challenge';
+  background?: string;
+  toast?: boolean;
+  announce?: boolean;
+  hidden?: boolean;
+  /** name: 'minecraft:trigger' or { trigger, conditions } */
+  criteria: { [name: string]: string | { trigger: string; conditions?: any } };
+  requirements?: string[][];
+  rewards?: { experience?: number; recipes?: string | string[]; loot?: string | string[]; function?: string };
+}
+interface AdvancementEvent extends EventBase {
+  add(id: string, spec: AdvancementSpec): void;
+  addJson(id: string, json: object): void;
+}
+declare function require(path: string): any;
+declare const module: { exports: any; id: string };
+declare const exports: any;
+
 interface LootEvent extends EventBase {
   add(id: string, configure: (table: LootTable) => void): void;
   addSimple(id: string, drop: ItemLike): void;
@@ -134,6 +175,14 @@ interface BlockBuilder {
   tab(tab: string): BlockBuilder;
   noItem(): BlockBuilder;
   dropsNothing(): BlockBuilder;
+  /** basic (default), slab, stairs, wall or fence. */
+  type(type: 'basic' | 'slab' | 'stairs' | 'wall' | 'fence'): BlockBuilder;
+  /** Drops this item when broken (instead of the block itself). */
+  drops(itemId: string): BlockBuilder;
+  /** A chest-style inventory of 1 to 6 rows of nine slots. */
+  container(rows: number): BlockBuilder;
+  /** Makes this block the canonical one for a tag in unification. */
+  unify(tag: string): BlockBuilder;
   /** A texture per face; the most specific key wins (north over side over all). front is north, end is top and bottom. */
   textures(faces: { all?: string; top?: string; bottom?: string; side?: string; north?: string; south?: string; east?: string; west?: string; front?: string; end?: string }): BlockBuilder;
   /** cube_all, cube, cube_column, cube_bottom_top, orientable (turns to face the player), or a model id such as 'mymod:block/thing'. */
@@ -413,9 +462,34 @@ interface GameEvent extends EventBase {
   face: string;
   damageType: string;
   message: string;
-  amount: number;
+  /** The damage of a hurt event, read only; change it with setAmount. */
+  readonly amount: number;
+  setAmount(value: number): void;
+  /** The inventory slot of inventory events, or -1. */
+  readonly slot: number;
+  /** The chest, furnace, sign or other block entity at the event's block, or null. */
+  readonly blockEntity: BlockEntityInfo | null;
   tell(text: string): void;
+  /** Runs a command as the server console, not as the player: use event.playerName where a selector would be (give Steve minecraft:apple), not @s. */
   runCommand(command: string): void;
+}
+
+interface BlockEntityInfo {
+  readonly id: string;
+  readonly blockId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly hasInventory: boolean;
+  readonly size: number;
+  /** Every filled slot as { slot, id, count }. */
+  readonly items: { slot: number; id: string; count: number }[];
+  /** The saved data as SNBT text. */
+  readonly nbt: string;
+  getItemId(slot: number): string;
+  getCount(slot: number): number;
+  setItem(slot: number, itemId: string, count: number): void;
+  clearSlot(slot: number): void;
 }
 
 interface TooltipEvent extends EventBase {
@@ -445,44 +519,104 @@ interface CreativeTabBuilder {
 }
 
 declare const StartupEvents: {
-  init(handler: Handler<EventBase>): void;
-  postInit(handler: Handler<EventBase>): void;
+  init: EventRegistrar<EventBase>;
+  postInit: EventRegistrar<EventBase>;
   registry(type: 'creative_tab', handler: Handler<RegistryEvent<CreativeTabBuilder>>): void;
   registry(type: 'item', handler: Handler<RegistryEvent<ItemBuilder>>): void;
   registry(type: 'block', handler: Handler<RegistryEvent<BlockBuilder>>): void;
+  registry(type: 'entity_type', handler: Handler<RegistryEvent<EntityTypeBuilder>>): void;
+  registry(type: 'fluid', handler: Handler<RegistryEvent<FluidBuilder>>): void;
+  registry(type: 'tool_tier', handler: Handler<RegistryEvent<ToolTierBuilder>>): void;
+  registry(type: 'armor_material', handler: Handler<RegistryEvent<ArmorMaterialBuilder>>): void;
+  registry(type: 'villager_profession', handler: Handler<RegistryEvent<VillagerProfessionBuilder>>): void;
+  /** Adds items to an existing creative tab: StartupEvents.modifyCreativeTab('minecraft:ingredients', e => e.add('modjs:ruby')). */
+  modifyCreativeTab: EventRegistrar<ModifyTabEvent>;
 };
+
+interface ModifyTabEvent extends EventBase {
+  add(...itemIds: string[]): void;
+}
+
+/** What StartupEvents.registry('fluid', ...) creates. */
+interface FluidBuilder {
+  displayName(name: string): FluidBuilder;
+  /** The tint, as 0xRRGGBB. */
+  color(color: number): FluidBuilder;
+  /** Light the fluid gives, 0 to 15. */
+  luminosity(level: number): FluidBuilder;
+  density(density: number): FluidBuilder;
+  viscosity(viscosity: number): FluidBuilder;
+  /** In kelvin. */
+  temperature(temperature: number): FluidBuilder;
+  noBucket(): FluidBuilder;
+  unify(tag: string): FluidBuilder;
+}
+
+/** What StartupEvents.registry('tool_tier', ...) creates. */
+interface ToolTierBuilder {
+  uses(uses: number): ToolTierBuilder;
+  speed(speed: number): ToolTierBuilder;
+  attackDamage(damage: number): ToolTierBuilder;
+  /** wood, stone, iron, gold, diamond or netherite: which blocks it can mine. */
+  level(level: string): ToolTierBuilder;
+  enchantability(value: number): ToolTierBuilder;
+  repair(itemId: string): ToolTierBuilder;
+}
+
+/** What StartupEvents.registry('armor_material', ...) creates. */
+interface ArmorMaterialBuilder {
+  durability(multiplier: number): ArmorMaterialBuilder;
+  defense(helmet: number, chestplate: number, leggings: number, boots: number): ArmorMaterialBuilder;
+  toughness(toughness: number): ArmorMaterialBuilder;
+  knockbackResistance(value: number): ArmorMaterialBuilder;
+  enchantability(value: number): ArmorMaterialBuilder;
+  repair(itemId: string): ArmorMaterialBuilder;
+  /** The tint of the armor texture, 0xRRGGBB. */
+  color(rgb: number): ArmorMaterialBuilder;
+}
 
 declare const ServerEvents: {
-  recipes(handler: Handler<RecipesEvent>): void;
+  recipes: EventRegistrar<RecipesEvent>;
   /** In-world crafting: item on block, items in water, anvil, lightning, random tick, block break. */
-  worldRecipes(handler: Handler<WorldRecipesEvent>): void;
-  tags(registry: string, handler: Handler<TagsEvent>): void;
-  highPriorityData(handler: Handler<DataEvent>): void;
-  generateData(handler: Handler<DataEvent>): void;
-  blockLootTables(handler: Handler<LootEvent>): void;
-  entityLootTables(handler: Handler<LootEvent>): void;
-  chestLootTables(handler: Handler<LootEvent>): void;
-  genericLootTables(handler: Handler<LootEvent>): void;
-  commandRegistry(handler: Handler<CommandRegistryEvent>): void;
-  afterRecipes(handler: Handler<EventBase>): void;
-  loaded(handler: Handler<GameEvent>): void;
-  unloaded(handler: Handler<GameEvent>): void;
-  tick(handler: Handler<GameEvent>): void;
+  worldRecipes: EventRegistrar<WorldRecipesEvent>;
+  tags: EventRegistrar<TagsEvent>;
+  highPriorityData: EventRegistrar<DataEvent>;
+  generateData: EventRegistrar<DataEvent>;
+  blockLootTables: EventRegistrar<LootEvent>;
+  entityLootTables: EventRegistrar<LootEvent>;
+  chestLootTables: EventRegistrar<LootEvent>;
+  genericLootTables: EventRegistrar<LootEvent>;
+  /** Runs for every loot roll and may change the items. */
+  lootDrops: EventRegistrar<LootDropsEvent>;
+  advancements: EventRegistrar<AdvancementEvent>;
+  commandRegistry: EventRegistrar<CommandRegistryEvent>;
+  afterRecipes: EventRegistrar<EventBase>;
+  /** Runs for every command a player or the console runs, filtered by command name; event.message is the whole line and event.player the player (null for the console). Cancellable. */
+  command: EventRegistrar<GameEvent>;
+  /** Runs for every command line; only event.message is set (no player). Cancellable. */
+  basicCommand: EventRegistrar<GameEvent>;
+  compostableRecipes: EventRegistrar<CompostEvent>;
+  loaded: EventRegistrar<GameEvent>;
+  unloaded: EventRegistrar<GameEvent>;
+  tick: EventRegistrar<GameEvent>;
 };
 
+interface CompostEvent extends EventBase {
+  /** Makes items compostable with a chance (0 to 1) of raising the level; 0 removes them. */
+  add(chance: number, ...itemIds: string[]): void;
+}
+
 declare const WorldgenEvents: {
-  add(handler: Handler<WorldgenEvent>): void;
+  add: EventRegistrar<WorldgenEvent>;
 };
 
 declare const BlockEvents: {
-  broken(handler: Handler<GameEvent>): void;
-  broken(blockIdOrTag: string, handler: Handler<GameEvent>): void;
-  placed(handler: Handler<GameEvent>): void;
-  placed(blockIdOrTag: string, handler: Handler<GameEvent>): void;
-  rightClicked(handler: Handler<GameEvent>): void;
-  rightClicked(blockIdOrTag: string, handler: Handler<GameEvent>): void;
-  leftClicked(handler: Handler<GameEvent>): void;
-  leftClicked(blockIdOrTag: string, handler: Handler<GameEvent>): void;
+  broken: EventRegistrar<GameEvent>;
+  placed: EventRegistrar<GameEvent>;
+  rightClicked: EventRegistrar<GameEvent>;
+  leftClicked: EventRegistrar<GameEvent>;
+  /** Farmland is about to be trampled. Cancellable. */
+  farmlandTrampled: EventRegistrar<GameEvent>;
 };
 
 interface ItemChanges {
@@ -495,62 +629,75 @@ interface ItemModificationEvent extends EventBase {
   modify(id: string | string[], change: (item: ItemChanges) => void): void;
 }
 
+/**
+ * What every script event is: call it with a handler (or an id or key and a handler), or use its helpers.
+ * `once` runs the handler one time, `priority` runs it before lower numbers (higher runs first), `off` removes it.
+ */
+interface EventRegistrar<E> {
+  (handler: Handler<E>): void;
+  (idOrFilter: string | number, handler: Handler<E>): void;
+  once(handler: Handler<E>): void;
+  once(idOrFilter: string | number, handler: Handler<E>): void;
+  priority(priority: number, handler: Handler<E>): void;
+  priority(priority: number, idOrFilter: string | number, handler: Handler<E>): void;
+  off(handler: Handler<E>): void;
+}
+
 declare const ItemEvents: {
   /** Startup scripts only: change properties of existing items. */
   modification(handler: Handler<ItemModificationEvent>): void;
-  rightClicked(handler: Handler<GameEvent>): void;
-  rightClicked(itemId: string, handler: Handler<GameEvent>): void;
-  entityInteracted(handler: Handler<GameEvent>): void;
-  entityInteracted(itemId: string, handler: Handler<GameEvent>): void;
-  crafted(handler: Handler<GameEvent>): void;
-  crafted(itemId: string, handler: Handler<GameEvent>): void;
-  smelted(handler: Handler<GameEvent>): void;
-  smelted(itemId: string, handler: Handler<GameEvent>): void;
-  foodEaten(handler: Handler<GameEvent>): void;
-  foodEaten(itemId: string, handler: Handler<GameEvent>): void;
-  dropped(handler: Handler<GameEvent>): void;
-  dropped(itemId: string, handler: Handler<GameEvent>): void;
-  pickedUp(handler: Handler<GameEvent>): void;
-  pickedUp(itemId: string, handler: Handler<GameEvent>): void;
+  rightClicked: EventRegistrar<GameEvent>;
+  entityInteracted: EventRegistrar<GameEvent>;
+  crafted: EventRegistrar<GameEvent>;
+  smelted: EventRegistrar<GameEvent>;
+  foodEaten: EventRegistrar<GameEvent>;
+  dropped: EventRegistrar<GameEvent>;
+  pickedUp: EventRegistrar<GameEvent>;
+  /** The first right click of a use, not the repeats while the button is held. Cancellable. */
+  firstRightClicked: EventRegistrar<GameEvent>;
+  firstLeftClicked: EventRegistrar<GameEvent>;
+  /** A player is about to pick an item up. Cancel to stop it. */
+  canPickUp: EventRegistrar<GameEvent>;
   /** Client scripts only. */
-  tooltip(handler: Handler<TooltipEvent>): void;
+  tooltip: EventRegistrar<TooltipEvent>;
 };
 
 declare const PlayerEvents: {
-  loggedIn(handler: Handler<GameEvent>): void;
-  loggedOut(handler: Handler<GameEvent>): void;
-  respawned(handler: Handler<GameEvent>): void;
-  tick(handler: Handler<GameEvent>): void;
+  loggedIn: EventRegistrar<GameEvent>;
+  loggedOut: EventRegistrar<GameEvent>;
+  respawned: EventRegistrar<GameEvent>;
+  tick: EventRegistrar<GameEvent>;
   /** A player started crouching (once per press). */
-  sneakStarted(handler: Handler<GameEvent>): void;
+  sneakStarted: EventRegistrar<GameEvent>;
   /** A player stopped crouching. */
-  sneakStopped(handler: Handler<GameEvent>): void;
-  chat(handler: Handler<GameEvent>): void;
-  death(handler: Handler<GameEvent>): void;
-  advancement(handler: Handler<GameEvent>): void;
-  advancement(advancementId: string, handler: Handler<GameEvent>): void;
-  inventoryOpened(handler: Handler<GameEvent>): void;
-  inventoryClosed(handler: Handler<GameEvent>): void;
+  sneakStopped: EventRegistrar<GameEvent>;
+  chat: EventRegistrar<GameEvent>;
+  death: EventRegistrar<GameEvent>;
+  advancement: EventRegistrar<GameEvent>;
+  inventoryOpened: EventRegistrar<GameEvent>;
+  inventoryClosed: EventRegistrar<GameEvent>;
+  /** A slot of a player's inventory changed; event.slot and event.item say which and to what. */
+  inventoryChanged: EventRegistrar<GameEvent>;
+  chestOpened: EventRegistrar<GameEvent>;
+  chestClosed: EventRegistrar<GameEvent>;
+  /** Runs before chat; set event.message to change what chat shows. */
+  decorateChat: EventRegistrar<GameEvent>;
 };
 
 declare const EntityEvents: {
-  spawned(handler: Handler<GameEvent>): void;
-  spawned(entityId: string, handler: Handler<GameEvent>): void;
-  death(handler: Handler<GameEvent>): void;
-  death(entityId: string, handler: Handler<GameEvent>): void;
-  hurt(handler: Handler<GameEvent>): void;
-  hurt(entityId: string, handler: Handler<GameEvent>): void;
+  spawned: EventRegistrar<GameEvent>;
+  death: EventRegistrar<GameEvent>;
+  hurt: EventRegistrar<GameEvent>;
+  /** A mob is about to spawn; cancel to deny it. */
+  checkSpawn: EventRegistrar<GameEvent>;
 };
 
 declare const LevelEvents: {
-  tick(handler: Handler<GameEvent>): void;
-  tick(dimensionId: string, handler: Handler<GameEvent>): void;
-  loaded(handler: Handler<GameEvent>): void;
-  loaded(dimensionId: string, handler: Handler<GameEvent>): void;
-  unloaded(handler: Handler<GameEvent>): void;
-  unloaded(dimensionId: string, handler: Handler<GameEvent>): void;
-  beforeExplosion(handler: Handler<GameEvent>): void;
-  afterExplosion(handler: Handler<GameEvent>): void;
+  tick: EventRegistrar<GameEvent>;
+  loaded: EventRegistrar<GameEvent>;
+  unloaded: EventRegistrar<GameEvent>;
+  beforeExplosion: EventRegistrar<GameEvent>;
+  afterExplosion: EventRegistrar<GameEvent>;
 };
 
 /** One HUD frame; positions and sizes are scaled GUI pixels, colors are ARGB. */
@@ -561,8 +708,20 @@ interface HudEvent extends EventBase {
   fill(x: number, y: number, width: number, height: number, color: number): void;
 }
 
+interface KeyEvent extends EventBase {
+  readonly key: number;
+  /** 0 = release, 1 = press, 2 = repeat. */
+  readonly action: number;
+  readonly ctrl: boolean;
+  readonly shift: boolean;
+  readonly alt: boolean;
+  readonly super: boolean;
+  /** shift 1, ctrl 2, alt 4, super 8. */
+  readonly modifiers: number;
+}
 interface KeyBindingEvent extends EventBase {
-  register(id: string, defaultKey: number, name?: string): void;
+  /** The key is a key code or a key name such as 'g', 'f6' or 'left shift' (see Keys.code); -1 starts unbound. */
+  register(id: string, key: number | string, name?: string): void; // key: a code, a name ('g') or a combo ('ctrl+t')
 }
 interface KeyBindingPressedEvent extends EventBase { readonly id: string; }
 
@@ -580,18 +739,18 @@ declare const Client: {
 };
 
 declare const ClientEvents: {
-  keyBindings(handler: Handler<KeyBindingEvent>): void;
-  keyBindingPressed(handler: Handler<KeyBindingPressedEvent>): void;
-  keyBindingPressed(id: string, handler: Handler<KeyBindingPressedEvent>): void;
-  hud(handler: Handler<HudEvent>): void;
-  lang(language: string, handler: Handler<LangEvent>): void;
-  highPriorityAssets(handler: Handler<DataEvent>): void;
-  generateAssets(handler: Handler<DataEvent>): void;
-  tick(handler: Handler<ClientEvent>): void;
-  loggedIn(handler: Handler<ClientEvent>): void;
-  loggedOut(handler: Handler<ClientEvent>): void;
-  keyPressed(handler: Handler<ClientEvent>): void;
-  keyPressed(keyCode: string, handler: Handler<ClientEvent>): void;
+  keyBindings: EventRegistrar<KeyBindingEvent>;
+  keyBindingPressed: EventRegistrar<KeyBindingPressedEvent>;
+  hud: EventRegistrar<HudEvent>;
+  lang: EventRegistrar<LangEvent>;
+  highPriorityAssets: EventRegistrar<DataEvent>;
+  generateAssets: EventRegistrar<DataEvent>;
+  tick: EventRegistrar<ClientEvent>;
+  loggedIn: EventRegistrar<ClientEvent>;
+  loggedOut: EventRegistrar<ClientEvent>;
+  keyPressed: EventRegistrar<KeyEvent>;
+  /** A key code, a name ('g'), or a combo ('ctrl+t', which fires only with exactly those modifiers held). */
+  keyPressed(key: number | string, handler: Handler<KeyEvent>): void;
 };
 
 declare const console: {
@@ -628,6 +787,21 @@ declare const Utils: {
   rollChance(chance: number): boolean;
   runCommand(command: string): boolean;
   currentTimeMillis(): number;
+  /** Plays a sound at a position for the players near it. Volume above 1 carries further. source: master, music, record, weather, block, hostile, neutral, player, ambient or voice. */
+  playSound(dimension: string, sound: string, x: number, y: number, z: number, volume?: number, pitch?: number, source?: string): boolean;
+  /** Plays a sound for one player, by name, at their position. */
+  playSoundTo(player: string, sound: string, volume?: number, pitch?: number, source?: string): boolean;
+  /** Spawns particles. The particle is the game's own text: 'minecraft:flame', or with options for the running Minecraft version. */
+  spawnParticles(dimension: string, particle: string, x: number, y: number, z: number, count?: number, dx?: number, dy?: number, dz?: number, speed?: number, force?: boolean): boolean;
+  grantAdvancement(player: string, advancement: string, criterion?: string): boolean;
+  revokeAdvancement(player: string, advancement: string, criterion?: string): boolean;
+  /** The saved data (NBT) of an entity, player or block entity as a plain object. */
+  readNbt(target: any): any;
+  /** Merges an object into the saved data of an entity or block entity, like /data merge. Not for players. */
+  mergeNbt(target: any, data: object): void;
+  /** The custom data kept on an entity or player. */
+  persistentData(entity: any): any;
+  mergePersistentData(entity: any, data: object): void;
 };
 
 declare const Text: {
@@ -651,6 +825,16 @@ interface PersistentStore {
   keys(): string[];
 }
 
+/** Key names and key codes, so scripts need no table of numbers. */
+declare const Keys: {
+  /** The key code for a character or name ('g', '5', 'space', 'f5', 'left shift', 'page up'); throws on an unknown name. A number passes through. */
+  code(key: string | number): number;
+  /** The name of a key code (71 is 'g'), or null when it has none. */
+  name(code: number): string | null;
+  /** Parses 'ctrl+t' into its key and modifiers; throws on an unknown name. */
+  combo(key: string | number): { key: number; ctrl: boolean; shift: boolean; alt: boolean; super: boolean; modifiers: number };
+};
+
 declare const Persistent: {
   get(key: string, fallback?: any): any;
   set(key: string, value: any): void;
@@ -670,7 +854,7 @@ interface NetworkEvent extends EventBase {
 }
 
 declare const NetworkEvents: {
-  dataReceived(channel: string, handler: Handler<NetworkEvent>): void;
+  dataReceived: EventRegistrar<NetworkEvent>;
 };
 
 declare const Network: {
@@ -734,6 +918,91 @@ interface VillagerProfessionOptions {
   texture?: string;
   /** The trades of each level, 1 to 5. */
   trades?: { [level: number]: VillagerTrade[] };
+}
+
+/** What StartupEvents.registry('entity_type', ...) creates: a mob drawn with one of the game's models and your skin. */
+interface EntityTypeBuilder {
+  name(name: string): EntityTypeBuilder;
+  /** Spawn cap group: monster (default), creature, ambient, water_creature, water_ambient or misc. */
+  category(category: string): EntityTypeBuilder;
+  /** walk (default), fly (hovers and flies, no fall damage) or swim (stays in water, suffocates on land; water_creature category unless you pick one). */
+  movement(movement: 'walk' | 'fly' | 'swim'): EntityTypeBuilder;
+  /** hostile (attacks players, default), neutral (fights back when hurt), passive (wanders, runs from damage) or none. */
+  ai(ai: 'hostile' | 'neutral' | 'passive' | 'none'): EntityTypeBuilder;
+  /** humanoid (the zombie model, 64x64 skin) or pig (four legs, 64x32 skin). */
+  model(model: 'humanoid' | 'pig'): EntityTypeBuilder;
+  /** A texture id such as 'mypack:textures/entity/golem.png'. Default <namespace>:textures/entity/<id>.png; a plain placeholder is made when the file is missing. */
+  texture(texture: string): EntityTypeBuilder;
+  size(width: number, height: number): EntityTypeBuilder;
+  /** In half hearts. */
+  health(health: number): EntityTypeBuilder;
+  speed(speed: number): EntityTypeBuilder;
+  attackDamage(damage: number): EntityTypeBuilder;
+  followRange(range: number): EntityTypeBuilder;
+  knockbackResistance(value: number): EntityTypeBuilder;
+  armor(armor: number): EntityTypeBuilder;
+  fireImmune(): EntityTypeBuilder;
+  /** Spawn egg colors, as numbers or '#rrggbb'. */
+  spawnEgg(primary: number | string, secondary: number | string): EntityTypeBuilder;
+  noSpawnEgg(): EntityTypeBuilder;
+  trackingRange(chunks: number): EntityTypeBuilder;
+  /** Your own model: a Bedrock geometry file from Blockbench ("Bedrock Entity", Box UV), e.g. 'mypack:models/entity/golem.geo.json' (= modjs/assets/mypack/models/entity/golem.geo.json). */
+  geometry(file: string): EntityTypeBuilder;
+  /** Which geometry of the file to use when it holds several, e.g. 'geometry.golem'. */
+  geometryName(name: string): EntityTypeBuilder;
+  /** The Bedrock animation file, e.g. 'mypack:animations/golem.animation.json'. Animations named ...idle, ...walk and ...attack are used by their names. */
+  animations(file: string): EntityTypeBuilder;
+  /** Picks the animation for a state: 'idle' (always), 'walk' (blended in by walking speed) or 'attack' (plays through each swing). */
+  animation(state: 'idle' | 'walk' | 'attack', name: string): EntityTypeBuilder;
+  /**
+   * Makes it spawn naturally. biomes: a biome id, a #tag or a list (default #minecraft:is_overworld, #minecraft:is_ocean for swimmers); weight (default 10);
+   * minCount and maxCount (group size, 1 and 3); rule: 'monster' (dark places), 'animal' (grass in light), 'water' (in water near the surface) or 'any' (any solid ground),
+   * by default following the category and movement. Call again for more biomes.
+   */
+  spawn(options?: { biomes?: string | string[]; weight?: number; minCount?: number; maxCount?: number; rule?: 'monster' | 'animal' | 'water' | 'any' }): EntityTypeBuilder;
+  /** Adds a goal on top of the ai preset. Lower priority numbers run first. */
+  goal(priority: number, name: 'float' | 'melee_attack' | 'wander' | 'look_at_player' | 'look_around' | 'panic' | 'avoid' | 'leap_at_target', options?: object): EntityTypeBuilder;
+  /** A goal you write: canUse(mob) decides when it starts; start, tick, canContinue and stop are optional. flags: move, look, jump, target. */
+  goal(priority: number, script: EntityGoalScript): EntityTypeBuilder;
+  /** Adds a target goal (who it attacks): 'hurt_by' or 'nearest' ({ type: 'minecraft:villager', mustSee, interval }), or a script goal. */
+  target(priority: number, name: 'hurt_by' | 'nearest', options?: object): EntityTypeBuilder;
+  target(priority: number, script: EntityGoalScript): EntityTypeBuilder;
+  /** Drops the goals of the ai preset, so only the goal and target calls remain. */
+  clearGoals(): EntityTypeBuilder;
+}
+
+interface EntityGoalScript {
+  canUse(mob: EntityMob): boolean;
+  canContinue?(mob: EntityMob): boolean;
+  start?(mob: EntityMob): void;
+  tick?(mob: EntityMob): void;
+  stop?(mob: EntityMob): void;
+  flags?: ('move' | 'look' | 'jump' | 'target')[];
+}
+
+/** What a script goal gets: the things goals usually do. */
+interface EntityMob {
+  /** The real mob, for anything not listed here. */
+  readonly entity: any;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Ticks it has existed. */
+  readonly age: number;
+  readonly health: number;
+  /** The id of its entity type. */
+  readonly type: string;
+  target: any;
+  distanceTo(entity: any): number;
+  canSee(entity: any): boolean;
+  lookAt(entity: any): void;
+  moveTo(x: number, y: number, z: number, speed?: number): boolean;
+  moveToEntity(entity: any, speed?: number): boolean;
+  stopMoving(): void;
+  isMoving(): boolean;
+  attack(entity: any): boolean;
+  randomInt(bound: number): number;
+  random(): number;
 }
 
 /** What StartupEvents.registry('villager_profession', ...) creates. */
@@ -838,3 +1107,26 @@ declare const Platform: {
 declare const SECOND: 1000;
 declare const MINUTE: 60000;
 declare const HOUR: 3600000;
+
+/** Item unification (ore dictionary style): see the Unify pages of the wiki. */
+declare const Unify: {
+  /** Registers canonical items for materials. Startup scripts. */
+  materials(options?: { materials?: string[]; kinds?: string[]; includeVanilla?: boolean; [key: string]: any }): void;
+  fluid(tag: string, options?: object): void;
+  ores(options?: object): void;
+  autoFluids(enabled: boolean): void;
+  /** Colors of generated sprites: { tin: 0xC9D3D9 }. */
+  colors(colors: { [material: string]: number }): void;
+  /** Who wins when no ModJS item exists: mod ids in order. */
+  prefer(mods: string[] | string): void;
+  /** Picks the canonical item of a tag, e.g. { canonical: 'thermal:lead_ingot' }. */
+  group(tag: string, options?: { canonical?: string; [key: string]: any }): void;
+  /** Unifies every c:<kind>/* tag, or only some kinds. */
+  auto(categories?: string | string[]): void;
+  skipRecipes(filter: object): void;
+  skipItems(items: string[]): void;
+  /** 'canonical' (default) or 'tag': whether recipe inputs become the tag. */
+  inputs(mode: 'canonical' | 'tag'): void;
+  swapInventories(enabled: boolean): void;
+  convertRecipes(enabled: boolean): void;
+};

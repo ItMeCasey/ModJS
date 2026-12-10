@@ -18,6 +18,15 @@ public final class DataFolders {
         return plural ? "recipes" : "recipe";
     }
 
+    public static String advancement() {
+        return plural ? "advancements" : "advancement";
+    }
+
+    /** The key an item icon uses in advancement JSON: {@code item} before Minecraft 1.20.5, {@code id} after. */
+    public static String iconItemKey() {
+        return plural ? "item" : "id";
+    }
+
     public static String lootTable() {
         return plural ? "loot_tables" : "loot_table";
     }
