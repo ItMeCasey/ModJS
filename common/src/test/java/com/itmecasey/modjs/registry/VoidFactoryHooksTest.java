@@ -206,4 +206,21 @@ class VoidFactoryHooksTest {
     void forceLoadIsFalseWhenTheBuildCannotDoIt() {
         assertFalse(new LevelJS(new LevelJSTest.Fake()).forceLoad(0, 0, true));
     }
+
+    // -- slot rules ----------------------------------------------------------------------------------------------------
+
+    @Test
+    void slotRulesMarkOutputsAndAcceptedItems() throws IOException {
+        loadStartup("StartupEvents.registry('block', e => {"
+            + "e.create('machine').inventory({ slots: [{ x: 10, y: 10, accepts: ['mod:ore'] }, { x: 30, y: 10 }, { x: 50, y: 10, output: true }] });"
+            + "});");
+        BlockBuilderJS def = ScriptBlockLogic.definition("modjs:machine");
+        assertTrue(def.slotAccepts(0, "mod:ore"));
+        assertFalse(def.slotAccepts(0, "mod:other"));
+        assertTrue(def.slotAccepts(1, "anything:at_all"));
+        assertFalse(def.slotAccepts(2, "mod:ore"), "an output slot takes nothing from players or insert");
+        assertTrue(def.isSlotOutput(2));
+        assertFalse(def.isSlotOutput(1));
+        assertFalse(def.slotAccepts(9, "mod:ore"));
+    }
 }

@@ -52,6 +52,11 @@ public interface ScriptBlockEntityJS {
 
     boolean isClientSide();
 
+    /** The way the block faces ({@code north}, {@code east}, {@code south}, {@code west}) when its model is {@code orientable}; null otherwise. */
+    default String getFacing() {
+        return null;
+    }
+
     /** The id of the dimension this block entity is in, such as {@code minecraft:overworld} (empty when not placed in a level). */
     default String getDimension() {
         return "";

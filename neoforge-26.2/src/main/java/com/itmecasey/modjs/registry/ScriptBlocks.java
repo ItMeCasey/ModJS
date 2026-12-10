@@ -466,6 +466,9 @@ public final class ScriptBlocks {
             Item item = item(itemId);
             int left = Math.max(0, count);
             for (int slot = 0; slot < items.size() && left > 0; slot++) {
+                if (def != null && !def.slotAccepts(slot, BuiltInRegistries.ITEM.getKey(item).toString())) {
+                    continue;
+                }
                 ItemStack stack = items.get(slot);
                 int room = Math.min(getMaxStackSize(), new ItemStack(item).getMaxStackSize());
                 if (stack.isEmpty()) {
@@ -540,6 +543,12 @@ public final class ScriptBlocks {
         }
 
         @Override
+        public String getFacing() {
+            BlockState state = getBlockState();
+            return state.hasProperty(FACING) ? state.getValue(FACING).getName() : null;
+        }
+
+        @Override
         public String getDimension() {
             return level == null ? "" : level.dimension().identifier().toString();
         }
@@ -575,7 +584,13 @@ public final class ScriptBlocks {
             container.startOpen(inventory.player);
             for (int i = 0; i < blockSlots; i++) {
                 int[] position = def.slotPositions().get(i);
-                addSlot(new Slot(container, i, position[0], position[1]));
+                int slotIndex = i;
+                addSlot(new Slot(container, i, position[0], position[1]) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return def.slotAccepts(slotIndex, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+                    }
+                });
             }
             TitleScreenConfig screen = def.screenConfig();
             int left = (screen.panelWidth() - 176) / 2 + 8;

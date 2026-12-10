@@ -30,6 +30,8 @@ public final class BlockBuilderJS {
     private String model;
     private boolean entity;
     private final List<int[]> slotPositions = new ArrayList<>();
+    private final List<Boolean> slotOutput = new ArrayList<>();
+    private final List<java.util.Set<String>> slotAccepts = new ArrayList<>();
     private int stackLimit = 64;
     private final List<String> valueNames = new ArrayList<>();
     private Function tickFunction;
@@ -321,12 +323,15 @@ public final class BlockBuilderJS {
     /**
      * Gives the block a block entity with slots and a menu. Options: {@code slots} (a count, laid out in a row, or a list of
      * {@code {x, y}} positions from the top left of the screen), {@code stackLimit} (default 64), {@code values} (names of integers
-     * kept with the block and sent to an open screen).
+     * kept with the block and sent to an open screen). A slot may also say {@code output: true} (players and {@code be.insert} never put
+     * items in it; scripts fill it with {@code setItem}) or {@code accepts: ['mod:item', ...]} (only those items go in).
      */
     public BlockBuilderJS inventory(Object options) {
         this.entity = true;
         Object slots = options == null ? null : JsonUtil.unwrap(JsonUtil.property(options, "slots"));
         slotPositions.clear();
+        slotOutput.clear();
+        slotAccepts.clear();
         if (slots instanceof Number count) {
             int n = count.intValue();
             if (n < 1 || n > 54) {
@@ -335,6 +340,8 @@ public final class BlockBuilderJS {
             int perRow = Math.min(n, 9);
             for (int i = 0; i < n; i++) {
                 slotPositions.add(new int[] {8 + (i % 9) * 18 + (9 - perRow) * 9, 18 + (i / 9) * 18});
+                slotOutput.add(false);
+                slotAccepts.add(java.util.Set.of());
             }
         } else if (slots instanceof List<?> list) {
             for (Object entry : list) {
@@ -344,6 +351,15 @@ public final class BlockBuilderJS {
                     throw new IllegalArgumentException("each slot needs numbers x and y, for example { x: 56, y: 17 }");
                 }
                 slotPositions.add(new int[] {((Number) x).intValue(), ((Number) y).intValue()});
+                slotOutput.add(Boolean.TRUE.equals(JsonUtil.unwrap(JsonUtil.property(entry, "output"))));
+                Object accepts = JsonUtil.unwrap(JsonUtil.property(entry, "accepts"));
+                java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+                if (accepts instanceof List<?> acceptList) {
+                    for (Object id : acceptList) {
+                        ids.add(String.valueOf(id));
+                    }
+                }
+                slotAccepts.add(ids);
             }
             if (slotPositions.isEmpty() || slotPositions.size() > 54) {
                 throw new IllegalArgumentException("inventory slots must be 1 to 54");
@@ -367,6 +383,20 @@ public final class BlockBuilderJS {
 
     public int slotCount() {
         return slotPositions.size();
+    }
+
+    /** Whether the slot is an output slot: players and {@code be.insert} cannot put items in it. */
+    public boolean isSlotOutput(int slot) {
+        return slot >= 0 && slot < slotOutput.size() && slotOutput.get(slot);
+    }
+
+    /** Whether the slot takes this item id: output slots take nothing, and a slot with an {@code accepts} list takes only those. */
+    public boolean slotAccepts(int slot, String itemId) {
+        if (slot < 0 || slot >= slotAccepts.size() || isSlotOutput(slot)) {
+            return false;
+        }
+        java.util.Set<String> ids = slotAccepts.get(slot);
+        return ids.isEmpty() || ids.contains(itemId);
     }
 
     /** Slot positions as {x, y}, relative to the screen's top left. */

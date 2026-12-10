@@ -146,6 +146,11 @@ public final class BlockEntityJS {
         return left;
     }
 
+    /** The way a scripted block with an {@code orientable} model faces, or null. */
+    public String getFacing() {
+        return entity instanceof ScriptBlockEntityJS scripted ? scripted.getFacing() : null;
+    }
+
     /** True when this is a scripted block's entity, which has saved data and named values. */
     public boolean isScripted() {
         return entity instanceof ScriptBlockEntityJS;
