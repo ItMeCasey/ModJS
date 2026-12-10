@@ -217,3 +217,25 @@ put('block', 'crate', vanilla('block/barrel_side.png'))
 put('block', 'ruby_ore_block', recolor(vanilla('block/diamond_ore.png'), (1.7, 0.45, 0.55)))
 put('block', 'zircon_ore', recolor(vanilla('block/iron_ore.png'), (0.85, 1.0, 1.5)))
 print('item and block pictures written')
+
+
+# ---- translucent and cutout blocks (blocks page: noOcclusion, renderType)
+glass = Image.new('RGBA', (16, 16), (214, 32, 60, 120))
+for i in range(16):
+    for edge in ((i, 0), (i, 15), (0, i), (15, i)):
+        glass.putpixel(edge, (150, 14, 40, 235))
+for i in range(3, 9):
+    glass.putpixel((i, i), (255, 170, 180, 200))
+put('block', 'ruby_glass', glass)
+pane = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for i in range(16):
+    for edge in ((i, 0), (i, 1), (i, 14), (i, 15), (0, i), (1, i), (14, i), (15, i), (i, 7), (i, 8), (7, i), (8, i)):
+        pane.putpixel(edge, (196, 200, 208, 255) if (i + edge[0]) % 5 else (150, 154, 164, 255))
+put('block', 'clear_pane', pane)
+
+
+# ---- block models that match the shape() boxes of ruby_plate and ruby_post (shape() sets the outline and collision; the model draws it)
+for name, boxes in (('ruby_plate', [[0, 0, 0, 16, 2, 16]]), ('ruby_post', [[6, 0, 6, 10, 16, 10], [0, 10, 6, 16, 14, 10]])):
+    elements = [{'from': b[:3], 'to': b[3:], 'faces': {f: {'texture': '#all'} for f in ('down', 'up', 'north', 'south', 'west', 'east')}} for b in boxes]
+    (OUT / 'models/block').mkdir(parents=True, exist_ok=True)
+    (OUT / 'models/block' / f'{name}.json').write_text(json.dumps({'textures': {'all': 'modjs:block/ruby_block', 'particle': 'modjs:block/ruby_block'}, 'elements': elements}, indent=1), encoding='utf-8')

@@ -42,6 +42,18 @@
     { name: 'creative-ruby', setup: () => reset('creative'), shot: { gui: 'creative', tab: 'Ruby', wait: 15 } },
     { name: 'creative-ingredients', setup: () => reset('creative'), shot: { gui: 'creative', tab: 'Ingredients', scroll: 40, wait: 15 } },
     { name: 'creative-zombie-egg', setup: () => reset('creative'), shot: { gui: 'creative', tab: 'Spawn Eggs', scroll: 80, hover: 'minecraft:zombie_spawn_egg', wait: 18 } },
+    // ---- creative tabs, world access, block look and shape, slot rules (the new wiki entries)
+    { name: 'creative-tools', setup: () => reset('creative'), shot: { gui: 'creative', tab: 'Tools & Utilities', wait: 15 } },
+    { name: 'creative-removeall', setup: () => reset('creative'), shot: { gui: 'creative', tab: 'Redstone Blocks', wait: 15 } },
+    { name: 'world-fill', setup: () => { reset('creative'); global.wikiFillView = true; run('fill ' + (CX - 1) + ' ' + CY + ' ' + (CZ + 6) + ' ' + (CX + 1) + ' ' + (CY + 3) + ' ' + (CZ + 7) + ' minecraft:stone');
+      run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' minecraft:gold_block'); look(4, 0, 180, 16); }, shot: { gui: 'block', hide: true, wait: 30 } },
+    { name: 'block-shape', setup: () => { reset('creative'); run('setblock ' + (CX - 2) + ' ' + CY + ' ' + CZ + ' modjs:ruby_plate'); run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' modjs:ruby_post');
+      run('setblock ' + (CX + 2) + ' ' + CY + ' ' + CZ + ' modjs:ruby_block'); look(4, 0, 180, 12); }, shot: view({ wait: 20 }) },
+    { name: 'block-glass', setup: () => { reset('creative');
+      for (let x = -2; x <= 2; x++) for (let y = 0; y <= 1; y++) run('setblock ' + (CX + x) + ' ' + (CY + y) + ' ' + (CZ - 2) + ' minecraft:stone_bricks');
+      run('setblock ' + (CX - 1) + ' ' + CY + ' ' + (CZ - 2) + ' minecraft:gold_block'); run('setblock ' + (CX + 1) + ' ' + CY + ' ' + (CZ - 2) + ' minecraft:emerald_block');
+      run('setblock ' + (CX - 1) + ' ' + CY + ' ' + CZ + ' modjs:ruby_glass'); run('setblock ' + (CX + 1) + ' ' + CY + ' ' + CZ + ' modjs:clear_pane'); look(4, 0, 180, 14); }, shot: view({ wait: 20 }) },
+    { name: 'crusher-slots', setup: () => { reset('creative'); run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' modjs:crusher'); look(2, 0, 180, 20); }, shot: { gui: 'block', wait: 20 } },
     // ---- blocks and fluids
     { name: 'block-ruby', setup: () => { reset('creative', 18000); run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' modjs:ruby_block'); look(3, 0, 180, 25); }, shot: view({ wait: 20 }) },
     { name: 'block-shapes', setup: () => { reset('creative'); ['ruby_slab', 'ruby_stairs[facing=south]', 'ruby_wall', 'ruby_fence'].forEach((b, i) => run('setblock ' + (CX - 3 + i * 2) + ' ' + CY + ' ' + CZ + ' modjs:' + b)); look(5, 1, 160, 32); }, shot: view({ wait: 20 }) },
@@ -116,6 +128,10 @@
   oreScene('ore-ruby', -12, 0, 'modjs:ruby_ore_block');
   oreScene('ore-tin', 50, 100, 'modjs:tin_ore');
 
+  BlockEvents.rightClicked('minecraft:gold_block', e => {
+    // the tour only: after the example's handler fills the glass, move the camera onto a tower so the square is seen from above
+    if (global.wikiFillView) Utils.runAfter(8, () => { tp(CX + 0.5, CY + 4, CZ + 6.5, 180, 34); global.wikiFillView = false; });
+  });
   const only = JsonIO.read('wiki_only.json');
   if (only) { for (let i = scenes.length - 1; i >= 0; i--) if (only.indexOf(scenes[i].name) < 0) scenes.splice(i, 1); }
   const next = () => {

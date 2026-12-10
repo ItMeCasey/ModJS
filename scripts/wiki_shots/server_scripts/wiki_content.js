@@ -18,3 +18,9 @@ EntityEvents.spawned(e => {
   const id = String(e.entityId);
   if (id === 'modjs:crystal_beast') global.wikiBeast = e.entity;
 });
+
+BlockEvents.rightClicked('minecraft:gold_block', event => {
+  const changed = event.world.fill(event.x - 2, event.y + 1, event.z - 2, event.x + 2, event.y + 1, event.z + 2, 'minecraft:glass');
+  event.tell('Placed ' + changed + ' glass blocks');
+  console.log('WIKI-TOUR world.fill changed ' + changed);
+});

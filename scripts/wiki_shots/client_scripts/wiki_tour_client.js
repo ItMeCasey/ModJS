@@ -6,8 +6,8 @@
   Client.skipExperimentalWarning();
   Client.hideToasts('all');
   const key = code => J('com.mojang.blaze3d.platform.InputConstants$Type').KEYSYM.getOrCreate(code);
-  const screenOf = () => { try { return mc.screen; } catch (e) { return mc.gui.screen(); } };
-  const closeScreen = () => { try { mc.setScreen(null); } catch (e) { log('close failed ' + e); } };
+  const screenOf = () => { let s; try { s = mc.screen; } catch (e) { s = undefined; } if (s !== undefined) return s; try { return mc.gui.screen(); } catch (e) { return null; } };
+  const closeScreen = () => { try { mc.setScreen(null); } catch (e) { try { mc.gui.setScreen(null); } catch (e2) { log('close failed ' + e + ' / ' + e2); } } if (screenOf() != null) log('screen still open after close: ' + screenOf()); };
   function hoverItem(screen, id) {
     const menu = screen.getMenu();
     const count = menu.slots.size();
@@ -31,13 +31,20 @@
     log('slots hold ' + seen.join(', '));
     return false;
   }
-  function getHide() { try { return mc.options.hideGui; } catch (e) { return false; } }
-  function setHide(v) { try { mc.options.hideGui = v; } catch (e) { /* 26.x moved this option; the shot keeps the HUD */ } }
+  function getHide() { try { return mc.gui.hud.isHidden(); } catch (e) { /* before 26.2: an option */ } try { return mc.options.hideGui; } catch (e2) { return false; } }
+  function setHide(v) { try { const hud = mc.gui.hud; if (hud !== undefined && hud !== null) { if (hud.isHidden() !== v) hud.toggle(); return; } } catch (e) { /* before 26.2: an option */ } try { mc.options.hideGui = v; } catch (e2) { log('hide failed ' + e2); } }
+  function chatOf() {
+    try { return mc.gui.hud.getChat(); } catch (e) { /* before 26.2 the chat hangs off the Gui */ }
+    return mc.gui.getChat();
+  }
+  function clearChat() {
+    try { chatOf().clearMessages(true); } catch (e) { log('clear chat failed ' + e); }
+  }
   function begin(request) {
     job = request; t = 0; saved = { hide: getHide(), camera: mc.options.getCameraType() };
     setHide(request.hide === true);
     if (request.third) mc.options.setCameraType(request.third === 'back' ? J('net.minecraft.client.CameraType').THIRD_PERSON_BACK : J('net.minecraft.client.CameraType').THIRD_PERSON_FRONT);
-    if (!request.keep) { try { mc.gui.getChat().clearMessages(true); } catch (e) { log('clear chat failed ' + e); } }
+    if (!request.keep) clearChat();
     if (request.toasts) J('com.itmecasey.modjs.client.ClientTweaks').clearHiddenToasts();
     if (request.gui === 'inventory' || request.gui === 'creative') J('net.minecraft.client.KeyMapping').click(key(69));
     if (request.gui === 'advancements') J('net.minecraft.client.KeyMapping').click(key(76));
@@ -113,7 +120,7 @@
       if (!hoverItem(screen, job.hover)) log('hover target not found ' + job.hover);
     }
     if (job.cmd && t === 2) { try { mc.player.connection.sendCommand(job.cmd); } catch (e) { log('command failed ' + e); } }
-    if (job.chat && t === 2) { try { mc.gui.getChat().scrollChat(0); } catch (e) {} }
+    if (job.chat && t === 2) { try { chatOf().scrollChat(0); } catch (e) {} }
     if (t === job.wait) Client.screenshot('wiki_' + job.name + '.png');
     if (t === job.wait + 6) finish();
   });

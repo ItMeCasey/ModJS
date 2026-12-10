@@ -19,6 +19,13 @@ StartupEvents.registry('item', event => {
   event.create('raw_zircon').displayName('Raw Zircon');
 });
 StartupEvents.modifyCreativeTab('minecraft:ingredients', event => event.add('modjs:ruby', 'modjs:sapphire'));
+StartupEvents.modifyCreativeTab('minecraft:tools_and_utilities', event => {
+  event.remove('minecraft:wooden_pickaxe', 'minecraft:stone_pickaxe');
+});
+StartupEvents.modifyCreativeTab('minecraft:redstone_blocks', event => {
+  event.removeAll();
+  event.add('modjs:ruby', 'modjs:sapphire');
+});
 StartupEvents.registry('block', event => {
   event.create('ruby_block').displayName('Block of Ruby').hardness(5).resistance(6).requiresTool(true).lightLevel(7).tab('modjs:ruby_stuff');
   event.create('ruby_slab').type('slab').hardness(3).displayName('Ruby Slab');
@@ -29,6 +36,20 @@ StartupEvents.registry('block', event => {
   event.create('crate').displayName('Crate').hardness(2).container(3);
   event.create('ruby_ore_block').displayName('Ruby Ore').hardness(3).requiresTool(true).drops('modjs:ruby');
   event.create('zircon_ore').displayName('Zircon Ore').hardness(3).requiresTool(true).drops('modjs:raw_zircon');
+  event.create('ruby_plate').shape([0, 0, 0, 16, 2, 16]);
+  event.create('ruby_post').shape([[6, 0, 6, 10, 16, 10], [0, 10, 6, 16, 14, 10]]);
+  event.create('ruby_glass').noOcclusion().renderType('translucent');
+  event.create('clear_pane').noOcclusion().renderType('cutout');
+  event.create('crusher').displayName('Crusher').hardness(3)
+    .inventory({ slots: [{ x: 44, y: 35, accepts: ['minecraft:cobblestone'] }, { x: 116, y: 35, output: true }] })
+    .onTick(5, be => {
+      if (be.getData('filled') === true) return;
+      be.setData('filled', true);
+      console.log('WIKI-TOUR crusher: insert dirt into the cobblestone slot -> ' + be.insert('minecraft:dirt', 1) + ', insert gravel -> ' + be.insert('minecraft:gravel', 1) + ' (slots now ' + be.getItemId(0) + ', ' + be.getItemId(1) + ')');
+      be.setItem(0, 'minecraft:cobblestone', 16);
+      be.setItem(1, 'minecraft:gravel', 8);
+    })
+    .screen(screen => screen.text('Crusher', { x: 8, y: 6, left: true, color: 0x404040 }));
 });
 StartupEvents.registry('fluid', event => event.create('goo').color(0x44FF44).luminosity(15).density(1500));
 BlockEvents.modification(event => {
