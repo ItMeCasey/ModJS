@@ -37,7 +37,10 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          # Java 8 is for Forge's game test launcher (the runner image no longer ships it); the last version listed is the default.
+          java-version: |
+            8
+            ${{ matrix.java }}
           cache: gradle
       - run: chmod +x gradlew
       - run: ./gradlew build --no-daemon
