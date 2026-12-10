@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.12.3
+## 2026.12.4
 
 For scripted games built on ModJS (a whole mod made from scripts). The pack, stagger and `fill` pieces are in shared code; the block entity, block look and shape, force-loading and creative tab pieces are on NeoForge 26.2 only until they are ported.
 
