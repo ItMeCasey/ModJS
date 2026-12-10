@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pick the builds a workflow run needs, so unchanged versions are never built.
 
-  plan_matrix.py build   [--before SHA] [--sha SHA] [--files F ...]   builds affected by the changed files
+  plan_matrix.py build   [--before SHA] [--sha SHA] [--files F ...]   builds affected by the changed files (never neoforge-1.20.1: one jar with forge-1.20.1)
   plan_matrix.py release --tag vYYYY.M.N                              builds whose own mod_version equals the tag
 
 Writes `matrix=<json>` and `any=true|false` to $GITHUB_OUTPUT (and prints them). In build mode it also writes
@@ -39,6 +39,10 @@ ALL = [
 ]
 NAMES = [m for m, _ in ALL]
 ZERO = "0" * 40
+# NeoForge 1.20.1 is not a build of its own: it is the Forge 1.20.1 jar (one jar for both loaders). A build run never schedules it; whatever
+# would select it builds forge-1.20.1 instead, whose build also runs the source parity check against the neoforge-1.20.1 folder.
+# Releases still list it, because the CurseForge upload attaches the Forge 1.20.1 jar to the NeoForge 1.20.1 file.
+NO_OWN_BUILD = {"neoforge-1.20.1"}
 
 # Folders that no jar is built from.
 NO_BUILD_PREFIXES = (
@@ -89,10 +93,12 @@ def affected(path):
 def plan_build(files):
     """The modules to build for a list of changed files (None means the list is unknown)."""
     if files is None:
-        return list(ALL)
+        return [m for m in ALL if m[0] not in NO_OWN_BUILD]
     picked = set()
     for f in files:
         picked |= affected(f)
+    if picked & NO_OWN_BUILD:
+        picked = (picked - NO_OWN_BUILD) | {"forge-1.20.1"}
     return [m for m in ALL if m[0] in picked]
 
 

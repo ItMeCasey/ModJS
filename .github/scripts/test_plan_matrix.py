@@ -11,6 +11,7 @@ import plan_matrix as pm  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 EVERY = sorted(pm.NAMES)
+EVERY_BUILD = sorted(n for n in pm.NAMES if n not in pm.NO_OWN_BUILD)   # builds never include neoforge-1.20.1 (one jar with forge-1.20.1)
 
 
 def names(picked):
@@ -37,12 +38,12 @@ class SyntheticChanges(unittest.TestCase):
         self.assertEqual(pm.plan_build(files), [])
 
     def test_common_selects_every_module(self):
-        self.assertEqual(names(pm.plan_build(["common/src/main/java/com/itmecasey/modjs/X.java"])), EVERY)
-        self.assertEqual(names(pm.plan_build(["common/src/main/resources/modjs/modjs.d.ts"])), EVERY)
+        self.assertEqual(names(pm.plan_build(["common/src/main/java/com/itmecasey/modjs/X.java"])), EVERY_BUILD)
+        self.assertEqual(names(pm.plan_build(["common/src/main/resources/modjs/modjs.d.ts"])), EVERY_BUILD)
 
     def test_smoke_test_and_examples_select_every_module(self):
-        self.assertEqual(names(pm.plan_build(["smoke-test/server_scripts/selftest.js"])), EVERY)
-        self.assertEqual(names(pm.plan_build(["examples/registry/startup_scripts/registry_example.js"])), EVERY)
+        self.assertEqual(names(pm.plan_build(["smoke-test/server_scripts/selftest.js"])), EVERY_BUILD)
+        self.assertEqual(names(pm.plan_build(["examples/registry/startup_scripts/registry_example.js"])), EVERY_BUILD)
 
     def test_single_module(self):
         self.assertEqual(names(pm.plan_build(["forge-1.21.1/src/main/java/A.java"])), ["forge-1.21.1"])
@@ -50,27 +51,27 @@ class SyntheticChanges(unittest.TestCase):
         self.assertEqual(names(pm.plan_build(["forge-26.3/build.gradle"])), ["forge-26.3"])
 
     def test_forge_1_20_1_sources_also_select_neoforge_1_20_1(self):
-        self.assertEqual(names(pm.plan_build(["forge-1.20.1/src/main/java/A.java"])), ["forge-1.20.1", "neoforge-1.20.1"])
+        self.assertEqual(names(pm.plan_build(["forge-1.20.1/src/main/java/A.java"])), ["forge-1.20.1"])
         self.assertEqual(names(pm.plan_build(["forge-1.20.1/build.gradle"])), ["forge-1.20.1"])
-        self.assertEqual(names(pm.plan_build(["neoforge-1.20.1/src/main/java/A.java"])), ["neoforge-1.20.1"])
+        self.assertEqual(names(pm.plan_build(["neoforge-1.20.1/src/main/java/A.java"])), ["forge-1.20.1"])
 
     def test_libs_select_the_modules_of_that_minecraft_version(self):
         self.assertEqual(names(pm.plan_build(["libs/smwti-api-26.2.jar"])), ["forge-26.2", "neoforge-26.2"])
         self.assertEqual(names(pm.plan_build(["libs/smwti-api-26.1.2.jar"])), ["forge-26.1.2", "neoforge-26.1.2"])
-        self.assertEqual(names(pm.plan_build(["libs/other.jar"])), EVERY)
+        self.assertEqual(names(pm.plan_build(["libs/other.jar"])), EVERY_BUILD)
 
     def test_mixed_files_union(self):
         picked = pm.plan_build(["docs/a.md", "forge-26.2/src/main/java/A.java", "neoforge-26.3/src/main/java/B.java"])
         self.assertEqual(names(picked), ["forge-26.2", "neoforge-26.3"])
 
     def test_unknown_path_selects_everything(self):
-        self.assertEqual(names(pm.plan_build(["something/new.txt"])), EVERY)
-        self.assertEqual(names(pm.plan_build(["build.gradle"])), EVERY)
-        self.assertEqual(names(pm.plan_build(["forge-27.0/src/A.java"])), EVERY)
-        self.assertEqual(names(pm.plan_build([".github/dependabot.yml"])), EVERY)
+        self.assertEqual(names(pm.plan_build(["something/new.txt"])), EVERY_BUILD)
+        self.assertEqual(names(pm.plan_build(["build.gradle"])), EVERY_BUILD)
+        self.assertEqual(names(pm.plan_build(["forge-27.0/src/A.java"])), EVERY_BUILD)
+        self.assertEqual(names(pm.plan_build([".github/dependabot.yml"])), EVERY_BUILD)
 
     def test_diff_failure_selects_everything(self):
-        self.assertEqual(names(pm.plan_build(None)), EVERY)
+        self.assertEqual(names(pm.plan_build(None)), EVERY_BUILD)
         self.assertIsNone(pm.changed_files("0123456789abcdef0123456789abcdef01234567", "HEAD"))
 
     def test_matrix_entries_keep_module_and_java(self):
@@ -148,13 +149,13 @@ class RealCommits(unittest.TestCase):
         self.assertEqual(names(pm.plan_build(git_diff("11be48f^", "11be48f"))), ["neoforge-26.1.2", "neoforge-26.2", "neoforge-26.3"])
 
     def test_legacy_pair_commit(self):
-        self.assertEqual(names(pm.plan_build(git_diff("2f77dab^", "2f77dab"))), ["forge-1.20.1", "neoforge-1.20.1"])
+        self.assertEqual(names(pm.plan_build(git_diff("2f77dab^", "2f77dab"))), ["forge-1.20.1"])
 
     def test_common_commit(self):
-        self.assertEqual(names(pm.plan_build(git_diff("ec73827^", "ec73827"))), EVERY)
+        self.assertEqual(names(pm.plan_build(git_diff("ec73827^", "ec73827"))), EVERY_BUILD)
 
     def test_examples_only_commit(self):
-        self.assertEqual(names(pm.plan_build(git_diff("e12416c^", "e12416c"))), EVERY)
+        self.assertEqual(names(pm.plan_build(git_diff("e12416c^", "e12416c"))), EVERY_BUILD)
 
 
 class ReleaseMode(unittest.TestCase):
@@ -197,6 +198,14 @@ class ReleaseMode(unittest.TestCase):
             self.skipTest("forge-26.3 is not in this checkout")
         version, picked = pm.plan_release("v" + current, ROOT)
         self.assertIn("forge-26.3", names(picked))
+
+
+    def test_neoforge_1_20_1_is_never_built_on_its_own(self):
+        """It is the Forge 1.20.1 jar, so no build run schedules it, however much changes."""
+        for files in (None, ["common/src/main/java/A.java"], ["examples/x.js"], ["neoforge-1.20.1/build.gradle"]):
+            self.assertNotIn("neoforge-1.20.1", names(pm.plan_build(files)))
+        self.assertIn("forge-1.20.1", names(pm.plan_build(["neoforge-1.20.1/build.gradle"])))
+        self.assertEqual(len(pm.plan_build(None)), 9)
 
 
 if __name__ == "__main__":
