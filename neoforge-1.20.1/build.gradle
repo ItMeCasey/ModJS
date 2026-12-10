@@ -64,6 +64,16 @@ runs {
 }
 
 repositories {
+    // Our private Maven mirror first (CI hits public-repo rate limits); the public repositories below stay as the fallback.
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+        }
+    }
     maven { url = 'https://maven.shedaniel.me' }
     maven { url = 'https://maven.architectury.dev' }
     maven { url = 'https://repo.sleeping.town' }
