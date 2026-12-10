@@ -1,9 +1,12 @@
 # Changelog
 
-## 2026.12.1
+## 2026.12.2
+
+(2026.12.1 was tagged but its release build failed on one test, so it was never published; this release carries the same changes plus the fix.)
 
 All ten builds (shared code).
 
+- **Fixed: `event.drops` in `ServerEvents.lootDrops`** is a real script array (`length`, `map` and `forEach` work on every build, including 1.20.1).
 - **Script load priority.** Put `// priority: 10` in the leading comment lines of a script to load it before others in its folder. Higher numbers load first, the default is 0, negative numbers load last, and equal priorities keep path order. A value that is not a whole number is reported and the script loads at 0.
 - **Key names instead of key numbers.** New global `Keys`: `Keys.code('g')` is 71, `Keys.name(71)` is `'g'`. Letters, digits, punctuation, `space`, `enter`, `f1` to `f25`, arrows, `page up`, keypad keys and modifiers work, and case, spaces and `_` do not matter. `ClientEvents.keyBindings` (`event.register('pack:open', 'g', 'Open')`) and `ClientEvents.keyPressed('f6', ...)` take a name or a number. An unknown name is a script error that names the key.
 - **New: custom entities.** `StartupEvents.registry('entity_type', event => event.create('mypack:ruby_golem')...)` registers a mob with a hostile, neutral, passive or no AI preset, health, speed, damage, armor and size, a spawn egg, a name, and a renderer that draws the game's humanoid or pig model with your skin (a placeholder skin is made when you have none). Drops, spawns and reactions use the normal script APIs.

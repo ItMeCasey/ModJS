@@ -104,16 +104,18 @@ public final class LootDropsEventJS extends EventJS {
         return matches(pattern, table);
     }
 
-    /** Every drop as {@code {id, count}}. */
-    public List<java.util.Map<String, Object>> getDrops() {
-        List<java.util.Map<String, Object>> out = new ArrayList<>();
-        for (Drop drop : drops) {
-            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
-            row.put("id", drop.id);
-            row.put("count", drop.count);
-            out.add(row);
+    /** Every drop as {@code {id, count}}, in a real script array so {@code length}, {@code map} and {@code forEach} work on every Rhino version. */
+    public Object getDrops() {
+        org.mozilla.javascript.Context cx = org.mozilla.javascript.Context.getCurrentContext();
+        org.mozilla.javascript.Scriptable scope = com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.SERVER).scope();
+        Object[] rows = new Object[drops.size()];
+        for (int i = 0; i < rows.length; i++) {
+            org.mozilla.javascript.Scriptable row = cx.newObject(scope);
+            org.mozilla.javascript.ScriptableObject.putProperty(row, "id", drops.get(i).id);
+            org.mozilla.javascript.ScriptableObject.putProperty(row, "count", (double) drops.get(i).count);
+            rows[i] = row;
         }
-        return out;
+        return cx.newArray(scope, rows);
     }
 
     /** How many items of an id (or pattern with {@code *}) are in the drops. */
