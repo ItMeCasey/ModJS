@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.5
+
+Everything listed under 2026.12.3 and 2026.12.4 as "NeoForge 26.2" now works on every build: Forge 26.2, NeoForge and Forge 26.3, NeoForge and Forge 26.1.2, NeoForge and Forge 1.21.1, and Forge 1.20.1 (NeoForge 1.20.1 uses the same jar). NeoForge 26.2 stays at 2026.12.4, which already has all of it.
+
+- Scripted block entities (`neighbor`, `getDimension`, `getFacing`, `insert`, saved data and values), block look and shape, slot rules, `level.forceLoad`, title screen button sprites and creative tab removal are in all builds.
+- On Forge, creative tab removal drops every variant of an item from a tab and has no separate search-tab removal, because Forge's tab event has one list for both.
+- On 1.20.1 there is no GUI sprite system, so button sprites are read as plain textures and drawn as nine slices; the border comes from the picture's `.png.mcmeta` (`gui.scaling.border`), or the whole picture is stretched without one.
+
 ## 2026.12.4
 
 For scripted games built on ModJS (a whole mod made from scripts). The pack, stagger and `fill` pieces are in shared code; the block entity, block look and shape, force-loading and creative tab pieces are on NeoForge 26.2 only until they are ported.

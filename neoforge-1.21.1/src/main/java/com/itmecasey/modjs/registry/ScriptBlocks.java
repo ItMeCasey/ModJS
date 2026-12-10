@@ -146,6 +146,24 @@ public final class ScriptBlocks {
             return RenderShape.MODEL;
         }
 
+        private net.minecraft.world.phys.shapes.VoxelShape shape;
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                net.minecraft.world.phys.shapes.CollisionContext context) {
+            if (def == null || !def.hasShape()) {
+                return super.getShape(state, level, pos, context);
+            }
+            if (shape == null) {
+                net.minecraft.world.phys.shapes.VoxelShape built = net.minecraft.world.phys.shapes.Shapes.empty();
+                for (double[] b : def.shapeBoxes()) {
+                    built = net.minecraft.world.phys.shapes.Shapes.or(built, net.minecraft.world.level.block.Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
+                }
+                shape = built;
+            }
+            return shape;
+        }
+
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (def == null || !def.hasScriptInventory()) {
@@ -452,6 +470,9 @@ public final class ScriptBlocks {
             Item item = item(itemId);
             int left = Math.max(0, count);
             for (int slot = 0; slot < items.size() && left > 0; slot++) {
+                if (def != null && !def.slotAccepts(slot, BuiltInRegistries.ITEM.getKey(item).toString())) {
+                    continue;
+                }
                 ItemStack stack = items.get(slot);
                 int room = Math.min(getMaxStackSize(), new ItemStack(item).getMaxStackSize());
                 if (stack.isEmpty()) {
@@ -524,6 +545,29 @@ public final class ScriptBlocks {
         public boolean isClientSide() {
             return level != null && level.isClientSide;
         }
+
+        @Override
+        public String getFacing() {
+            BlockState state = getBlockState();
+            return state.hasProperty(FACING) ? state.getValue(FACING).getName() : null;
+        }
+
+        @Override
+        public String getDimension() {
+            return level == null ? "" : level.dimension().location().toString();
+        }
+
+        @Override
+        public ScriptBlockEntityJS neighbor(int dx, int dy, int dz) {
+            if (level == null) {
+                return null;
+            }
+            BlockPos at = worldPosition.offset(dx, dy, dz);
+            if (!level.isLoaded(at)) {
+                return null;
+            }
+            return level.getBlockEntity(at) instanceof ScriptEntity other ? other : null;
+        }
     }
 
     /** The menu: the block's slots at the script's positions, then the player inventory. */
@@ -544,7 +588,13 @@ public final class ScriptBlocks {
             container.startOpen(inventory.player);
             for (int i = 0; i < blockSlots; i++) {
                 int[] position = def.slotPositions().get(i);
-                addSlot(new Slot(container, i, position[0], position[1]));
+                int slotIndex = i;
+                addSlot(new Slot(container, i, position[0], position[1]) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return def.slotAccepts(slotIndex, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+                    }
+                });
             }
             TitleScreenConfig screen = def.screenConfig();
             int left = (screen.panelWidth() - 176) / 2 + 8;

@@ -56,13 +56,19 @@ public final class ContentRegistry {
                 if (b.requiresTool()) {
                     properties.requiresCorrectToolForDrops();
                 }
+                if (b.isNoOcclusion()) {
+                    properties.noOcclusion();
+                }
+                if (b.isNoCollision()) {
+                    properties.noCollision();
+                }
                 if (b.containerRows() > 0) {
                     if (b.hasEntity() || b.isOrientable()) {
                         throw new IllegalStateException("Block '" + b.id() + "' uses container(); use inventory({ slots: ... }) for entities, screens and orientable models");
                     }
                     return new ContainerBlocks.ContainerBlock(properties, b.containerRows());
                 }
-                if (b.hasEntity() || b.isOrientable()) {
+                if (b.hasEntity() || b.isOrientable() || b.hasShape()) {
                     return ScriptBlocks.createBlock(properties, b);
                 }
                 return switch (b.type()) {
@@ -200,7 +206,7 @@ public final class ContentRegistry {
         TABS.registerAll(r -> r.register(modIEventBus));
         BLOCKS.registerAll(r -> r.register(modIEventBus));
         ITEMS.registerAll(r -> r.register(modIEventBus));
-        modIEventBus.addListener(ContentRegistry::fillTabs);
+        modIEventBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ContentRegistry::fillTabs);
     }
 
     private static ItemStack iconFor(String itemId) {
@@ -270,14 +276,28 @@ public final class ContentRegistry {
     private static void fillTabs(BuildCreativeModeTabContentsEvent event) {
         ResourceKey<CreativeModeTab> key = event.getTabKey();
         String tabId = key.identifier().toString();
+        ModifyTabEventJS script = null;
+        if (com.itmecasey.modjs.event.EventGroups.STARTUP.hasHandlers("modifyCreativeTab")) {
+            script = new ModifyTabEventJS(tabId);
+            com.itmecasey.modjs.event.EventGroups.STARTUP.post("modifyCreativeTab", tabId, script);
+            if (script.isRemoveAll()) {
+                for (ItemStack stack : new ArrayList<>(event.getParentEntries())) {
+                    event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+                }
+                for (ItemStack stack : new ArrayList<>(event.getSearchEntries())) {
+                    event.remove(stack, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+                }
+            }
+            for (String itemId : script.removed()) {
+                event.remove(iconFor(itemId), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+            }
+        }
         for (TabEntry entry : TAB_ENTRIES) {
             if (entry.tab().equals(tabId)) {
                 event.accept(entry.item().get());
             }
         }
-        if (com.itmecasey.modjs.event.EventGroups.STARTUP.hasHandlers("modifyCreativeTab")) {
-            ModifyTabEventJS script = new ModifyTabEventJS(tabId);
-            com.itmecasey.modjs.event.EventGroups.STARTUP.post("modifyCreativeTab", tabId, script);
+        if (script != null) {
             for (String itemId : script.added()) {
                 event.accept(iconFor(itemId).getItem());
             }

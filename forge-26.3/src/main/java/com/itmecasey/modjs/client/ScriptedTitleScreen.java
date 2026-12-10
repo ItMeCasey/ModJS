@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
 
 /** The main menu described by {@code ClientEvents.titleScreen}. */
 public final class ScriptedTitleScreen extends Screen implements ScriptedScreens.Context {
-    private final java.util.List<java.util.Map.Entry<Button, TitleScreenConfig.Button>> iconButtons = new java.util.ArrayList<>();
+    private final java.util.List<java.util.Map.Entry<net.minecraft.client.gui.components.AbstractWidget, TitleScreenConfig.Button>> iconButtons = new java.util.ArrayList<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
 
@@ -124,7 +124,14 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
                 y = stackY;
                 stackY += h + 4;
             }
-            Button widget = Button.builder(Component.literal(spec.label()), button -> run(spec)).bounds(x, y, w, h).build();
+            net.minecraft.client.gui.components.AbstractWidget widget;
+            String[] sprites = config.buttonSprites();
+            if (sprites != null) {
+                widget = new SpriteButton(x, y, w, h, Component.literal(spec.label()), () -> run(spec),
+                    net.minecraft.resources.Identifier.parse(sprites[0]), net.minecraft.resources.Identifier.parse(sprites[1]), net.minecraft.resources.Identifier.parse(sprites[2]));
+            } else {
+                widget = Button.builder(Component.literal(spec.label()), button -> run(spec)).bounds(x, y, w, h).build();
+            }
             addRenderableWidget(widget);
             if (spec.icon() != null) {
                 iconButtons.add(java.util.Map.entry(widget, spec));
@@ -212,8 +219,8 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
     /** Draws button icons and the retained overlay elements made for screens. */
     private void drawOverlays(GuiGraphicsExtractor graphics) {
         GuiOverlayCanvas canvas = new GuiOverlayCanvas(graphics);
-        for (java.util.Map.Entry<Button, TitleScreenConfig.Button> entry : iconButtons) {
-            Button widget = entry.getKey();
+        for (java.util.Map.Entry<net.minecraft.client.gui.components.AbstractWidget, TitleScreenConfig.Button> entry : iconButtons) {
+            net.minecraft.client.gui.components.AbstractWidget widget = entry.getKey();
             TitleScreenConfig.Button spec = entry.getValue();
             int size = spec.iconSize();
             int ix = switch (spec.iconSide()) {

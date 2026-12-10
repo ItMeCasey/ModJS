@@ -1,9 +1,14 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-09
-Summary: ModJS 2026.11.35 is released on all ten builds (issues 2 to 6 closed; vein miner support, outlines, script key fix for 26.3); real-client frames exist only for NeoForge 26.3 and Forge 26.3.
+Updated: 2026-12-10
+Summary: ModJS 2026.12.4 (NeoForge 26.2 only) is released; the scripted-game features of 2026.12.3 and 2026.12.4 are ported to the other nine builds as 2026.12.5 (built, unit-tested and headless self-tested, not yet in a client or released); ModJS has nine real builds, since 1.20.1 is one Forge jar.
 Spend: none
+
+## Scripted-game features on every build
+- [x] Port script packs, block entity access, slot rules, block shape, forceLoad, tab removal and button sprites from NeoForge 26.2 to the other nine builds: build, 324 unit tests and the headless self test pass on each (w:4)
+- [ ] Release 2026.12.5 when Casey says so (w:1)
+- [ ] Look at the sprite buttons, tab removal, neighbor and slot rules in a real client on the other builds (w:2)
 
 ## Foundation
 - [x] Gradle projects: common/ holds shared code, forge-26.1.2 and forge-1.21.1 each build, pass tests and load in a game-test server (w:4)

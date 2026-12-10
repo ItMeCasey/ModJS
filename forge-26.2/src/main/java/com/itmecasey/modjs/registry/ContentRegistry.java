@@ -57,13 +57,19 @@ public final class ContentRegistry {
                 if (b.requiresTool()) {
                     properties.requiresCorrectToolForDrops();
                 }
+                if (b.isNoOcclusion()) {
+                    properties.noOcclusion();
+                }
+                if (b.isNoCollision()) {
+                    properties.noCollision();
+                }
                 if (b.containerRows() > 0) {
                     if (b.hasEntity() || b.isOrientable()) {
                         throw new IllegalStateException("Block '" + b.id() + "' uses container(); use inventory({ slots: ... }) for entities, screens and orientable models");
                     }
                     return new ContainerBlocks.ContainerBlock(properties, b.containerRows());
                 }
-                if (b.hasEntity() || b.isOrientable()) {
+                if (b.hasEntity() || b.isOrientable() || b.hasShape()) {
                     return ScriptBlocks.createBlock(properties, b);
                 }
                 return switch (b.type()) {
@@ -200,7 +206,7 @@ public final class ContentRegistry {
         TABS.registerAll(r -> r.register(modBusGroup));
         BLOCKS.registerAll(r -> r.register(modBusGroup));
         ITEMS.registerAll(r -> r.register(modBusGroup));
-        BuildCreativeModeTabContentsEvent.BUS.addListener(ContentRegistry::fillTabs);
+        BuildCreativeModeTabContentsEvent.BUS.addListener(net.minecraftforge.eventbus.api.listener.Priority.LOWEST, ContentRegistry::fillTabs);
     }
 
     private static ItemStack iconFor(String itemId) {
@@ -270,14 +276,36 @@ public final class ContentRegistry {
     private static void fillTabs(BuildCreativeModeTabContentsEvent event) {
         ResourceKey<CreativeModeTab> key = event.getTabKey();
         String tabId = key.identifier().toString();
+        ModifyTabEventJS script = null;
+        if (com.itmecasey.modjs.event.EventGroups.STARTUP.hasHandlers("modifyCreativeTab")) {
+            script = new ModifyTabEventJS(tabId);
+            com.itmecasey.modjs.event.EventGroups.STARTUP.post("modifyCreativeTab", tabId, script);
+            if (script.isRemoveAll()) {
+                java.util.Iterator<java.util.Map.Entry<ItemStack, CreativeModeTab.TabVisibility>> all = event.getEntries().iterator();
+                while (all.hasNext()) {
+                    all.next();
+                    all.remove();
+                }
+            }
+            if (!script.removed().isEmpty()) {
+                java.util.Set<net.minecraft.world.item.Item> gone = new java.util.HashSet<>();
+                for (String itemId : script.removed()) {
+                    gone.add(iconFor(itemId).getItem());
+                }
+                java.util.Iterator<java.util.Map.Entry<ItemStack, CreativeModeTab.TabVisibility>> it = event.getEntries().iterator();
+                while (it.hasNext()) {
+                    if (gone.contains(it.next().getKey().getItem())) {
+                        it.remove();
+                    }
+                }
+            }
+        }
         for (TabEntry entry : TAB_ENTRIES) {
             if (entry.tab().equals(tabId)) {
                 event.accept(entry.item().get());
             }
         }
-        if (com.itmecasey.modjs.event.EventGroups.STARTUP.hasHandlers("modifyCreativeTab")) {
-            ModifyTabEventJS script = new ModifyTabEventJS(tabId);
-            com.itmecasey.modjs.event.EventGroups.STARTUP.post("modifyCreativeTab", tabId, script);
+        if (script != null) {
             for (String itemId : script.added()) {
                 event.accept(iconFor(itemId).getItem());
             }

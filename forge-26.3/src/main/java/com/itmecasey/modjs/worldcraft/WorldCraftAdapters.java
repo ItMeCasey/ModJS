@@ -258,6 +258,11 @@ public final class WorldCraftAdapters {
         }
 
         @Override
+        public boolean forceLoad(int chunkX, int chunkZ, boolean on) {
+            return level instanceof net.minecraft.server.level.ServerLevel server && server.setChunkForced(chunkX, chunkZ, on);
+        }
+
+        @Override
         public String blockId(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.hasChunkAt(pos)) {
