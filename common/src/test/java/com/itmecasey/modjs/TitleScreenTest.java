@@ -135,4 +135,22 @@ class TitleScreenTest {
         config.button("B", "quit", options("anchor", "Top-Left"));
         assertEquals("topleft", config.buttons().get(0).spot().anchor());
     }
+
+    @Test
+    void buttonSpritesDefaultHoverToIdleAndPressedToHover() {
+        TitleScreenConfig config = new TitleScreenConfig();
+        assertNull(config.buttonSprites());
+        org.mozilla.javascript.NativeObject only = new org.mozilla.javascript.NativeObject();
+        only.put("idle", only, "mypack:widget/button");
+        config.buttonSprites(only);
+        assertEquals(List.of("mypack:widget/button", "mypack:widget/button", "mypack:widget/button"), List.of(config.buttonSprites()));
+        org.mozilla.javascript.NativeObject all = new org.mozilla.javascript.NativeObject();
+        all.put("idle", all, "a:i");
+        all.put("hover", all, "a:h");
+        all.put("pressed", all, "a:p");
+        config.buttonSprites(all);
+        assertEquals(List.of("a:i", "a:h", "a:p"), List.of(config.buttonSprites()));
+        org.mozilla.javascript.NativeObject none = new org.mozilla.javascript.NativeObject();
+        org.junit.jupiter.api.Assertions.assertThrows(org.mozilla.javascript.EvaluatorException.class, () -> config.buttonSprites(none));
+    }
 }

@@ -13,6 +13,7 @@ import java.util.List;
  */
 public final class TitleScreenConfig extends EventJS {
     private static volatile TitleScreenConfig current;
+    private String[] buttonSprites;
 
     /** A button. {@code action} is a keyword or a {@code connect:host} / {@code url:https://...} string, or {@code callback} is set. */
     public record Button(String label, String action, Function callback, Integer x, Integer y, int width, int height,
@@ -198,6 +199,26 @@ public final class TitleScreenConfig extends EventJS {
             action instanceof Function f ? f : null, x, y, w != null ? w : 200, h != null ? h : 20,
             string(options, "icon"), number(options, "iconSize") != null ? Math.max(1, number(options, "iconSize")) : 16,
             string(options, "iconSide") != null ? string(options, "iconSide") : "left", string(options, "id"), spot(options)));
+    }
+
+    /**
+     * Draws this screen's buttons from your own sprites instead of the game's: {@code idle}, {@code hover} and {@code pressed}, each the id of a
+     * nine-slice sprite such as {@code 'mypack:widget/button'} (the file is {@code textures/gui/sprites/widget/button.png}). {@code hover}
+     * defaults to {@code idle}, and {@code pressed} to {@code hover}. The button is pressed while the mouse is down on it.
+     */
+    public void buttonSprites(Object options) {
+        String idle = string(options, "idle");
+        if (idle == null) {
+            throw org.mozilla.javascript.Context.reportRuntimeError("buttonSprites needs an idle sprite, for example { idle: 'mypack:widget/button', hover: 'mypack:widget/button_hover', pressed: 'mypack:widget/button_pressed' }");
+        }
+        String hover = string(options, "hover") != null ? string(options, "hover") : idle;
+        String pressed = string(options, "pressed") != null ? string(options, "pressed") : hover;
+        this.buttonSprites = new String[] {idle, hover, pressed};
+    }
+
+    /** The idle, hover and pressed sprite ids set with {@code buttonSprites}, or null for the game's own buttons. */
+    public String[] buttonSprites() {
+        return buttonSprites;
     }
 
     /** Size of a block screen's panel in pixels (default 176 by 166, the size of a chest or furnace screen). */
