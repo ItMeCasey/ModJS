@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.6
+
+- A block model or blockstate file a pack ships for a scripted block (`assets/<namespace>/models/block/<id>.json`, `blockstates/<id>.json`) now wins over the generated one. A block with the `orientable` model keeps its `facing` property and rotation, so a pack can give it a fully custom look (a low belt, a stair-like shape) without losing the way it turns to face the player. NeoForge 26.2 build; the code is in `common`.
+
 ## 2026.12.5
 
 Everything listed under 2026.12.3 and 2026.12.4 as "NeoForge 26.2" now works on every build: Forge 26.2, NeoForge and Forge 26.3, NeoForge and Forge 26.1.2, NeoForge and Forge 1.21.1, and Forge 1.20.1 (NeoForge 1.20.1 uses the same jar). NeoForge 26.2 stays at 2026.12.4, which already has all of it.

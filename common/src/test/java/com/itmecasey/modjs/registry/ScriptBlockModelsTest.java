@@ -166,4 +166,29 @@ class ScriptBlockModelsTest {
         String errors = ScriptManager.of(ScriptType.STARTUP).errors().toString();
         assertTrue(errors.contains("Unknown texture face 'roof'") || errors.contains("roof"), errors);
     }
+
+    @Test
+    void aModelOrBlockstateFileFromThePackWinsOverTheGeneratedOne() throws IOException {
+        Path models = root.resolve("assets/modjs/models/block");
+        Files.createDirectories(models);
+        Files.writeString(models.resolve("belt.json"), "{\"parent\":\"minecraft:block/block\",\"textures\":{\"own\":\"m:block/mine\"}}");
+        Path states = root.resolve("assets/modjs/blockstates");
+        Files.createDirectories(states);
+        Files.writeString(states.resolve("fixed.json"), "{\"variants\":{\"\":{\"model\":\"modjs:block/elsewhere\"}}}");
+        GeneratedData assets = build("""
+            StartupEvents.registry('block', event => {
+              event.create('belt').textures({ top: 'm:block/t', side: 'm:block/s', front: 'm:block/f', bottom: 'm:block/b' }).model('orientable');
+              event.create('plain').texture('m:block/p');
+              event.create('fixed').texture('m:block/p');
+            });
+            """);
+        // the pack's model replaces the generated one, and the block keeps its facing variants
+        assertEquals("m:block/mine", json(assets, "models/block/belt.json").getAsJsonObject("textures").get("own").getAsString());
+        assertFalse(json(assets, "models/block/belt.json").getAsJsonObject("textures").has("front"));
+        assertEquals(4, json(assets, "blockstates/belt.json").getAsJsonObject("variants").size());
+        // a block with no file from the pack is generated as before
+        assertEquals("minecraft:block/cube_all", json(assets, "models/block/plain.json").get("parent").getAsString());
+        // the pack's blockstate wins too
+        assertEquals("modjs:block/elsewhere", json(assets, "blockstates/fixed.json").getAsJsonObject("variants").getAsJsonObject("").get("model").getAsString());
+    }
 }

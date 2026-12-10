@@ -33,8 +33,12 @@ final class BlockModels {
         }
         JsonObject state = new JsonObject();
         state.add("variants", variants);
-        data.putJson(NS, "blockstates/" + id, state);
-        if (!block.hasCustomModel()) {
+        // a blockstate or model file the pack ships for this block (assets/<namespace>/blockstates/<id>.json, models/block/<id>.json) wins
+        // over the generated one, so a pack can give a block that turns to face the player its own look and keep the facing property
+        if (!data.has(NS, "blockstates/" + id + ".json")) {
+            data.putJson(NS, "blockstates/" + id, state);
+        }
+        if (!block.hasCustomModel() && !data.has(NS, "models/block/" + id + ".json")) {
             data.putJson(NS, "models/block/" + id, model(block));
         }
     }
