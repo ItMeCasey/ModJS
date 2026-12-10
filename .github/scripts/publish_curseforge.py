@@ -92,6 +92,17 @@ def resolve(versions, name):
     return matches[0]["id"]
 
 
+def build_folder(artifacts, source):
+    """The folder with one build's jars. download-artifact makes a jar-<module> folder per artifact, but puts a lone artifact
+    straight into the target folder, so a release of a single module has its jars directly in `artifacts`."""
+    folder = artifacts / f"jar-{source}"
+    if folder.is_dir():
+        return folder
+    if not any(p.is_dir() and p.name.startswith("jar-") for p in artifacts.iterdir()) and any(artifacts.glob("*.jar")):
+        return artifacts
+    return folder
+
+
 def pick_jar(folder, module, version):
     # NeoForge 1.20.1 still runs on Forge's own (SRG) names, and only the Forge build is reobfuscated to them. The Forge 1.20.1
     # jar loads on NeoForge 47.1.106 (checked in a real install), so that one file is uploaded for both loaders.
@@ -143,10 +154,10 @@ def main():
         args.collect.mkdir(parents=True, exist_ok=True)
         for module in selected(args.version):
             source = "forge-1.20.1" if module == "neoforge-1.20.1" else module  # NeoForge 1.20.1 ships the Forge 1.20.1 jar
-            if not (args.artifacts / f"jar-{source}").is_dir():
+            if not build_folder(args.artifacts, source).is_dir():
                 print(f"skip {module}: not built for this release")
                 continue
-            jar = pick_jar(args.artifacts / f"jar-{module}", module, args.version)
+            jar = pick_jar(build_folder(args.artifacts, source), module, args.version)
             target = args.collect / clean_name(module, args.version)
             target.write_bytes(jar.read_bytes())
             print(f"{module}: {jar.name} -> {target.name}")
@@ -162,7 +173,7 @@ def main():
         if module == "neoforge-1.20.1":
             # CurseForge rejects an identical jar as a duplicate, so the one Forge 1.20.1 file is tagged for both loaders instead.
             continue
-        folder = args.artifacts / f"jar-{module}"
+        folder = build_folder(args.artifacts, module)
         if not folder.is_dir():
             print(f"skip {module}: not built for this release")
             continue
