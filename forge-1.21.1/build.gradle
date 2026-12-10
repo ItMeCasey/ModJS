@@ -80,6 +80,8 @@ repositories {
             name = 'ItMeCasey Maven'
             url = 'https://itmecasey.com/maven'
             credentials { username = imcUser; password = imcPass }
+            // the mirror was filled on Windows, so it lacks the Linux native jars; these come from the public repositories
+            content { excludeGroup 'org.lwjgl' }
         }
     }
     maven {
