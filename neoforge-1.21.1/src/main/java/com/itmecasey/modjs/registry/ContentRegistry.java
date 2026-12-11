@@ -174,6 +174,10 @@ public final class ContentRegistry {
                 return type;
             });
             BLOCK_ENTITIES_SCRIPT.register(modBus);
+            // Pipes and other mods' item transfer reach a scripted block's slots through the same sided container that hoppers use.
+            modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
+                event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ScriptBlocks.type(),
+                    (be, side) -> new net.neoforged.neoforge.items.wrapper.SidedInvWrapper((net.minecraft.world.WorldlyContainer) be, side)));
         }
         ProfessionRegistry.register(modBus);
         MobEffectRegistry.register(modBus);

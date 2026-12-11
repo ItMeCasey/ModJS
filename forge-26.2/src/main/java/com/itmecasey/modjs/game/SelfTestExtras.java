@@ -204,6 +204,7 @@ final class SelfTestExtras {
             recipeTypeChecks(server, level);
             contentTypeChecks(server, level, source);
             blockStateChecks(level);
+            sidedAccessChecks(level);
             structureChecks(server, level);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
@@ -359,6 +360,118 @@ final class SelfTestExtras {
         check("damage types: the kill is reported with the death message key", pig.isDeadOrDying() && killing.getMsgId().equals("modjs_test_frostbite")
             && message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("death.attack.modjs_test_frostbite"));
         pig.discard();
+    }
+
+    private static void sidedAccessChecks(ServerLevel level) {
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(Identifier.parse("modjs_test:sided_machine")).orElse(null);
+        check("sided access: the block with sides is registered", block != null);
+        if (block == null) {
+            return;
+        }
+        BlockPos pos = new BlockPos(14, 100, 14);
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        var machine = level.getBlockEntity(pos);
+        check("sided access: the block entity is a sided container", machine instanceof net.minecraft.world.WorldlyContainer);
+        if (!(machine instanceof net.minecraft.world.WorldlyContainer sided)) {
+            return;
+        }
+        var expected = java.util.Map.of(net.minecraft.core.Direction.UP, new int[] {0, 2}, net.minecraft.core.Direction.DOWN, new int[] {1, 2},
+            net.minecraft.core.Direction.NORTH, new int[] {0, 1}, net.minecraft.core.Direction.SOUTH, new int[0],
+            net.minecraft.core.Direction.EAST, new int[] {0}, net.minecraft.core.Direction.WEST, new int[] {1});
+        boolean slotsMatch = true;
+        boolean handlerSizesMatch = true;
+        for (var entry : expected.entrySet()) {
+            slotsMatch &= java.util.Arrays.equals(sided.getSlotsForFace(entry.getKey()), entry.getValue());
+            var handler = forgeHandler(level, pos, entry.getKey());
+            handlerSizesMatch &= handler != null && handler.getSlots() == entry.getValue().length;
+        }
+        check("sided access: every face of the container exposes the configured slots", slotsMatch);
+        check("sided access: the item handler of every face has the configured number of slots", handlerSizesMatch);
+
+        var cobble = Items.COBBLESTONE;
+        var dirt = Items.DIRT;
+        var east = forgeHandler(level, pos, net.minecraft.core.Direction.EAST);
+        var west = forgeHandler(level, pos, net.minecraft.core.Direction.WEST);
+        var south = forgeHandler(level, pos, net.minecraft.core.Direction.SOUTH);
+        var up = forgeHandler(level, pos, net.minecraft.core.Direction.UP);
+        check("sided access: a handler takes an accepted item into its listed slot", handlerInsert(east, cobble, 3) == 3
+            && sided.getItem(0).is(Items.COBBLESTONE) && sided.getItem(0).getCount() == 3);
+        check("sided access: a handler refuses an item the slot does not accept", handlerInsert(east, dirt, 1) == 0 && sided.getItem(2).isEmpty());
+        check("sided access: a handler refuses to fill an output slot", handlerInsert(west, cobble, 1) == 0 && sided.getItem(1).isEmpty());
+        check("sided access: a face with no slots takes nothing", handlerInsert(south, cobble, 1) == 0 && sided.getItem(0).getCount() == 3);
+        check("sided access: the top face reaches the unrestricted slot too", handlerInsert(up, dirt, 2) == 2 && sided.getItem(2).is(Items.DIRT) && sided.getItem(2).getCount() == 2);
+        check("sided access: a handler cannot take items out of a noExtract slot", handlerExtract(up, dirt, 2) == 0 && sided.getItem(2).getCount() == 2);
+        check("sided access: a handler takes items out of an exposed slot", handlerExtract(up, cobble, 2) == 2 && sided.getItem(0).getCount() == 1);
+        check("sided access: an output slot can be emptied through its face", extractFromOutput(sided, west) == 2);
+        for (int slot = 0; slot < sided.getContainerSize(); slot++) {
+            sided.setItem(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+
+        // A real hopper above fills the machine through its top face: cobblestone to slot 0, other items to slot 2.
+        BlockPos above = pos.above();
+        level.setBlock(above, Blocks.HOPPER.defaultBlockState(), 3);
+        var topHopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(above);
+        topHopper.setItem(0, new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 2));
+        topHopper.setItem(1, new net.minecraft.world.item.ItemStack(Items.DIRT, 1));
+        tickHopper(level, above, topHopper);
+        check("sided access: a real hopper above pushes into the top face's slots", sided.getItem(0).is(Items.COBBLESTONE) && sided.getItem(0).getCount() == 2
+            && sided.getItem(2).is(Items.DIRT) && sided.getItem(2).getCount() == 1 && sided.getItem(1).isEmpty() && topHopper.isEmpty());
+        level.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+
+        // A real hopper below pulls only what the bottom face exposes and lets the noExtract slot be.
+        sided.setItem(1, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 3));
+        BlockPos below = pos.below();
+        level.setBlock(below, Blocks.HOPPER.defaultBlockState(), 3);
+        var bottomHopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(below);
+        tickHopper(level, below, bottomHopper);
+        int diamonds = 0;
+        int dirtInHopper = 0;
+        for (int i = 0; i < bottomHopper.getContainerSize(); i++) {
+            diamonds += bottomHopper.getItem(i).is(Items.DIAMOND) ? bottomHopper.getItem(i).getCount() : 0;
+            dirtInHopper += bottomHopper.getItem(i).is(Items.DIRT) ? bottomHopper.getItem(i).getCount() : 0;
+        }
+        check("sided access: a real hopper below pulls the output slot's items", diamonds == 3 && sided.getItem(1).isEmpty());
+        check("sided access: a real hopper below leaves the noExtract slot and the slot the bottom does not list", dirtInHopper == 0
+            && sided.getItem(2).is(Items.DIRT) && sided.getItem(0).getCount() == 2);
+        level.setBlock(below, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    private static void tickHopper(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
+        for (int i = 0; i < 80; i++) {
+            net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, pos, level.getBlockState(pos), hopper);
+        }
+    }
+
+    private static net.minecraftforge.items.IItemHandler forgeHandler(ServerLevel level, BlockPos pos, net.minecraft.core.Direction face) {
+        var entity = level.getBlockEntity(pos);
+        return entity == null ? null : entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face).resolve().orElse(null);
+    }
+
+    private static int handlerInsert(net.minecraftforge.items.IItemHandler handler, net.minecraft.world.item.Item item, int amount) {
+        var rest = new net.minecraft.world.item.ItemStack(item, amount);
+        for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+            rest = handler.insertItem(slot, rest, false);
+        }
+        return amount - rest.getCount();
+    }
+
+    private static int handlerExtract(net.minecraftforge.items.IItemHandler handler, net.minecraft.world.item.Item item, int amount) {
+        int taken = 0;
+        for (int slot = 0; slot < handler.getSlots() && taken < amount; slot++) {
+            if (handler.getStackInSlot(slot).is(item)) {
+                taken += handler.extractItem(slot, amount - taken, false).getCount();
+            }
+        }
+        return taken;
+    }
+
+    /** Fills the output slot as a script would and takes it out through the west face. */
+    private static int extractFromOutput(net.minecraft.world.WorldlyContainer sided,
+                                         net.minecraftforge.items.IItemHandler west) {
+        sided.setItem(1, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 2));
+        int taken = handlerExtract(west, Items.DIAMOND, 2);
+        return taken;
     }
 
     /** Blocks with state properties declared in startup scripts: the block class, the default state, reading and writing states from scripts, and the generated blockstate. */

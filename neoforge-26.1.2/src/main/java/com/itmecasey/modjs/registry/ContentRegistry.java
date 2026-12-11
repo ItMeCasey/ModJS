@@ -200,6 +200,12 @@ public final class ContentRegistry {
         if (!CONTAINER_BLOCKS.isEmpty() || !SCRIPT_BLOCKS.isEmpty()) {
             BLOCK_ENTITIES.register(modIEventBus);
         }
+        if (!SCRIPT_BLOCKS.isEmpty()) {
+            // Pipes and other mods' item transfer reach a scripted block's slots through the same sided container that hoppers use.
+            modIEventBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
+                event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, ScriptBlocks.type(),
+                    net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper::new));
+        }
         ProfessionRegistry.register(modIEventBus);
         MobEffectRegistry.register(modIEventBus);
         RecipeTypeRegistry.register(modIEventBus);

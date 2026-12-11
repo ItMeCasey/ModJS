@@ -202,7 +202,7 @@ public final class ScriptBlocks {
     }
 
     /** The block entity: slots, a synced data map and synced values. */
-    public static final class ScriptEntity extends BlockEntity implements Container, MenuProvider, ScriptBlockEntityJS {
+    public static final class ScriptEntity extends BlockEntity implements net.minecraft.world.WorldlyContainer, MenuProvider, ScriptBlockEntityJS {
         private final BlockBuilderJS def;
         private final NonNullList<ItemStack> items;
         private final int[] values;
@@ -311,6 +311,31 @@ public final class ScriptBlocks {
             }
         }
 
+        // -- Item access ----------------------------------------------------------------------------------------------
+
+        private final net.minecraftforge.common.util.LazyOptional<? extends net.minecraftforge.items.IItemHandler>[] sidedHandlers =
+            net.minecraftforge.items.wrapper.SidedInvWrapper.create(this, Direction.values());
+        private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> unsidedHandler =
+            net.minecraftforge.common.util.LazyOptional.of(() -> new net.minecraftforge.items.wrapper.InvWrapper(this));
+
+        /** Pipes and other mods' item transfer reach the slots through the same sided container that hoppers use. */
+        @Override
+        public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, @javax.annotation.Nullable Direction side) {
+            if (!isRemoved() && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
+                return side == null ? unsidedHandler.cast() : sidedHandlers[side.ordinal()].cast();
+            }
+            return super.getCapability(cap, side);
+        }
+
+        @Override
+        public void invalidateCaps() {
+            super.invalidateCaps();
+            unsidedHandler.invalidate();
+            for (var handler : sidedHandlers) {
+                handler.invalidate();
+            }
+        }
+
         // -- Container ------------------------------------------------------------------------------------------------
 
         @Override
@@ -354,6 +379,35 @@ public final class ScriptBlocks {
         @Override
         public int getMaxStackSize() {
             return def == null ? 64 : def.stackLimit();
+        }
+
+        /** Automation never fills an output slot and honors the slot's {@code accepts} list. Players and scripts go through their own paths. */
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return def == null || def.slotAccepts(slot, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        }
+
+        /** The slots a world face exposes: the {@code sides} option, or every slot when the block has none. Faces are absolute world directions. */
+        @Override
+        public int[] getSlotsForFace(Direction face) {
+            if (def == null) {
+                return new int[0];
+            }
+            return def.slotsForFace(face.getName());
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @javax.annotation.Nullable Direction face) {
+            if (def == null) {
+                return true;
+            }
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return face == null ? def.slotAccepts(slot, id) : def.canInsertThroughFace(face.getName(), slot, id);
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction face) {
+            return def == null || def.canExtractThroughFace(face.getName(), slot);
         }
 
         @Override

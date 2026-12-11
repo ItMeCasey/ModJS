@@ -195,7 +195,7 @@ public final class ScriptBlocks {
     }
 
     /** The block entity: slots, a synced data map and synced values. */
-    public static final class ScriptEntity extends BlockEntity implements Container, MenuProvider, ScriptBlockEntityJS {
+    public static final class ScriptEntity extends BlockEntity implements net.minecraft.world.WorldlyContainer, MenuProvider, ScriptBlockEntityJS {
         private final BlockBuilderJS def;
         private final NonNullList<ItemStack> items;
         private final int[] values;
@@ -350,6 +350,55 @@ public final class ScriptBlocks {
         @Override
         public int getMaxStackSize() {
             return def == null ? 64 : def.stackLimit();
+        }
+
+        /** Automation never fills an output slot and honors the slot's {@code accepts} list. Players and scripts go through their own paths. */
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return def == null || def.slotAccepts(slot, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        }
+
+        /** The slots a world face exposes: the {@code sides} option, or every slot when the block has none. Faces are absolute world directions. */
+        @Override
+        public int[] getSlotsForFace(Direction face) {
+            if (def == null) {
+                return new int[0];
+            }
+            return def.slotsForFace(face.getName());
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction face) {
+            if (def == null) {
+                return true;
+            }
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return face == null ? def.slotAccepts(slot, id) : def.canInsertThroughFace(face.getName(), slot, id);
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction face) {
+            return def == null || def.canExtractThroughFace(face.getName(), slot);
+        }
+
+        private final net.minecraftforge.common.util.LazyOptional<? extends net.minecraftforge.items.IItemHandler>[] faceHandlers =
+            net.minecraftforge.items.wrapper.SidedInvWrapper.create(this, Direction.values());
+
+        /** Pipes and other mods' item transfer see each world face through the same sided container that hoppers use. */
+        @Override
+        public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, Direction side) {
+            if (!isRemoved() && side != null && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
+                return faceHandlers[side.ordinal()].cast();
+            }
+            return super.getCapability(cap, side);
+        }
+
+        @Override
+        public void invalidateCaps() {
+            super.invalidateCaps();
+            for (var handler : faceHandlers) {
+                handler.invalidate();
+            }
         }
 
         @Override
