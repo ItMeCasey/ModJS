@@ -16,5 +16,5 @@ StartupEvents.registry('damage_type', e => {
 StartupEvents.registry('enchantment', e => {
   e.create('modjs_test:frostbite_touch').displayName('Frostbite Touch').maxLevel(3).weight(5).slots('mainhand')
     .supportedItems('#minecraft:enchantable/weapon').exclusiveWith('minecraft:sharpness')
-    .damageBonus(1.0, 0.5).attribute('minecraft:attack_speed', 0.1, 0.05, 'multiply_base');
+    .damageBonus(1.0, 0.5).attribute(Platform.mcVersion.startsWith('26') ? 'minecraft:attack_speed' : 'minecraft:generic.attack_speed', 0.1, 0.05, 'multiply_base');
 });

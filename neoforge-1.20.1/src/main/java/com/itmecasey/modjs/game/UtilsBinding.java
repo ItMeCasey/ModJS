@@ -159,6 +159,46 @@ public final class UtilsBinding {
         throw new IllegalArgumentException("Expected an object, for example { Invulnerable: true }");
     }
 
+    // -- mob effects on living entities and players ----------------------------------------------------------------------
+
+    /** Puts an effect (a vanilla or script effect id) on a living entity or player for {@code duration} ticks at an amplifier (0 is level I); false when it did not apply. */
+    public boolean addEffect(Object entity, String effectId, int duration, int amplifier) {
+        return EntityEffects.add(entity, effectId, duration, amplifier);
+    }
+
+    public boolean addEffect(Object entity, String effectId, int duration) {
+        return EntityEffects.add(entity, effectId, duration, 0);
+    }
+
+    /** Takes an effect off a living entity; true when it had it. */
+    public boolean removeEffect(Object entity, String effectId) {
+        return EntityEffects.remove(entity, effectId);
+    }
+
+    public boolean hasEffect(Object entity, String effectId) {
+        return EntityEffects.has(entity, effectId);
+    }
+
+    /** The amplifier of an effect on an entity (0 is level I), or -1 when it does not have it. */
+    public int getEffectAmplifier(Object entity, String effectId) {
+        return EntityEffects.amplifier(entity, effectId);
+    }
+
+    // -- damage ----------------------------------------------------------------------------------------------------------
+
+    /**
+     * Hurts an entity or player with a damage type from the registry (vanilla such as {@code 'minecraft:magic'}, or one a script registered),
+     * for {@code amount} health points (2 is one heart). True when the entity took damage. Armor, effects and invulnerability apply as usual.
+     */
+    public boolean hurt(Object entity, String damageType, double amount) {
+        return EntityDamage.hurt(entity, damageType, (float) amount, null);
+    }
+
+    /** Like {@link #hurt(Object, String, double)} with an attacker who gets the blame and shows in the death message. */
+    public boolean hurt(Object entity, String damageType, double amount, Object attacker) {
+        return EntityDamage.hurt(entity, damageType, (float) amount, attacker);
+    }
+
     public long currentTimeMillis() {
         return System.currentTimeMillis();
     }

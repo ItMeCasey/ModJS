@@ -176,6 +176,8 @@ public final class ContentRegistry {
             BLOCK_ENTITIES_SCRIPT.register(modBus);
         }
         ProfessionRegistry.register(modBus);
+        MobEffectRegistry.register(modBus);
+        ScriptSoundsAndParticles.register(modBus);
         EntityRegistry.register(modBus, ITEMS, TAB_ENTRIES);
         MENUS.registerAll(r -> r.register(modBus));
         TABS.registerAll(r -> r.register(modBus));

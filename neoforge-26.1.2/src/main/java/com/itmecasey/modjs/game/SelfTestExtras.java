@@ -199,10 +199,164 @@ final class SelfTestExtras {
                 item.discard();
             }
             check("lootDrops: a script added 3 nether stars to a rolled table", stars == 3);
+
+            effectChecks(server, level, source);
+            contentTypeChecks(server, level, source);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
         }
         return failures;
+    }
+    /** Mob effects and potions registered from startup scripts: registries, effect ticks and callbacks, the attribute change, and the brewing recipe. */
+    private static void effectChecks(MinecraftServer server, ServerLevel level, CommandSourceStack source) {
+        Identifier frostId = Identifier.parse("modjs_test:frost");
+        Identifier brewId = Identifier.parse("modjs_test:frost_brew");
+        var frost = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(frostId).orElse(null);
+        var brew = net.minecraft.core.registries.BuiltInRegistries.POTION.get(brewId).orElse(null);
+        check("effects: the script effect and potion are registered", frost != null && brew != null
+            && frost.value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && frost.value().getColor() == 0x88CCFF);
+        check("effects: the potion holds its effects and its name key", brew != null && brew.value().getEffects().size() == 2
+            && brew.value().getEffects().get(0).getDuration() == 1800 && brew.value().getEffects().get(0).getEffect().equals(frost)
+            && brew.value().getEffects().get(1).getAmplifier() == 1 && brew.value().name().equals("modjs_test.frost_brew"));
+        if (frost == null || brew == null) {
+            return;
+        }
+        var awkward = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.AWKWARD);
+        var mixed = server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.SNOWBALL), awkward);
+        check("effects: brewing awkward with a snowball gives the script potion", mixed.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+            net.minecraft.world.item.alchemy.PotionContents.EMPTY).potion().filter(p -> p.equals(brew)).isPresent()
+            && server.potionBrewing().hasPotionMix(awkward, new net.minecraft.world.item.ItemStack(Items.SNOWBALL)));
+        check("effects: an unrelated ingredient does not brew it", server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.STICK), awkward) == awkward);
+
+        server.getCommands().performPrefixedCommand(source, "summon minecraft:pig 8 101 8");
+        net.minecraft.world.entity.animal.pig.Pig pig = level.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(6, 99, 6, 10, 105, 10)).stream().findFirst().orElse(null);
+        check("effects: a test pig was summoned", pig != null);
+        if (pig == null) {
+            return;
+        }
+        pig.setNoAi(true);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(ScriptManager.of(ScriptType.SERVER).scope(), "effectPig", Context.javaToJS(pig, ScriptManager.of(ScriptType.SERVER).scope()));
+            return null;
+        });
+        double base = pig.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        check("effects: Utils.addEffect puts the script effect on an entity", Boolean.TRUE.equals(script(
+            "global.frostTicks = 0; global.frostApplied = 0; global.frostRemoved = 0; Utils.addEffect(effectPig, 'modjs_test:frost', 100, 0)"
+            + " && Utils.hasEffect(effectPig, 'modjs_test:frost') && Utils.getEffectAmplifier(effectPig, 'modjs_test:frost') === 0"
+            + " && Utils.getEffectAmplifier(effectPig, 'minecraft:speed') === -1")));
+        check("effects: onApplied ran once", "1".equals(String.valueOf(script("global.frostApplied + ''"))));
+        check("effects: the attribute change is applied (multiply_base -0.15)",
+            Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base * 0.85) < 1.0e-6);
+        for (int i = 0; i < 60; i++) {
+            pig.tick();
+        }
+        check("effects: onTick ran every 20 ticks with the amplifier (3 times in 60 ticks)",
+            "3|0".equals(String.valueOf(script("global.frostTicks + '|' + global.frostAmplifier"))));
+        check("effects: Utils.addEffect at a higher amplifier raises the attribute change to -0.30", Boolean.TRUE.equals(script(
+            "Utils.addEffect(effectPig, 'modjs_test:frost', 100, 1)"))
+            && Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base * 0.70) < 1.0e-6);
+        check("effects: Utils.removeEffect takes it off, runs onRemoved and restores the attribute", Boolean.TRUE.equals(script(
+            "Utils.removeEffect(effectPig, 'modjs_test:frost') && !Utils.hasEffect(effectPig, 'modjs_test:frost') && global.frostRemoved === 1"))
+            && Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base) < 1.0e-6);
+        script("global.frostRemoved = 0; Utils.addEffect(effectPig, 'modjs_test:frost', 3, 0)");
+        for (int i = 0; i < 5; i++) {
+            pig.tick();
+        }
+        check("effects: an effect that runs out runs onRemoved and leaves the entity", "1|false".equals(String.valueOf(script(
+            "global.frostRemoved + '|' + Utils.hasEffect(effectPig, 'modjs_test:frost')"))));
+        check("effects: vanilla effects work with the helpers", Boolean.TRUE.equals(script(
+            "Utils.addEffect(effectPig, 'minecraft:speed', 40, 2) && Utils.getEffectAmplifier(effectPig, 'speed') === 2 && Utils.removeEffect(effectPig, 'minecraft:speed')")));
+        pig.discard();
+    }
+    /** Sound events, particle types, damage types and enchantments registered from startup scripts. */
+    private static void contentTypeChecks(MinecraftServer server, ServerLevel level, CommandSourceStack source) {
+        Identifier chimeId = Identifier.parse("modjs_test:chime");
+        Identifier sparkId = Identifier.parse("modjs_test:spark");
+        var chime = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(chimeId).orElse(null);
+        var rustle = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(Identifier.parse("modjs_test:rustle")).orElse(null);
+        check("sounds: the script sound events are registered under their ids", chime != null && rustle != null
+            && chime.value().location().equals(chimeId));
+        var spark = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.get(sparkId).orElse(null);
+        check("particles: the script particle type is registered, a simple type that overrides the limiter",
+            spark != null && spark.value() instanceof net.minecraft.core.particles.SimpleParticleType simple && simple.getOverrideLimiter());
+        check("sounds and particles: the game's commands accept the script ids", parses(server, source, Effects.playSound("minecraft:overworld", "modjs_test:chime", "master", 0, 100, 0, 1, 1))
+            && parses(server, source, Effects.spawnParticles("minecraft:overworld", "modjs_test:spark", 0, 101, 0, 3, 0.1, 0.1, 0.1, 0.01, false)));
+        check("sounds and particles: Utils plays the script sound and spawns the script particle", Boolean.TRUE.equals(script(
+            "Utils.playSound('minecraft:overworld', 'modjs_test:chime', 0, 100, 0, 1, 1.2) && Utils.spawnParticles('minecraft:overworld', 'modjs_test:spark', 0, 101, 0, 3)")));
+
+        com.itmecasey.modjs.pack.GeneratedData assets = new com.itmecasey.modjs.pack.GeneratedData();
+        assets.putBytes("modjs_test", "textures/particle/spark_0.png", new byte[] {1});
+        assets.putBytes("modjs_test", "textures/particle/spark_1.png", new byte[] {1});
+        com.itmecasey.modjs.registry.RegistryManager.writeAssets(assets);
+        String sounds = text(assets.get("modjs_test", "sounds.json"));
+        check("sounds: sounds.json lists both sounds with their options and the subtitle key", sounds.contains("\"chime\"") && sounds.contains("\"rustle\"")
+            && sounds.contains("modjs_test:rustle_a") && sounds.contains("modjs_test:rustle_b") && sounds.contains("\"stream\": true")
+            && sounds.contains("subtitles.modjs_test.chime") && sounds.contains("0.8"));
+        String particles = text(assets.get("modjs_test", "particles/spark.json"));
+        check("particles: particles/spark.json lists the pack's frames", particles.contains("modjs_test:spark_0") && particles.contains("modjs_test:spark_1"));
+        String lang = text(assets.get("modjs_test", "lang/en_us.json"));
+        check("lang: the subtitle, the death message and the enchantment name are written", lang.contains("subtitles.modjs_test.chime") && lang.contains("death.attack.modjs_test_frostbite")
+            && lang.contains("%1$s froze solid") && lang.contains("enchantment.modjs_test.frostbite_touch"));
+        check("data: the damage type and enchantment files were generated for the server pack",
+            com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs_test", "damage_type/frostbite.json")
+                && com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs_test", "enchantment/frostbite_touch.json"));
+
+        var damageTypes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
+        var frostbite = damageTypes.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, Identifier.parse("modjs_test:frostbite"))).orElse(null);
+        check("damage types: the script damage type is in the server's registry with its fields", frostbite != null && frostbite.value().msgId().equals("modjs_test_frostbite")
+            && frostbite.value().scaling() == net.minecraft.world.damagesource.DamageScaling.NEVER && Math.abs(frostbite.value().exhaustion() - 0.1f) < 1.0e-6
+            && frostbite.value().effects() == net.minecraft.world.damagesource.DamageEffects.FREEZING);
+
+        var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var touch = enchantments.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, Identifier.parse("modjs_test:frostbite_touch"))).orElse(null);
+        check("enchantments: the script enchantment decoded from its data with its fields", touch != null && touch.value().getMaxLevel() == 3 && touch.value().getWeight() == 5
+            && touch.value().definition().maxCost().base() == 21 && touch.value().matchingSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+            && !touch.value().matchingSlot(net.minecraft.world.entity.EquipmentSlot.HEAD));
+        check("enchantments: it supports swords, excludes sharpness and carries a damage and an attribute effect", touch != null
+            && new net.minecraft.world.item.ItemStack(Items.IRON_SWORD).is(touch.value().getSupportedItems())
+            && !new net.minecraft.world.item.ItemStack(Items.STICK).is(touch.value().getSupportedItems())
+            && touch.value().exclusiveSet().stream().anyMatch(h -> h.is(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS))
+            && touch.value().effects().has(net.minecraft.world.item.enchantment.EnchantmentEffectComponents.DAMAGE)
+            && touch.value().effects().has(net.minecraft.world.item.enchantment.EnchantmentEffectComponents.ATTRIBUTES));
+        check("enchantments: it is in the enchanting table and trade tags", touch != null && touch.is(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE)
+            && touch.is(net.minecraft.tags.EnchantmentTags.TRADEABLE));
+        if (touch != null) {
+            var stack = new net.minecraft.world.item.ItemStack(Items.IRON_SWORD);
+            stack.enchant(touch, 2);
+            check("enchantments: a sword takes the enchantment at level 2", net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(touch, stack) == 2);
+        }
+
+        server.getCommands().performPrefixedCommand(source, "summon minecraft:pig 8 101 8");
+        net.minecraft.world.entity.animal.pig.Pig pig = level.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(6, 99, 6, 10, 105, 10)).stream().findFirst().orElse(null);
+        check("damage types: a test pig was summoned", pig != null);
+        if (pig == null) {
+            return;
+        }
+        pig.setNoAi(true);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(ScriptManager.of(ScriptType.SERVER).scope(), "damagePig", Context.javaToJS(pig, ScriptManager.of(ScriptType.SERVER).scope()));
+            return null;
+        });
+        // selftest.js has an EntityEvents.hurt handler that doubles every amount, so a hit of 3 takes 6
+        float before = pig.getHealth();
+        check("damage types: Utils.hurt hurts an entity with the script damage type", Boolean.TRUE.equals(script("Utils.hurt(damagePig, 'modjs_test:frostbite', 1)"))
+            && Math.abs(before - pig.getHealth() - 2.0f) < 1.0e-4);
+        pig.invulnerableTime = 0;
+        check("damage types: Utils.hurt also takes a vanilla damage type and an attacker", Boolean.TRUE.equals(script("Utils.hurt(damagePig, 'magic', 0.5, null)")));
+        pig.invulnerableTime = 0;
+        check("damage types: Utils.hurt with an unknown damage type reports it", Boolean.TRUE.equals(script(
+            "try { Utils.hurt(damagePig, 'modjs_test:missing', 1); false } catch (e) { String(e).indexOf('Unknown damage type') >= 0 }")));
+        pig.invulnerableTime = 0;
+        script("Utils.hurt(damagePig, 'modjs_test:frostbite', 100)");
+        var killing = pig.getLastDamageSource();
+        var message = killing == null ? null : killing.getLocalizedDeathMessage(pig);
+        check("damage types: the kill is reported with the death message key", pig.isDeadOrDying() && killing.getMsgId().equals("modjs_test_frostbite")
+            && message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("death.attack.modjs_test_frostbite"));
+        pig.discard();
+    }
+
+    private static String text(byte[] bytes) {
+        return bytes == null ? "" : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
 }
