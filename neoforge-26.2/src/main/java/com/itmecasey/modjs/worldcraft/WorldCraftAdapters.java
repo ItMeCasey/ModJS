@@ -253,6 +253,43 @@ public final class WorldCraftAdapters {
         }
 
         @Override
+        public boolean setBlockProperty(int x, int y, int z, String name, String value) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!level.hasChunkAt(pos)) {
+                throw new IllegalArgumentException("setBlockProperty: " + x + " " + y + " " + z + " is not loaded");
+            }
+            BlockState state = level.getBlockState(pos);
+            String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+            for (Property<?> property : state.getProperties()) {
+                if (property.getName().equals(name)) {
+                    BlockState changed = withExactValue(state, property, value, blockId);
+                    if (changed == state) {
+                        return false;
+                    }
+                    level.setBlockAndUpdate(pos, changed);
+                    return true;
+                }
+            }
+            java.util.List<String> names = new ArrayList<>();
+            for (Property<?> property : state.getProperties()) {
+                names.add(property.getName());
+            }
+            throw new IllegalArgumentException("Block " + blockId + " has no property '" + name + "'" + (names.isEmpty() ? " (it has none)" : "; it has " + names));
+        }
+
+        private static <T extends Comparable<T>> BlockState withExactValue(BlockState state, Property<T> property, String value, String blockId) {
+            java.util.Optional<T> parsed = property.getValue(value);
+            if (parsed.isEmpty()) {
+                java.util.List<String> allowed = new ArrayList<>();
+                for (T possible : property.getPossibleValues()) {
+                    allowed.add(property.getName(possible));
+                }
+                throw new IllegalArgumentException("'" + value + "' is not a value of property '" + property.getName() + "' of " + blockId + "; use " + allowed);
+            }
+            return state.setValue(property, parsed.get());
+        }
+
+        @Override
         public void removeBlock(int x, int y, int z) {
             level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
         }

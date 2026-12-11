@@ -67,6 +67,14 @@ public final class WorldHandles {
         /** Replaces the block with the given block (and optional bracketed state values). Returns false for an unknown block. */
         boolean setBlock(int x, int y, int z, String spec);
 
+        /**
+         * Sets one property of the block at a position and keeps the others. Returns whether the state changed. Throws
+         * {@link IllegalArgumentException} with a clear message for an unloaded position, an unknown property or a value the property does not have.
+         */
+        default boolean setBlockProperty(int x, int y, int z, String name, String value) {
+            throw new UnsupportedOperationException("setBlockProperty is not available in this build yet");
+        }
+
         /** Removes the block without dropping anything. */
         void removeBlock(int x, int y, int z);
 

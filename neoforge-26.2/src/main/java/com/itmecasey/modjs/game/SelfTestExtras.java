@@ -202,6 +202,7 @@ final class SelfTestExtras {
 
             effectChecks(server, level, source);
             contentTypeChecks(server, level, source);
+            blockStateChecks(level);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
@@ -354,6 +355,73 @@ final class SelfTestExtras {
         check("damage types: the kill is reported with the death message key", pig.isDeadOrDying() && killing.getMsgId().equals("modjs_test_frostbite")
             && message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("death.attack.modjs_test_frostbite"));
         pig.discard();
+    }
+
+    /** Blocks with state properties declared in startup scripts: the block class, the default state, reading and writing states from scripts, and the generated blockstate. */
+    private static void blockStateChecks(ServerLevel level) {
+        Identifier cropId = Identifier.parse("modjs_test:state_crop");
+        var crop = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(cropId).orElse(null);
+        check("block states: the block with properties is registered", crop != null);
+        if (crop == null) {
+            return;
+        }
+        var defaults = crop.defaultBlockState();
+        java.util.List<String> names = defaults.getProperties().stream().map(p -> p.getName()).sorted().toList();
+        check("block states: the block has the three properties", names.equals(java.util.List.of("age", "lit", "mode")));
+        check("block states: the default state holds the default values", describe(defaults).equals("age=0,lit=false,mode=idle"));
+        check("block states: every combination is a state", crop.getStateDefinition().getPossibleStates().size() == 24);
+        var machine = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(Identifier.parse("modjs_test:state_machine")).orElse(null);
+        check("block states: an orientable block keeps facing next to its own property", machine != null
+            && machine.defaultBlockState().getProperties().stream().map(p -> p.getName()).sorted().toList().equals(java.util.List.of("facing", "running"))
+            && machine.getStateDefinition().getPossibleStates().size() == 8);
+
+        ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(manager.scope(), "statesWorld", Context.javaToJS(
+                new com.itmecasey.modjs.worldcraft.LevelJS(new com.itmecasey.modjs.worldcraft.WorldCraftAdapters.Level(level)), manager.scope()));
+            return null;
+        });
+        check("block states: setBlock with a state string reads back through getBlock", "2|true|idle".equals(String.valueOf(script(
+            "statesWorld.setBlock(10, 100, 10, 'modjs_test:state_crop[age=2,lit=true]');"
+            + " const placed = statesWorld.getBlock(10, 100, 10); [placed.properties.age, placed.properties.lit, placed.properties.mode].join('|')"))));
+        check("block states: the state in the world matches", describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=2,lit=true,mode=idle"));
+        check("block states: setBlockProperty changes one property and keeps the others", Boolean.TRUE.equals(script(
+            "statesWorld.setBlockProperty(10, 100, 10, 'age', 3) && statesWorld.setBlockProperty(10, 100, 10, 'mode', 'active')"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=true,mode=active"));
+        check("block states: setBlockProperty takes a boolean and reports no change for the same value", Boolean.TRUE.equals(script(
+            "statesWorld.setBlockProperty(10, 100, 10, 'lit', false) && !statesWorld.setBlockProperty(10, 100, 10, 'lit', false)"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=false,mode=active"));
+        check("block states: an unknown property is an error that lists the properties", Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'size', 1); false } catch (e) { String(e).indexOf(\"no property 'size'\") >= 0 && String(e).indexOf('age') >= 0 }")));
+        check("block states: an invalid value is an error that lists the values", Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'age', 9); false } catch (e) { String(e).indexOf(\"'9' is not a value of property 'age'\") >= 0 && String(e).indexOf('[0, 1, 2, 3]') >= 0 }"))
+            && Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'mode', 'gone'); false } catch (e) { String(e).indexOf('is not a value of property') >= 0 }"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=false,mode=active"));
+        check("block states: setBlockProperty works on a vanilla block's property too", Boolean.TRUE.equals(script(
+            "statesWorld.setBlock(11, 100, 10, 'minecraft:wheat[age=1]'); statesWorld.setBlockProperty(11, 100, 10, 'age', 5) && statesWorld.getBlock(11, 100, 10).properties.age === '5'")));
+        level.setBlock(new BlockPos(11, 100, 10), Blocks.AIR.defaultBlockState(), 3);
+        script("statesWorld.setBlock(10, 100, 10, 'modjs_test:state_machine[facing=east,running=true]')");
+        check("block states: an orientable block takes facing and its property in one state string", describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("facing=east,running=true"));
+        level.setBlock(new BlockPos(10, 100, 10), Blocks.AIR.defaultBlockState(), 3);
+
+        com.itmecasey.modjs.pack.GeneratedData assets = new com.itmecasey.modjs.pack.GeneratedData();
+        com.itmecasey.modjs.registry.RegistryManager.writeAssets(assets);
+        String cropState = text(assets.get("modjs_test", "blockstates/state_crop.json"));
+        check("block states: the generated blockstate lists every state and the models they use", cropState.contains("age=0,lit=false,mode=idle") && cropState.contains("age=3,lit=true,mode=broken")
+            && cropState.contains("modjs_test:block/state_crop_ripe") && cropState.contains("modjs_test:block/state_crop_state_1") && cropState.contains("modjs_test:block/state_crop\""));
+        check("block states: the texture model for lit states is generated", text(assets.get("modjs_test", "models/block/state_crop_state_1.json")).contains("state_crop_lit"));
+        String machineState = text(assets.get("modjs_test", "blockstates/state_machine.json"));
+        check("block states: the orientable blockstate keeps the facing rotations with the property", machineState.contains("facing=east,running=true") && machineState.contains("\"y\": 90"));
+    }
+
+    private static String describe(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getProperties().stream().sorted(java.util.Comparator.comparing(p -> p.getName()))
+            .map(p -> p.getName() + "=" + propertyValue(state, p)).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    private static <T extends Comparable<T>> String propertyValue(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.state.properties.Property<T> property) {
+        return property.getName(state.getValue(property));
     }
 
     private static String text(byte[] bytes) {

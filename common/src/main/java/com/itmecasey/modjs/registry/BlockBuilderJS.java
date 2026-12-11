@@ -44,6 +44,11 @@ public final class BlockBuilderJS {
     private Function buttonFunction;
     private Function screenFunction;
     private TitleScreenConfig screenConfig;
+    private final List<BlockStateProperty> stateProperties = new ArrayList<>();
+    private final List<BlockStateRule> stateRules = new ArrayList<>();
+
+    /** The most block states one block may have (every combination of its properties, times four when it turns to face the player). */
+    public static final int MAX_STATES = 1024;
 
     private static final List<String> FACE_KEYS = List.of("all", "top", "bottom", "side", "north", "south", "east", "west", "front", "end");
     private static final List<String> MODELS = List.of("cube_all", "cube", "cube_column", "cube_bottom_top", "orientable");
@@ -143,35 +148,45 @@ public final class BlockBuilderJS {
 
     /** The texture for one face ({@code up}, {@code down}, {@code north}, {@code south}, {@code east}, {@code west}) after the fallbacks. */
     public String faceTexture(String face) {
+        return faceTexture(face, faceTextures);
+    }
+
+    /** Like {@link #faceTexture(String)} for another set of face textures, such as the ones a {@code stateTexture} rule produces. */
+    String faceTexture(String face, Map<String, String> faces) {
         String specific = switch (face) {
-            case "up" -> firstOf("top", "end");
-            case "down" -> firstOf("bottom", "end");
-            default -> faceTextures.get(face);
+            case "up" -> firstOf(faces, "top", "end");
+            case "down" -> firstOf(faces, "bottom", "end");
+            default -> faces.get(face);
         };
         if (specific != null) {
             return specific;
         }
-        if (!face.equals("up") && !face.equals("down") && faceTextures.containsKey("side")) {
-            return faceTextures.get("side");
+        if (!face.equals("up") && !face.equals("down") && faces.containsKey("side")) {
+            return faces.get("side");
         }
-        return fallbackTexture();
+        return fallbackTexture(faces);
     }
 
-    private String firstOf(String a, String b) {
-        return faceTextures.containsKey(a) ? faceTextures.get(a) : faceTextures.get(b);
+    private static String firstOf(Map<String, String> faces, String a, String b) {
+        return faces.containsKey(a) ? faces.get(a) : faces.get(b);
     }
 
-    private String fallbackTexture() {
-        if (faceTextures.containsKey("all")) {
-            return faceTextures.get("all");
+    private String fallbackTexture(Map<String, String> faces) {
+        if (faces.containsKey("all")) {
+            return faces.get("all");
         }
         if (texture != null) {
             return texture;
         }
-        if (!faceTextures.isEmpty()) {
-            return faceTextures.values().iterator().next();
+        if (!faces.isEmpty()) {
+            return faces.values().iterator().next();
         }
         return texture();
+    }
+
+    /** The per-face textures the script gave, by face key. */
+    Map<String, String> faceTextureMap() {
+        return java.util.Collections.unmodifiableMap(faceTextures);
     }
 
     public boolean hasFaceTextures() {
@@ -183,24 +198,33 @@ public final class BlockBuilderJS {
         if (!MODELS.contains(model) && !model.contains("/")) {
             throw new IllegalArgumentException("Unknown model '" + model + "'; use " + String.join(", ", MODELS) + " or a model id such as mymod:block/thing");
         }
+        if (model.contains("/") && !stateRules.stream().allMatch(BlockStateRule::isModel)) {
+            throw new IllegalArgumentException("model('" + model + "') cannot be combined with stateTexture: a model of your own has its own textures; use stateModel for it");
+        }
         this.model = model;
+        checkStateCount();
         return this;
     }
 
     /** The chosen model, or the default for the textures given. */
     public String modelName() {
+        return modelName(faceTextures);
+    }
+
+    /** The model name for another set of face textures (the chosen model still wins when the script named one). */
+    String modelName(Map<String, String> faces) {
         if (model != null) {
             return model;
         }
-        if (faceTextures.isEmpty() || (faceTextures.size() == 1 && faceTextures.containsKey("all"))) {
+        if (faces.isEmpty() || (faces.size() == 1 && faces.containsKey("all"))) {
             return "cube_all";
         }
-        boolean onlyColumn = faceTextures.keySet().stream().allMatch(k -> k.equals("top") || k.equals("bottom") || k.equals("side") || k.equals("end"));
+        boolean onlyColumn = faces.keySet().stream().allMatch(k -> k.equals("top") || k.equals("bottom") || k.equals("side") || k.equals("end"));
         if (onlyColumn) {
-            if (faceTextures.containsKey("end")) {
+            if (faces.containsKey("end")) {
                 return "cube_column";
             }
-            if (faceTextures.containsKey("top") && faceTextures.containsKey("bottom") && faceTextures.containsKey("side")) {
+            if (faces.containsKey("top") && faces.containsKey("bottom") && faces.containsKey("side")) {
                 return "cube_bottom_top";
             }
         }
@@ -300,6 +324,202 @@ public final class BlockBuilderJS {
     /** The render type id for the generated model, or null for the default. */
     public String renderTypeId() {
         return renderType;
+    }
+
+    // -- block state properties ----------------------------------------------------------------------------------------
+
+    /**
+     * Adds an integer property with an inclusive range ({@code property('age', 0, 3)}; at most 16 values, the minimum is the default).
+     * The name uses only {@code a-z} and {@code _}; {@code facing} belongs to {@code model('orientable')}.
+     */
+    public BlockBuilderJS property(String name, Object min, Object max) {
+        checkPropertyName(name);
+        if (!isWhole(min) || !isWhole(max)) {
+            throw new IllegalArgumentException("property('" + name + "', min, max) needs two whole numbers, for example property('" + name + "', 0, 3)");
+        }
+        return addProperty(BlockStateProperty.ofInt(name, ((Number) min).intValue(), ((Number) max).intValue()));
+    }
+
+    /**
+     * Adds a property with a boolean default ({@code property('lit', false)}) or a list of names ({@code property('mode', ['idle', 'active'])},
+     * the first is the default).
+     */
+    public BlockBuilderJS property(String name, Object values) {
+        checkPropertyName(name);
+        Object plain = JsonUtil.unwrap(values);
+        if (plain instanceof Boolean flag) {
+            return addProperty(BlockStateProperty.ofBool(name, flag));
+        }
+        if (plain instanceof List<?> list) {
+            List<String> names = new ArrayList<>();
+            for (Object entry : list) {
+                names.add(String.valueOf(entry));
+            }
+            return addProperty(BlockStateProperty.ofEnum(name, names));
+        }
+        throw new IllegalArgumentException("property('" + name + "', ...) needs a boolean default such as false, a list of names such as ['idle', 'active'], or a min and a max such as 0, 3");
+    }
+
+    private static boolean isWhole(Object value) {
+        return value instanceof Number number && number.doubleValue() == Math.rint(number.doubleValue());
+    }
+
+    private void checkPropertyName(String name) {
+        if (name == null || !name.matches("[a-z_]+")) {
+            throw new IllegalArgumentException("Invalid property name '" + name + "': use only a-z and _");
+        }
+        if (name.equals("facing")) {
+            throw new IllegalArgumentException("The property name 'facing' is reserved for model('orientable'), which adds it; pick another name such as 'direction'");
+        }
+        if (!type.equals("basic")) {
+            throw new IllegalArgumentException("Block '" + id + "' is a " + type + ", which has properties of its own; custom properties work on basic blocks");
+        }
+        for (BlockStateProperty existing : stateProperties) {
+            if (existing.name().equals(name)) {
+                throw new IllegalArgumentException("Block '" + id + "' already has a property named '" + name + "'");
+            }
+        }
+    }
+
+    private BlockBuilderJS addProperty(BlockStateProperty property) {
+        stateProperties.add(property);
+        try {
+            checkStateCount();
+        } catch (IllegalArgumentException e) {
+            stateProperties.remove(property);
+            throw e;
+        }
+        return this;
+    }
+
+    private void checkStateCount() {
+        long count = isOrientable() ? 4 : 1;
+        for (BlockStateProperty property : stateProperties) {
+            count *= property.values().size();
+        }
+        if (count > MAX_STATES) {
+            throw new IllegalArgumentException("Block '" + id + "' would have " + count + " states; the most is " + MAX_STATES + ". Use fewer or smaller properties.");
+        }
+    }
+
+    /** The custom properties the script declared, in order. */
+    public List<BlockStateProperty> properties() {
+        return java.util.Collections.unmodifiableList(stateProperties);
+    }
+
+    public boolean hasProperties() {
+        return !stateProperties.isEmpty();
+    }
+
+    /** The named property, or null. */
+    public BlockStateProperty stateProperty(String name) {
+        for (BlockStateProperty property : stateProperties) {
+            if (property.name().equals(name)) {
+                return property;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Uses another model for the states that match: {@code stateModel({ age: 3 }, 'modjs:block/ruby_crop_ripe')}. A property may list
+     * several values ({@code { age: [2, 3] }}). States no entry matches use the block's own model; when several entries match, the later one wins.
+     */
+    public BlockBuilderJS stateModel(Object when, String model) {
+        Map<String, List<String>> conditions = parseConditions("stateModel", when);
+        if (model == null || !model.contains("/")) {
+            throw new IllegalArgumentException("stateModel needs a model id such as mymod:block/thing, got '" + model + "'");
+        }
+        stateRules.add(new BlockStateRule(conditions, model.contains(":") ? model : namespace + ":" + model, null, false));
+        return this;
+    }
+
+    /**
+     * Draws the generated model with other textures for the states that match: {@code stateTexture({ lit: true }, 'modjs:block/lamp_on')}
+     * for every face, or an object of faces ({@code { top: ..., side: ... }}) that changes only those. Several matching entries add up;
+     * when they set the same face, the later one wins. Not available with {@code model('mod:block/thing')}: use {@code stateModel}.
+     */
+    public BlockBuilderJS stateTexture(Object when, Object textures) {
+        Map<String, List<String>> conditions = parseConditions("stateTexture", when);
+        if (hasCustomModel()) {
+            throw new IllegalArgumentException("stateTexture changes the generated model, but block '" + id + "' uses its own model '" + model + "'; use stateModel instead");
+        }
+        Object plain = JsonUtil.unwrap(textures);
+        Map<String, String> faces = new LinkedHashMap<>();
+        boolean replaceAll = false;
+        if (plain instanceof String || plain instanceof CharSequence) {
+            faces.put("all", String.valueOf(plain));
+            replaceAll = true;
+        } else if (textures instanceof org.mozilla.javascript.ScriptableObject object && !(textures instanceof List)) {
+            for (Object key : object.getIds()) {
+                String name = String.valueOf(key);
+                if (!FACE_KEYS.contains(name)) {
+                    throw new IllegalArgumentException("Unknown texture face '" + name + "'; use " + String.join(", ", FACE_KEYS));
+                }
+                Object value = JsonUtil.property(object, name);
+                if (value != null && !(value instanceof org.mozilla.javascript.Undefined)) {
+                    faces.put(name.equals("front") ? "north" : name, String.valueOf(value));
+                }
+            }
+            if (faces.isEmpty()) {
+                throw new IllegalArgumentException("stateTexture needs at least one texture");
+            }
+        } else {
+            throw new IllegalArgumentException("stateTexture needs a texture id such as 'mymod:block/lamp_on' or an object such as { top: 'mymod:block/top' }");
+        }
+        stateRules.add(new BlockStateRule(conditions, null, faces, replaceAll));
+        return this;
+    }
+
+    private Map<String, List<String>> parseConditions(String call, Object when) {
+        if (!(when instanceof org.mozilla.javascript.ScriptableObject object) || when instanceof List) {
+            throw new IllegalArgumentException(call + " needs the property values to match as an object, for example { age: 3 }");
+        }
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (Object key : object.getIds()) {
+            String name = String.valueOf(key);
+            BlockStateProperty property = stateProperty(name);
+            if (property == null) {
+                throw new IllegalArgumentException(call + ": block '" + id + "' has no property '" + name + "'; declare it with property(...) first"
+                    + (stateProperties.isEmpty() ? "" : " (it has " + stateProperties.stream().map(BlockStateProperty::name).toList() + ")"));
+            }
+            Object raw = JsonUtil.unwrap(JsonUtil.property(object, name));
+            List<String> accepted = new ArrayList<>();
+            if (raw instanceof List<?> list) {
+                for (Object entry : list) {
+                    accepted.add(stateValue(entry));
+                }
+            } else {
+                accepted.add(stateValue(raw));
+            }
+            if (accepted.isEmpty()) {
+                throw new IllegalArgumentException(call + ": the list of values for '" + name + "' is empty");
+            }
+            for (String value : accepted) {
+                if (!property.accepts(value)) {
+                    throw new IllegalArgumentException(call + ": '" + value + "' is not a value of property '" + name + "'; use " + property.values());
+                }
+            }
+            out.put(name, accepted);
+        }
+        if (out.isEmpty()) {
+            throw new IllegalArgumentException(call + " needs at least one property value to match, for example { age: 3 }");
+        }
+        return out;
+    }
+
+    /** A script value as the text a block state uses: {@code 3.0} and {@code 3} become {@code "3"}, booleans {@code "true"}. */
+    public static String stateValue(Object value) {
+        Object plain = JsonUtil.unwrap(value);
+        if (plain instanceof Number number && number.doubleValue() == Math.rint(number.doubleValue())) {
+            return Long.toString(number.longValue());
+        }
+        return String.valueOf(plain);
+    }
+
+    /** The {@code stateModel} and {@code stateTexture} entries in the order the script gave them. */
+    public List<BlockStateRule> stateRules() {
+        return java.util.Collections.unmodifiableList(stateRules);
     }
 
     // -- block entity, inventory, screen ------------------------------------------------------------------------------
@@ -519,6 +739,9 @@ public final class BlockBuilderJS {
         String t = type.toLowerCase();
         if (!java.util.List.of("basic", "slab", "stairs", "wall", "fence").contains(t)) {
             throw new IllegalArgumentException("Unknown block type '" + type + "'; use basic, slab, stairs, wall or fence");
+        }
+        if (!t.equals("basic") && !stateProperties.isEmpty()) {
+            throw new IllegalArgumentException("Block '" + id + "' has custom properties, which work on basic blocks only; a " + t + " has properties of its own");
         }
         this.type = t;
         return this;

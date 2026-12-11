@@ -53,6 +53,10 @@
       for (let x = -2; x <= 2; x++) for (let y = 0; y <= 1; y++) run('setblock ' + (CX + x) + ' ' + (CY + y) + ' ' + (CZ - 2) + ' minecraft:stone_bricks');
       run('setblock ' + (CX - 1) + ' ' + CY + ' ' + (CZ - 2) + ' minecraft:gold_block'); run('setblock ' + (CX + 1) + ' ' + CY + ' ' + (CZ - 2) + ' minecraft:emerald_block');
       run('setblock ' + (CX - 1) + ' ' + CY + ' ' + CZ + ' modjs:ruby_glass'); run('setblock ' + (CX + 1) + ' ' + CY + ' ' + CZ + ' modjs:clear_pane'); look(4, 0, 180, 14); }, shot: view({ wait: 20 }) },
+    { name: 'block-states', setup: () => { reset('creative', 18000);
+      run('setblock ' + (CX - 3) + ' ' + CY + ' ' + CZ + ' modjs:state_lamp[lit=false]'); run('setblock ' + (CX - 1) + ' ' + CY + ' ' + CZ + ' modjs:state_lamp[lit=true]');
+      run('setblock ' + (CX + 1) + ' ' + CY + ' ' + CZ + ' modjs:state_crop[age=1]'); run('setblock ' + (CX + 3) + ' ' + CY + ' ' + CZ + ' modjs:state_crop[age=3]');
+      look(5, 0, 180, 18); }, shot: view({ wait: 20 }) },
     { name: 'crusher-slots', setup: () => { reset('creative'); run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' modjs:crusher'); look(2, 0, 180, 20); }, shot: { gui: 'block', wait: 20 } },
     // ---- blocks and fluids
     { name: 'block-ruby', setup: () => { reset('creative', 18000); run('setblock ' + CX + ' ' + CY + ' ' + CZ + ' modjs:ruby_block'); look(3, 0, 180, 25); }, shot: view({ wait: 20 }) },

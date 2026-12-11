@@ -4,6 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.itmecasey.modjs.pack.GeneratedData;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Writes the blockstate and block model JSON of a plain block (not a slab, stairs, wall or fence): one texture on all faces,
  * a texture per face, a column, an orientable block that turns to face the player, or a model file the script supplies.
@@ -25,9 +28,28 @@ final class BlockModels {
         String id = block.id();
         String target = block.hasCustomModel() ? customModelId(block) : NS + ":block/" + id;
         JsonObject variants = new JsonObject();
-        if (block.isOrientable()) {
-            for (String[] facing : FACING) {
-                variants.add("facing=" + facing[0], variant(target, Integer.parseInt(facing[1])));
+        // models the state rules need besides the block's own: one generated file per distinct set of textures
+        Map<Map<String, String>, String> extra = new LinkedHashMap<>();
+        if (block.hasProperties() || block.isOrientable()) {
+            for (Map<String, String> combo : BlockStates.combinations(block)) {
+                String model = target;
+                BlockStates.Resolved resolved = BlockStates.resolve(block, combo);
+                if (resolved.customModel() != null) {
+                    model = resolved.customModel();
+                } else if (!resolved.faces().equals(block.faceTextureMap())) {
+                    String name = extra.computeIfAbsent(resolved.faces(), faces -> id + "_state_" + (extra.size() + 1));
+                    model = NS + ":block/" + name;
+                }
+                for (String[] facing : block.isOrientable() ? FACING : new String[][] {{null, "0"}}) {
+                    StringBuilder key = new StringBuilder();
+                    if (facing[0] != null) {
+                        key.append("facing=").append(facing[0]);
+                    }
+                    for (Map.Entry<String, String> entry : combo.entrySet()) {
+                        key.append(key.length() > 0 ? "," : "").append(entry.getKey()).append('=').append(entry.getValue());
+                    }
+                    variants.add(key.toString(), variant(model, Integer.parseInt(facing[1])));
+                }
             }
         } else {
             variants.add("", variant(target, 0));
@@ -42,6 +64,11 @@ final class BlockModels {
         if (!block.hasCustomModel() && !data.has(NS, "models/block/" + id + ".json")) {
             data.putJson(NS, "models/block/" + id, model(block));
         }
+        for (Map.Entry<Map<String, String>, String> entry : extra.entrySet()) {
+            if (!data.has(NS, "models/block/" + entry.getValue() + ".json")) {
+                data.putJson(NS, "models/block/" + entry.getValue(), model(block, entry.getKey()));
+            }
+        }
     }
 
     private static JsonObject variant(String model, int yRotation) {
@@ -55,43 +82,48 @@ final class BlockModels {
 
     /** The model JSON for the block's {@link BlockBuilderJS#modelName()} (not for a script-supplied model). */
     static JsonObject model(BlockBuilderJS block) {
+        return model(block, block.faceTextureMap());
+    }
+
+    /** The model JSON for another set of face textures, as a {@code stateTexture} entry changes them. */
+    static JsonObject model(BlockBuilderJS block, Map<String, String> faces) {
         if (block.hasShape()) {
-            return shapeModel(block);
+            return shapeModel(block, faces);
         }
         JsonObject textures = new JsonObject();
         String parent;
-        switch (block.modelName()) {
+        switch (block.modelName(faces)) {
             case "cube" -> {
                 parent = "minecraft:block/cube";
-                textures.addProperty("particle", block.faceTexture("north"));
-                textures.addProperty("up", block.faceTexture("up"));
-                textures.addProperty("down", block.faceTexture("down"));
-                textures.addProperty("north", block.faceTexture("north"));
-                textures.addProperty("south", block.faceTexture("south"));
-                textures.addProperty("east", block.faceTexture("east"));
-                textures.addProperty("west", block.faceTexture("west"));
+                textures.addProperty("particle", block.faceTexture("north", faces));
+                textures.addProperty("up", block.faceTexture("up", faces));
+                textures.addProperty("down", block.faceTexture("down", faces));
+                textures.addProperty("north", block.faceTexture("north", faces));
+                textures.addProperty("south", block.faceTexture("south", faces));
+                textures.addProperty("east", block.faceTexture("east", faces));
+                textures.addProperty("west", block.faceTexture("west", faces));
             }
             case "cube_column" -> {
                 parent = "minecraft:block/cube_column";
-                textures.addProperty("end", block.faceTexture("up"));
-                textures.addProperty("side", block.faceTexture("north"));
+                textures.addProperty("end", block.faceTexture("up", faces));
+                textures.addProperty("side", block.faceTexture("north", faces));
             }
             case "cube_bottom_top" -> {
                 parent = "minecraft:block/cube_bottom_top";
-                textures.addProperty("top", block.faceTexture("up"));
-                textures.addProperty("bottom", block.faceTexture("down"));
-                textures.addProperty("side", block.faceTexture("east"));
+                textures.addProperty("top", block.faceTexture("up", faces));
+                textures.addProperty("bottom", block.faceTexture("down", faces));
+                textures.addProperty("side", block.faceTexture("east", faces));
             }
             case "orientable" -> {
                 parent = "minecraft:block/orientable_with_bottom";
-                textures.addProperty("top", block.faceTexture("up"));
-                textures.addProperty("bottom", block.faceTexture("down"));
-                textures.addProperty("front", block.faceTexture("north"));
-                textures.addProperty("side", block.faceTexture("east"));
+                textures.addProperty("top", block.faceTexture("up", faces));
+                textures.addProperty("bottom", block.faceTexture("down", faces));
+                textures.addProperty("front", block.faceTexture("north", faces));
+                textures.addProperty("side", block.faceTexture("east", faces));
             }
             default -> {
                 parent = "minecraft:block/cube_all";
-                textures.addProperty("all", block.faceTexture("north"));
+                textures.addProperty("all", block.faceTexture("north", faces));
             }
         }
         JsonObject model = new JsonObject();
@@ -110,10 +142,14 @@ final class BlockModels {
      * on the edge of the block cull against a neighbor that hides them, unless the block is {@code noOcclusion}.
      */
     static JsonObject shapeModel(BlockBuilderJS block) {
+        return shapeModel(block, block.faceTextureMap());
+    }
+
+    static JsonObject shapeModel(BlockBuilderJS block, Map<String, String> faces) {
         JsonObject textures = new JsonObject();
-        textures.addProperty("particle", block.faceTexture("north"));
+        textures.addProperty("particle", block.faceTexture("north", faces));
         for (String face : FACES) {
-            textures.addProperty(face, block.faceTexture(face));
+            textures.addProperty(face, block.faceTexture(face, faces));
         }
         JsonArray elements = new JsonArray();
         for (double[] box : block.shapeBoxes()) {
@@ -126,7 +162,7 @@ final class BlockModels {
             JsonObject element = new JsonObject();
             element.add("from", numbers(x1, y1, z1));
             element.add("to", numbers(x2, y2, z2));
-            JsonObject faces = new JsonObject();
+            JsonObject faceEntries = new JsonObject();
             for (String face : FACES) {
                 JsonObject entry = new JsonObject();
                 entry.add("uv", uv(face, x1, y1, z1, x2, y2, z2));
@@ -144,9 +180,9 @@ final class BlockModels {
                         entry.addProperty("cullface", face);
                     }
                 }
-                faces.add(face, entry);
+                faceEntries.add(face, entry);
             }
-            element.add("faces", faces);
+            element.add("faces", faceEntries);
             elements.add(element);
         }
         JsonObject model = new JsonObject();

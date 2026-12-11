@@ -32,6 +32,16 @@ public class LevelJSTest {
         public final Map<String, String> blocks = new HashMap<>();
         final List<String> destroyed = new ArrayList<>();
         final List<String> grown = new ArrayList<>();
+        final List<String> propertyCalls = new ArrayList<>();
+
+        @Override
+        public boolean setBlockProperty(int x, int y, int z, String name, String value) {
+            if (!name.equals("age")) {
+                throw new IllegalArgumentException("Block has no property '" + name + "'");
+            }
+            propertyCalls.add(key(x, y, z) + " " + name + "=" + value);
+            return true;
+        }
 
         private static String key(int x, int y, int z) {
             return x + "," + y + "," + z;
@@ -211,6 +221,19 @@ public class LevelJSTest {
         assertEquals(Set.of("id", "tag", "all"), Set.copyOf(event.calls));
         assertEquals(3, event.calls.size());
         EventGroups.clear(ScriptType.SERVER);
+    }
+
+    @Test
+    void setBlockPropertyPassesTheValueAsTextAndKeepsErrorsClear() {
+        Fake fake = new Fake();
+        LevelJS world = new LevelJS(fake);
+        assertTrue(world.setBlockProperty(1, 2, 3, "age", 2.0));
+        assertTrue(world.setBlockProperty(1, 2, 3, "age", "3"));
+        assertEquals(List.of("1,2,3 age=2", "1,2,3 age=3"), fake.propertyCalls);
+        assertEquals("Block has no property 'mode'", assertThrows(IllegalArgumentException.class, () -> world.setBlockProperty(1, 2, 3, "mode", "x")).getMessage());
+        // the client's world is read-only
+        LevelJS readOnly = new LevelJS(fake, ScriptType.CLIENT, true);
+        assertThrows(RuntimeException.class, () -> readOnly.setBlockProperty(1, 2, 3, "age", 1));
     }
 
     @Test

@@ -187,6 +187,14 @@ interface BlockBuilder {
   textures(faces: { all?: string; top?: string; bottom?: string; side?: string; north?: string; south?: string; east?: string; west?: string; front?: string; end?: string }): BlockBuilder;
   /** cube_all, cube, cube_column, cube_bottom_top, orientable (turns to face the player), or a model id such as 'mymod:block/thing'. */
   model(model: string): BlockBuilder;
+  /** An integer block state property with an inclusive range (0 or more, at most 16 values; the minimum is the default): property('age', 0, 3). The name uses a-z and _; 'facing' belongs to model('orientable'). */
+  property(name: string, min: number, max: number): BlockBuilder;
+  /** A boolean property with its default (property('lit', false)), or a property of names whose first value is the default (property('mode', ['idle', 'active', 'broken'])). */
+  property(name: string, values: boolean | string[]): BlockBuilder;
+  /** Draws the states that match with another model: stateModel({ age: 3 }, 'modjs:block/ruby_crop_ripe'). A property may list several values ({ age: [2, 3] }). Later entries win over earlier ones. */
+  stateModel(when: BlockStateMatch, model: string): BlockBuilder;
+  /** Draws the generated model with other textures for the states that match: one texture for every face, or an object of faces that changes only those. */
+  stateTexture(when: BlockStateMatch, textures: string | { all?: string; top?: string; bottom?: string; side?: string; north?: string; south?: string; east?: string; west?: string; front?: string; end?: string }): BlockBuilder;
   /** A block entity with slots (a count, or positions from the top left of the screen), a stack limit and named synced numbers. */
   inventory(options: { slots: number | { x: number; y: number }[]; stackLimit?: number; values?: string[] }): BlockBuilder;
   /** A block entity with a data map and no slots. */
@@ -199,6 +207,9 @@ interface BlockBuilder {
   /** Describes the screen: text, bar, button (with an id), background, size. Positions count from the panel's top left. */
   screen(define: (screen: BlockScreen) => void): BlockBuilder;
 }
+
+/** Property values to match for stateModel and stateTexture; a list accepts any of its values. */
+type BlockStateMatch = { [property: string]: number | boolean | string | (number | boolean | string)[] };
 
 /** The block entity a handler of a scripted block receives. */
 interface ScriptBlockEntity {
@@ -414,7 +425,10 @@ interface LevelAccess {
   connected(x: number, y: number, z: number, matcher: string, diagonal: boolean, limit: number): BlockPosition[];
   connectedSame(x: number, y: number, z: number, diagonal: boolean, limit: number): BlockPosition[];
   destroyBlock(x: number, y: number, z: number, drop: boolean): boolean;
+  /** The block id with optional state values in brackets: 'modjs:ruby_crop[age=2,lit=true]'. */
   setBlock(x: number, y: number, z: number, block: string): boolean;
+  /** Sets one state property and keeps the others (value: number, boolean or text). An unknown property or value is an error that lists the choices. Returns whether the state changed. */
+  setBlockProperty(x: number, y: number, z: number, name: string, value: number | boolean | string): boolean;
   bonemeal(x: number, y: number, z: number): boolean;
 }
 

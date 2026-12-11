@@ -232,3 +232,26 @@ for i in range(16):
     for edge in ((i, 0), (i, 1), (i, 14), (i, 15), (0, i), (1, i), (14, i), (15, i), (i, 7), (i, 8), (7, i), (8, i)):
         pane.putpixel(edge, (196, 200, 208, 255) if (i + edge[0]) % 5 else (150, 154, 164, 255))
 put('block', 'clear_pane', pane)
+
+
+# ---- block states (stateModel and stateTexture)
+def tinted(base, jitter=10):
+    image = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = random.randint(-jitter, jitter)
+            image.putpixel((x, y), tuple(max(0, min(255, c + n)) for c in base) + (255,))
+    return image
+
+
+lamp_off = tinted((70, 70, 78))
+lamp_on = tinted((250, 220, 90), 8)
+for edge in range(16):
+    for pos in ((edge, 0), (edge, 15), (0, edge), (15, edge)):
+        lamp_off.putpixel(pos, (40, 40, 46, 255))
+        lamp_on.putpixel(pos, (200, 150, 30, 255))
+put('block', 'state_lamp_off', lamp_off)
+put('block', 'state_lamp_on', lamp_on)
+put('block', 'state_crop_young', tinted((90, 170, 70)))
+put('block', 'state_crop_ripe', tinted((220, 40, 60), 14))
+print('block state pictures written')

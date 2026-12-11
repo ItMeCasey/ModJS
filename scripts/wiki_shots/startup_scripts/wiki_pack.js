@@ -38,6 +38,9 @@ StartupEvents.registry('block', event => {
   event.create('zircon_ore').displayName('Zircon Ore').hardness(3).requiresTool(true).drops('modjs:raw_zircon');
   event.create('ruby_plate').shape([0, 0, 0, 16, 2, 16]);
   event.create('ruby_post').shape([[6, 0, 6, 10, 16, 10], [0, 10, 6, 16, 14, 10]]);
+  event.create('state_lamp').texture('modjs:block/state_lamp_off').property('lit', false).stateTexture({ lit: true }, 'modjs:block/state_lamp_on');
+  event.create('state_crop').texture('modjs:block/state_crop_young').shape([[2, 0, 2, 14, 5, 14]]).property('age', 0, 3)
+    .stateModel({ age: 3 }, 'modjs:block/state_crop_ripe');
   event.create('ruby_glass').noOcclusion().renderType('translucent');
   event.create('clear_pane').noOcclusion().renderType('cutout');
   event.create('crusher').displayName('Crusher').hardness(3)

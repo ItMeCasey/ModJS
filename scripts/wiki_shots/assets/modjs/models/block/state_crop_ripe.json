@@ -1,0 +1,16 @@
+{
+  "textures": { "particle": "modjs:block/state_crop_ripe", "all": "modjs:block/state_crop_ripe" },
+  "elements": [
+    {
+      "from": [2, 0, 2], "to": [14, 14, 14],
+      "faces": {
+        "up": { "uv": [2, 2, 14, 14], "texture": "#all" },
+        "down": { "uv": [2, 2, 14, 14], "texture": "#all" },
+        "north": { "uv": [2, 2, 14, 16], "texture": "#all" },
+        "south": { "uv": [2, 2, 14, 16], "texture": "#all" },
+        "east": { "uv": [2, 2, 14, 16], "texture": "#all" },
+        "west": { "uv": [2, 2, 14, 16], "texture": "#all" }
+      }
+    }
+  ]
+}

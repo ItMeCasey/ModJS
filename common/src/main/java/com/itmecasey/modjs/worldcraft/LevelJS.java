@@ -179,6 +179,15 @@ public final class LevelJS {
         return level.setBlock(x, y, z, block);
     }
 
+    /**
+     * Sets one block state property and keeps the others: {@code setBlockProperty(x, y, z, 'age', 2)}. The value may be a number, a
+     * boolean or text. An unknown property or a value it does not have is an error that names the choices. Returns whether the state changed.
+     */
+    public boolean setBlockProperty(int x, int y, int z, String name, Object value) {
+        writable("setBlockProperty");
+        return level.setBlockProperty(x, y, z, name, com.itmecasey.modjs.registry.BlockBuilderJS.stateValue(value));
+    }
+
     /** The most blocks one {@code fill} call may change, so a script mistake cannot freeze the server. */
     public static final int MAX_FILL = 262144;
 
