@@ -26,6 +26,10 @@ Example: `examples/block-info`; screenshots from real clients: `docs/frames` (ma
 On first launch ModJS creates a `modjs/` folder in the game directory with `startup_scripts`, `server_scripts`,
 `client_scripts`, `assets`, `data`, and `probe/modjs.d.ts` for editor completion. Use `/modjs reload` to re-run server scripts.
 
+## Script Library (`/modjs library`)
+
+Run `/modjs library` in-game to browse, enable, disable, update, and configure 21 bundled versioned packages (including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Armor & Durability HUD*, *Death Waypoint*, *Right-Click Harvest*, *Fast Leaf Decay*, *Personal Waypoints*, *Target Mob Health Bar*, *Welcome & Starter Kit*, *Chunk Bounds Viewer*, *Auto-Refill Hand*, and all repository examples). Custom `.zip` or folder packages with a `modjs-pack.json` manifest can also be dropped into `modjs/library/`.
+
 ## Client scripting and recipe viewers
 
 Client scripts can draw HUD text and rectangles, register keys that players can rebind in Controls, and keep an
