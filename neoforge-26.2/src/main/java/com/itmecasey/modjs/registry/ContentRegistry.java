@@ -201,6 +201,7 @@ public final class ContentRegistry {
             BLOCK_ENTITIES.register(modIEventBus);
         }
         ProfessionRegistry.register(modIEventBus);
+        MobEffectRegistry.register(modIEventBus);
         EntityRegistry.register(modIEventBus, ITEMS, TAB_ENTRIES);
         MENUS.registerAll(r -> r.register(modIEventBus));
         TABS.registerAll(r -> r.register(modIEventBus));

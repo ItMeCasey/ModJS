@@ -159,6 +159,31 @@ public final class UtilsBinding {
         throw new IllegalArgumentException("Expected an object, for example { Invulnerable: true }");
     }
 
+    // -- mob effects on living entities and players ----------------------------------------------------------------------
+
+    /** Puts an effect (a vanilla or script effect id) on a living entity or player for {@code duration} ticks at an amplifier (0 is level I); false when it did not apply. */
+    public boolean addEffect(Object entity, String effectId, int duration, int amplifier) {
+        return EntityEffects.add(entity, effectId, duration, amplifier);
+    }
+
+    public boolean addEffect(Object entity, String effectId, int duration) {
+        return EntityEffects.add(entity, effectId, duration, 0);
+    }
+
+    /** Takes an effect off a living entity; true when it had it. */
+    public boolean removeEffect(Object entity, String effectId) {
+        return EntityEffects.remove(entity, effectId);
+    }
+
+    public boolean hasEffect(Object entity, String effectId) {
+        return EntityEffects.has(entity, effectId);
+    }
+
+    /** The amplifier of an effect on an entity (0 is level I), or -1 when it does not have it. */
+    public int getEffectAmplifier(Object entity, String effectId) {
+        return EntityEffects.amplifier(entity, effectId);
+    }
+
     public long currentTimeMillis() {
         return System.currentTimeMillis();
     }

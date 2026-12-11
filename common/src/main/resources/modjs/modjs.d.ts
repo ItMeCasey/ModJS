@@ -529,6 +529,8 @@ declare const StartupEvents: {
   registry(type: 'tool_tier', handler: Handler<RegistryEvent<ToolTierBuilder>>): void;
   registry(type: 'armor_material', handler: Handler<RegistryEvent<ArmorMaterialBuilder>>): void;
   registry(type: 'villager_profession', handler: Handler<RegistryEvent<VillagerProfessionBuilder>>): void;
+  registry(type: 'mob_effect', handler: Handler<RegistryEvent<MobEffectBuilder>>): void;
+  registry(type: 'potion', handler: Handler<RegistryEvent<PotionBuilder>>): void;
   /** Adds items to an existing creative tab: StartupEvents.modifyCreativeTab('minecraft:ingredients', e => e.add('modjs:ruby')). */
   modifyCreativeTab: EventRegistrar<ModifyTabEvent>;
 };
@@ -550,6 +552,35 @@ interface FluidBuilder {
   temperature(temperature: number): FluidBuilder;
   noBucket(): FluidBuilder;
   unify(tag: string): FluidBuilder;
+}
+
+/** What StartupEvents.registry('mob_effect', ...) creates. Callbacks run on the server; entity is the living entity (a player too) and amplifier is 0 for level I. */
+interface MobEffectBuilder {
+  displayName(name: string): MobEffectBuilder;
+  category(category: 'beneficial' | 'harmful' | 'neutral'): MobEffectBuilder;
+  /** The effect color as 0xRRGGBB (particles and potion color). */
+  color(color: number): MobEffectBuilder;
+  /** An instant effect applies once, like instant health. */
+  instant(instant: boolean): MobEffectBuilder;
+  /** Changes an attribute while the effect lasts; the amount grows with the amplifier. Can be repeated for other attributes. */
+  attribute(attribute: string, amount: number, operation?: 'add' | 'multiply_base' | 'multiply_total'): MobEffectBuilder;
+  /** Runs every interval ticks while the effect is on a living entity. */
+  onTick(interval: number, handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+  onTick(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+  /** Runs when the effect is first put on an entity (not when it is refreshed). */
+  onApplied(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+  /** Runs when the effect expires or is taken off (milk, commands, Utils.removeEffect). */
+  onRemoved(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+}
+
+/** What StartupEvents.registry('potion', ...) creates. */
+interface PotionBuilder {
+  /** The potion item name; the splash, lingering and arrow names follow it ("Potion of Frost" gives "Splash Potion of Frost"). */
+  displayName(name: string): PotionBuilder;
+  /** Adds an effect (a vanilla or script effect id), its duration in ticks and its amplifier. Can be repeated. */
+  effect(effectId: string, duration: number, amplifier?: number): PotionBuilder;
+  /** Brews this potion from an input potion and an ingredient item. Can be repeated. */
+  brewedFrom(inputPotionId: string, ingredientItemId: string): PotionBuilder;
 }
 
 /** What StartupEvents.registry('tool_tier', ...) creates. */
@@ -802,6 +833,13 @@ declare const Utils: {
   /** The custom data kept on an entity or player. */
   persistentData(entity: any): any;
   mergePersistentData(entity: any, data: object): void;
+  /** Puts an effect (vanilla or script id) on a living entity or player. False when it did not apply. */
+  addEffect(entity: any, effectId: string, duration: number, amplifier?: number): boolean;
+  /** Takes an effect off a living entity. True when it had it. */
+  removeEffect(entity: any, effectId: string): boolean;
+  hasEffect(entity: any, effectId: string): boolean;
+  /** The amplifier of an effect on an entity (0 is level I), or -1 when it does not have it. */
+  getEffectAmplifier(entity: any, effectId: string): number;
 };
 
 declare const Text: {

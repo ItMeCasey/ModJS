@@ -199,10 +199,73 @@ final class SelfTestExtras {
                 item.discard();
             }
             check("lootDrops: a script added 3 nether stars to a rolled table", stars == 3);
+
+            effectChecks(server, level, source);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
         }
         return failures;
+    }
+    /** Mob effects and potions registered from startup scripts: registries, effect ticks and callbacks, the attribute change, and the brewing recipe. */
+    private static void effectChecks(MinecraftServer server, ServerLevel level, CommandSourceStack source) {
+        Identifier frostId = Identifier.parse("modjs_test:frost");
+        Identifier brewId = Identifier.parse("modjs_test:frost_brew");
+        var frost = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(frostId).orElse(null);
+        var brew = net.minecraft.core.registries.BuiltInRegistries.POTION.get(brewId).orElse(null);
+        check("effects: the script effect and potion are registered", frost != null && brew != null
+            && frost.value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && frost.value().getColor() == 0x88CCFF);
+        check("effects: the potion holds its effects and its name key", brew != null && brew.value().getEffects().size() == 2
+            && brew.value().getEffects().get(0).getDuration() == 1800 && brew.value().getEffects().get(0).getEffect().equals(frost)
+            && brew.value().getEffects().get(1).getAmplifier() == 1 && brew.value().name().equals("modjs_test.frost_brew"));
+        if (frost == null || brew == null) {
+            return;
+        }
+        var awkward = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.AWKWARD);
+        var mixed = server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.SNOWBALL), awkward);
+        check("effects: brewing awkward with a snowball gives the script potion", mixed.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+            net.minecraft.world.item.alchemy.PotionContents.EMPTY).potion().filter(p -> p.equals(brew)).isPresent()
+            && server.potionBrewing().hasPotionMix(awkward, new net.minecraft.world.item.ItemStack(Items.SNOWBALL)));
+        check("effects: an unrelated ingredient does not brew it", server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.STICK), awkward) == awkward);
+
+        server.getCommands().performPrefixedCommand(source, "summon minecraft:pig 8 101 8");
+        net.minecraft.world.entity.animal.pig.Pig pig = level.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(6, 99, 6, 10, 105, 10)).stream().findFirst().orElse(null);
+        check("effects: a test pig was summoned", pig != null);
+        if (pig == null) {
+            return;
+        }
+        pig.setNoAi(true);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(ScriptManager.of(ScriptType.SERVER).scope(), "effectPig", Context.javaToJS(pig, ScriptManager.of(ScriptType.SERVER).scope()));
+            return null;
+        });
+        double base = pig.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        check("effects: Utils.addEffect puts the script effect on an entity", Boolean.TRUE.equals(script(
+            "global.frostTicks = 0; global.frostApplied = 0; global.frostRemoved = 0; Utils.addEffect(effectPig, 'modjs_test:frost', 100, 0)"
+            + " && Utils.hasEffect(effectPig, 'modjs_test:frost') && Utils.getEffectAmplifier(effectPig, 'modjs_test:frost') === 0"
+            + " && Utils.getEffectAmplifier(effectPig, 'minecraft:speed') === -1")));
+        check("effects: onApplied ran once", "1".equals(String.valueOf(script("global.frostApplied + ''"))));
+        check("effects: the attribute change is applied (multiply_base -0.15)",
+            Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base * 0.85) < 1.0e-6);
+        for (int i = 0; i < 60; i++) {
+            pig.tick();
+        }
+        check("effects: onTick ran every 20 ticks with the amplifier (3 times in 60 ticks)",
+            "3|0".equals(String.valueOf(script("global.frostTicks + '|' + global.frostAmplifier"))));
+        check("effects: Utils.addEffect at a higher amplifier raises the attribute change to -0.30", Boolean.TRUE.equals(script(
+            "Utils.addEffect(effectPig, 'modjs_test:frost', 100, 1)"))
+            && Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base * 0.70) < 1.0e-6);
+        check("effects: Utils.removeEffect takes it off, runs onRemoved and restores the attribute", Boolean.TRUE.equals(script(
+            "Utils.removeEffect(effectPig, 'modjs_test:frost') && !Utils.hasEffect(effectPig, 'modjs_test:frost') && global.frostRemoved === 1"))
+            && Math.abs(pig.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base) < 1.0e-6);
+        script("global.frostRemoved = 0; Utils.addEffect(effectPig, 'modjs_test:frost', 3, 0)");
+        for (int i = 0; i < 5; i++) {
+            pig.tick();
+        }
+        check("effects: an effect that runs out runs onRemoved and leaves the entity", "1|false".equals(String.valueOf(script(
+            "global.frostRemoved + '|' + Utils.hasEffect(effectPig, 'modjs_test:frost')"))));
+        check("effects: vanilla effects work with the helpers", Boolean.TRUE.equals(script(
+            "Utils.addEffect(effectPig, 'minecraft:speed', 40, 2) && Utils.getEffectAmplifier(effectPig, 'speed') === 2 && Utils.removeEffect(effectPig, 'minecraft:speed')")));
+        pig.discard();
     }
 }

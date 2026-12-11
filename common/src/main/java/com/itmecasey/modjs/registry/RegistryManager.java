@@ -26,6 +26,8 @@ public final class RegistryManager {
     private static final Map<String, CreativeTabBuilderJS> TABS = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> PROFESSIONS = new LinkedHashMap<>();
     private static final Map<String, EntityBuilderJS> ENTITIES = new LinkedHashMap<>();
+    private static final Map<String, MobEffectBuilderJS> MOB_EFFECTS = new LinkedHashMap<>();
+    private static final Map<String, PotionBuilderJS> POTIONS = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> DIRECT_PROFESSIONS = new LinkedHashMap<>();
     private static final Map<String, com.itmecasey.modjs.unify.UnifyMaterials.Entry> UNIFY_ENTRIES = new LinkedHashMap<>();
     private static boolean contributorsInstalled;
@@ -44,6 +46,8 @@ public final class RegistryManager {
         ARMOR_MATERIALS.clear();
         PROFESSIONS.clear();
         ENTITIES.clear();
+        MOB_EFFECTS.clear();
+        POTIONS.clear();
         UNIFY_ENTRIES.clear();
         com.itmecasey.modjs.item.ItemModifications.clear();
         com.itmecasey.modjs.block.BlockModifications.clear();
@@ -57,6 +61,8 @@ public final class RegistryManager {
         EventGroups.STARTUP.postExact("registry", "item", new RegistryEventJS<>("item", ITEMS, ItemBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "villager_profession", new RegistryEventJS<>("villager profession", PROFESSIONS, ProfessionBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "entity_type", new RegistryEventJS<>("entity type", ENTITIES, EntityBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "mob_effect", new RegistryEventJS<>("mob effect", MOB_EFFECTS, MobEffectBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "potion", new RegistryEventJS<>("potion", POTIONS, PotionBuilderJS::new));
         collectProfessions();
         for (BlockBuilderJS block : BLOCKS.values()) {
             if (!block.isNoItem() && ITEMS.remove(block.fullId()) != null) {
@@ -136,6 +142,19 @@ public final class RegistryManager {
     /** The entity type builder for a full id, or null. */
     public static EntityBuilderJS entity(String fullId) {
         return ENTITIES.get(fullId);
+    }
+
+    public static Collection<MobEffectBuilderJS> mobEffects() {
+        return MOB_EFFECTS.values();
+    }
+
+    /** The mob effect builder for a full id, or null. */
+    public static MobEffectBuilderJS mobEffect(String fullId) {
+        return MOB_EFFECTS.get(fullId);
+    }
+
+    public static Collection<PotionBuilderJS> potions() {
+        return POTIONS.values();
     }
 
     public static Collection<ProfessionBuilderJS> professions() {
@@ -302,6 +321,21 @@ public final class RegistryManager {
             names.addProperty("entity.minecraft.villager." + profession.id(), profession.displayName());
             names.addProperty("entity.minecraft.villager." + profession.namespace() + "." + profession.id(), profession.displayName());
             ProfessionAssets.copyTexture(data, profession);
+        }
+        for (MobEffectBuilderJS effect : MOB_EFFECTS.values()) {
+            lang(langs, effect.namespace()).addProperty("effect." + effect.namespace() + "." + effect.id().replace('/', '.'), effect.displayName());
+            String icon = "textures/mob_effect/" + effect.id() + ".png";
+            if (!data.has(effect.namespace(), icon)) {
+                data.putBytes(effect.namespace(), icon, EffectAssets.defaultIcon(effect.color()));
+            }
+        }
+        for (PotionBuilderJS potion : POTIONS.values()) {
+            EffectRules.Forms forms = EffectRules.potionForms(potion.displayName());
+            JsonObject names = lang(langs, potion.namespace());
+            names.addProperty("item.minecraft.potion.effect." + potion.potionName(), forms.potion());
+            names.addProperty("item.minecraft.splash_potion.effect." + potion.potionName(), forms.splash());
+            names.addProperty("item.minecraft.lingering_potion.effect." + potion.potionName(), forms.lingering());
+            names.addProperty("item.minecraft.tipped_arrow.effect." + potion.potionName(), forms.arrow());
         }
         for (Map.Entry<String, JsonObject> entry : langs.entrySet()) {
             if (entry.getValue().size() > 0) {
