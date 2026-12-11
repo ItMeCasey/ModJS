@@ -19,5 +19,9 @@
   "target-health",
   "welcome-kit",
   "chunk-bounds",
-  "inventory-qol"
+  "inventory-qol",
+  "auto-equip",
+  "no-crop-trample",
+  "sign-editor",
+  "twerk-grow"
 ]

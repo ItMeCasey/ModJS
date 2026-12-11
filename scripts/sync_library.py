@@ -293,6 +293,58 @@ PACKAGES = [
             ("inventory-qol/server_scripts/inventory_qol.js", "server_scripts/inventory_qol.js"),
         ],
     },
+    {
+        "id": "auto-equip",
+        "name": "Auto-Equip Armor Stand",
+        "version": "1.0.0",
+        "description": "Shift+right-click an armor stand to instantly swap your worn armor with the armor on the stand.",
+        "author": "ModJS",
+        "tags": ["qol", "armor", "server"],
+        "sides": ["server"],
+        "requires_restart": False,
+        "sources": [
+            ("auto-equip/server_scripts/auto_equip.js", "server_scripts/auto_equip.js"),
+        ],
+    },
+    {
+        "id": "no-crop-trample",
+        "name": "Crop Trample Prevention",
+        "version": "1.0.0",
+        "description": "Prevents players and mobs from trampling farmland into dirt (configurable for players-only).",
+        "author": "ModJS",
+        "tags": ["farming", "qol", "server"],
+        "sides": ["server"],
+        "requires_restart": False,
+        "sources": [
+            ("no-crop-trample/server_scripts/no_crop_trample.js", "server_scripts/no_crop_trample.js"),
+        ],
+    },
+    {
+        "id": "sign-editor",
+        "name": "Sign Editor",
+        "version": "1.0.0",
+        "description": "Right-click any sign (even if waxed) to open its text editor directly without breaking or re-placing it.",
+        "author": "ModJS",
+        "tags": ["qol", "building", "server"],
+        "sides": ["server"],
+        "requires_restart": False,
+        "sources": [
+            ("sign-editor/server_scripts/sign_editor.js", "server_scripts/sign_editor.js"),
+        ],
+    },
+    {
+        "id": "twerk-grow",
+        "name": "Twerk to Grow",
+        "version": "1.0.0",
+        "description": "Sneaking rapidly near saplings or crops applies bonemeal growth around you (trees, crops, radius, and chance configurable).",
+        "author": "ModJS",
+        "tags": ["farming", "trees", "qol", "server"],
+        "sides": ["server"],
+        "requires_restart": False,
+        "sources": [
+            ("twerk-grow/server_scripts/twerk_grow.js", "server_scripts/twerk_grow.js"),
+        ],
+    },
 ]
 
 

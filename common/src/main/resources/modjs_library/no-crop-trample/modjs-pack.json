@@ -1,0 +1,19 @@
+{
+  "id": "no-crop-trample",
+  "name": "Crop Trample Prevention",
+  "version": "1.0.0",
+  "description": "Prevents players and mobs from trampling farmland into dirt (configurable for players-only).",
+  "author": "ModJS",
+  "tags": [
+    "farming",
+    "qol",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/no_crop_trample.js"
+  ]
+}

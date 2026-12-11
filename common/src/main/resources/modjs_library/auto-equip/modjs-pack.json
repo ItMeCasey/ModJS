@@ -1,0 +1,19 @@
+{
+  "id": "auto-equip",
+  "name": "Auto-Equip Armor Stand",
+  "version": "1.0.0",
+  "description": "Shift+right-click an armor stand to instantly swap your worn armor with the armor on the stand.",
+  "author": "ModJS",
+  "tags": [
+    "qol",
+    "armor",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/auto_equip.js"
+  ]
+}

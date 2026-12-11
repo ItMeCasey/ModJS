@@ -1,0 +1,19 @@
+{
+  "id": "sign-editor",
+  "name": "Sign Editor",
+  "version": "1.0.0",
+  "description": "Right-click any sign (even if waxed) to open its text editor directly without breaking or re-placing it.",
+  "author": "ModJS",
+  "tags": [
+    "qol",
+    "building",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/sign_editor.js"
+  ]
+}

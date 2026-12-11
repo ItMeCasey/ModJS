@@ -1,0 +1,20 @@
+{
+  "id": "twerk-grow",
+  "name": "Twerk to Grow",
+  "version": "1.0.0",
+  "description": "Sneaking rapidly near saplings or crops applies bonemeal growth around you (trees, crops, radius, and chance configurable).",
+  "author": "ModJS",
+  "tags": [
+    "farming",
+    "trees",
+    "qol",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/twerk_grow.js"
+  ]
+}

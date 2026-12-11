@@ -1,0 +1,30 @@
+name: library
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/**'
+      - 'common/src/main/resources/modjs_library/**'
+      - 'scripts/sync_library.py'
+      - '.github/scripts/check_library.py'
+      - '.github/workflows/library.yml'
+  pull_request:
+    paths:
+      - 'examples/**'
+      - 'common/src/main/resources/modjs_library/**'
+      - 'scripts/sync_library.py'
+      - '.github/scripts/check_library.py'
+      - '.github/workflows/library.yml'
+  workflow_dispatch:
+
+jobs:
+  validate-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Validate library packages and JS syntax
+        run: python3 .github/scripts/check_library.py
