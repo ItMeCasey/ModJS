@@ -531,6 +531,11 @@ declare const StartupEvents: {
   registry(type: 'villager_profession', handler: Handler<RegistryEvent<VillagerProfessionBuilder>>): void;
   registry(type: 'mob_effect', handler: Handler<RegistryEvent<MobEffectBuilder>>): void;
   registry(type: 'potion', handler: Handler<RegistryEvent<PotionBuilder>>): void;
+  registry(type: 'sound_event', handler: Handler<RegistryEvent<SoundEventBuilder>>): void;
+  registry(type: 'particle_type', handler: Handler<RegistryEvent<ParticleTypeBuilder>>): void;
+  registry(type: 'damage_type', handler: Handler<RegistryEvent<DamageTypeBuilder>>): void;
+  /** Minecraft 1.21 and newer only; older versions report an error. */
+  registry(type: 'enchantment', handler: Handler<RegistryEvent<EnchantmentBuilder>>): void;
   /** Adds items to an existing creative tab: StartupEvents.modifyCreativeTab('minecraft:ingredients', e => e.add('modjs:ruby')). */
   modifyCreativeTab: EventRegistrar<ModifyTabEvent>;
 };
@@ -571,6 +576,76 @@ interface MobEffectBuilder {
   onApplied(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
   /** Runs when the effect expires or is taken off (milk, commands, Utils.removeEffect). */
   onRemoved(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+}
+
+/** What StartupEvents.registry('sound_event', ...) creates. The audio is assets/<namespace>/sounds/<id>.ogg in the modjs/assets folder; ModJS writes sounds.json. */
+interface SoundEventBuilder {
+  /** Streams the file while it plays instead of loading it first; for long sounds and music. */
+  stream(stream: boolean): SoundEventBuilder;
+  /** The volume the file plays at, 0 to 2. */
+  volume(volume: number): SoundEventBuilder;
+  /** The pitch the file plays at, 0.5 to 2. */
+  pitch(pitch: number): SoundEventBuilder;
+  /** The subtitle text shown while it plays (it becomes a lang entry subtitles.<namespace>.<id>). */
+  subtitle(text: string): SoundEventBuilder;
+  /** Picks one of several files at random: variants('chime_a', 'chime_b') uses sounds/chime_a.ogg and sounds/chime_b.ogg. */
+  variants(...files: string[]): SoundEventBuilder;
+}
+
+/** What StartupEvents.registry('particle_type', ...) creates: a particle without extra data. The pictures are assets/<namespace>/textures/particle/<id>.png, or numbered frames <id>_0.png, <id>_1.png; ModJS writes particles/<id>.json. */
+interface ParticleTypeBuilder {
+  /** Shows the particle at any particle setting and from further away. */
+  alwaysShow(alwaysShow: boolean): ParticleTypeBuilder;
+  /** How many ticks a particle lasts, 1 to 1200 (default 20); the frames play over this time. */
+  lifetime(ticks: number): ParticleTypeBuilder;
+  /** How fast it falls, -1 to 1 (negative rises, default 0). */
+  gravity(gravity: number): ParticleTypeBuilder;
+  /** The size in blocks, 0.01 to 2 (default 0.1). */
+  scale(scale: number): ParticleTypeBuilder;
+}
+
+/** What StartupEvents.registry('damage_type', ...) creates. Hurt with it using Utils.hurt(entity, 'modjs:frostbite', 4). */
+interface DamageTypeBuilder {
+  /** The hunger the damage costs a player, 0 to 10 (default 0). */
+  exhaustion(exhaustion: number): DamageTypeBuilder;
+  /** Whether the damage grows with the difficulty (default when_caused_by_living_non_player). */
+  scaling(scaling: 'never' | 'when_caused_by_living_non_player' | 'always'): DamageTypeBuilder;
+  /** The hurt sound (default hurt). */
+  effects(effects: 'hurt' | 'thorns' | 'drowning' | 'burning' | 'poking' | 'freezing'): DamageTypeBuilder;
+  /** The word the death message key is built from: messageId('frostbite') uses death.attack.frostbite (default: the id). */
+  messageId(messageId: string): DamageTypeBuilder;
+  /** The death message: '%1$s froze solid' (%1$s is the victim, %2$s the attacker when there is one). */
+  deathMessage(text: string): DamageTypeBuilder;
+}
+
+/** What StartupEvents.registry('enchantment', ...) creates (Minecraft 1.21 and newer). supportedItems is required. */
+interface EnchantmentBuilder {
+  displayName(name: string): EnchantmentBuilder;
+  /** The highest level, 1 to 255 (default 1). */
+  maxLevel(level: number): EnchantmentBuilder;
+  /** How often the enchanting table and loot pick it, 1 to 1024 (default 10). */
+  weight(weight: number): EnchantmentBuilder;
+  /** What combining it in an anvil costs (default 2). */
+  anvilCost(cost: number): EnchantmentBuilder;
+  /** The lowest enchanting power that offers level N: base + perLevelAboveFirst * (N - 1). */
+  minCost(base: number, perLevelAboveFirst: number): EnchantmentBuilder;
+  maxCost(base: number, perLevelAboveFirst: number): EnchantmentBuilder;
+  /** The equipment slots it works in (default any). */
+  slots(...slots: ('any' | 'mainhand' | 'offhand' | 'hand' | 'feet' | 'legs' | 'chest' | 'head' | 'armor' | 'body' | 'saddle')[]): EnchantmentBuilder;
+  /** The items it can be put on: one item tag ('#minecraft:enchantable/weapon') or item ids. */
+  supportedItems(...items: string[]): EnchantmentBuilder;
+  /** The items the enchanting table offers it for (default: the supported items). */
+  primaryItems(...items: string[]): EnchantmentBuilder;
+  /** Enchantments it cannot be combined with: one enchantment tag or enchantment ids. */
+  exclusiveWith(...enchantments: string[]): EnchantmentBuilder;
+  /** Extra melee damage: base + perLevelAboveFirst * (level - 1). */
+  damageBonus(base: number, perLevelAboveFirst: number): EnchantmentBuilder;
+  /** Changes an attribute while the item is in one of its slots: base + perLevelAboveFirst * (level - 1). Write the attribute id in full for the running version. */
+  attribute(attribute: string, base: number, perLevelAboveFirst: number, operation?: 'add' | 'multiply_base' | 'multiply_total'): EnchantmentBuilder;
+  /** Whether the enchanting table can offer it (default true). */
+  inEnchantingTable(value: boolean): EnchantmentBuilder;
+  /** Whether librarian villagers can sell it (default true). */
+  tradeable(value: boolean): EnchantmentBuilder;
 }
 
 /** What StartupEvents.registry('potion', ...) creates. */
@@ -840,6 +915,8 @@ declare const Utils: {
   hasEffect(entity: any, effectId: string): boolean;
   /** The amplifier of an effect on an entity (0 is level I), or -1 when it does not have it. */
   getEffectAmplifier(entity: any, effectId: string): number;
+  /** Hurts an entity or player with a damage type (a vanilla id such as 'minecraft:magic' or a script damage type) for amount health points (2 is one heart). True when it took damage. The attacker gets the blame and shows in the death message. */
+  hurt(entity: any, damageType: string, amount: number, attacker?: any): boolean;
 };
 
 declare const Text: {

@@ -28,6 +28,10 @@ public final class RegistryManager {
     private static final Map<String, EntityBuilderJS> ENTITIES = new LinkedHashMap<>();
     private static final Map<String, MobEffectBuilderJS> MOB_EFFECTS = new LinkedHashMap<>();
     private static final Map<String, PotionBuilderJS> POTIONS = new LinkedHashMap<>();
+    private static final Map<String, SoundEventBuilderJS> SOUND_EVENTS = new LinkedHashMap<>();
+    private static final Map<String, ParticleTypeBuilderJS> PARTICLE_TYPES = new LinkedHashMap<>();
+    private static final Map<String, DamageTypeBuilderJS> DAMAGE_TYPES = new LinkedHashMap<>();
+    private static final Map<String, EnchantmentBuilderJS> ENCHANTMENTS = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> DIRECT_PROFESSIONS = new LinkedHashMap<>();
     private static final Map<String, com.itmecasey.modjs.unify.UnifyMaterials.Entry> UNIFY_ENTRIES = new LinkedHashMap<>();
     private static boolean contributorsInstalled;
@@ -48,6 +52,10 @@ public final class RegistryManager {
         ENTITIES.clear();
         MOB_EFFECTS.clear();
         POTIONS.clear();
+        SOUND_EVENTS.clear();
+        PARTICLE_TYPES.clear();
+        DAMAGE_TYPES.clear();
+        ENCHANTMENTS.clear();
         UNIFY_ENTRIES.clear();
         com.itmecasey.modjs.item.ItemModifications.clear();
         com.itmecasey.modjs.block.BlockModifications.clear();
@@ -63,6 +71,18 @@ public final class RegistryManager {
         EventGroups.STARTUP.postExact("registry", "entity_type", new RegistryEventJS<>("entity type", ENTITIES, EntityBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "mob_effect", new RegistryEventJS<>("mob effect", MOB_EFFECTS, MobEffectBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "potion", new RegistryEventJS<>("potion", POTIONS, PotionBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "sound_event", new RegistryEventJS<>("sound event", SOUND_EVENTS, SoundEventBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "particle_type", new RegistryEventJS<>("particle type", PARTICLE_TYPES, ParticleTypeBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "damage_type", new RegistryEventJS<>("damage type", DAMAGE_TYPES, DamageTypeBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "enchantment", new RegistryEventJS<>("enchantment", ENCHANTMENTS, EnchantmentBuilderJS::new));
+        ENCHANTMENTS.values().removeIf(enchantment -> {
+            String problem = enchantment.problem();
+            if (problem != null) {
+                com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.STARTUP).addError(problem);
+                return true;
+            }
+            return false;
+        });
         collectProfessions();
         for (BlockBuilderJS block : BLOCKS.values()) {
             if (!block.isNoItem() && ITEMS.remove(block.fullId()) != null) {
@@ -157,6 +177,32 @@ public final class RegistryManager {
         return POTIONS.values();
     }
 
+    public static Collection<SoundEventBuilderJS> soundEvents() {
+        return SOUND_EVENTS.values();
+    }
+
+    /** The sound event builder for a full id, or null. */
+    public static SoundEventBuilderJS soundEvent(String fullId) {
+        return SOUND_EVENTS.get(fullId);
+    }
+
+    public static Collection<ParticleTypeBuilderJS> particleTypes() {
+        return PARTICLE_TYPES.values();
+    }
+
+    /** The particle type builder for a full id, or null. */
+    public static ParticleTypeBuilderJS particleType(String fullId) {
+        return PARTICLE_TYPES.get(fullId);
+    }
+
+    public static Collection<DamageTypeBuilderJS> damageTypes() {
+        return DAMAGE_TYPES.values();
+    }
+
+    public static Collection<EnchantmentBuilderJS> enchantments() {
+        return ENCHANTMENTS.values();
+    }
+
     public static Collection<ProfessionBuilderJS> professions() {
         return PROFESSIONS.values();
     }
@@ -215,7 +261,8 @@ public final class RegistryManager {
         return langs.computeIfAbsent(namespace, k -> new JsonObject());
     }
 
-    static void writeAssets(GeneratedData data) {
+    /** Writes the client assets the registered content needs into {@code data} (also used by the self test). */
+    public static void writeAssets(GeneratedData data) {
         Map<String, JsonObject> langs = new LinkedHashMap<>();
         Map<String, com.itmecasey.modjs.model.EntityModels.Bundle> bundles = new LinkedHashMap<>();
         for (ItemBuilderJS item : ITEMS.values()) {
@@ -337,6 +384,22 @@ public final class RegistryManager {
             names.addProperty("item.minecraft.lingering_potion.effect." + potion.potionName(), forms.lingering());
             names.addProperty("item.minecraft.tipped_arrow.effect." + potion.potionName(), forms.arrow());
         }
+        ContentJson.writeSounds(data, SOUND_EVENTS.values(), (sound, text) -> lang(langs, sound.namespace()).addProperty(sound.subtitleKey(), text));
+        for (ParticleTypeBuilderJS particle : PARTICLE_TYPES.values()) {
+            ContentJson.writeParticle(data, particle);
+        }
+        for (DamageTypeBuilderJS type : DAMAGE_TYPES.values()) {
+            if (type.deathMessage() != null) {
+                JsonObject names = lang(langs, type.namespace());
+                names.addProperty("death.attack." + type.messageId(), type.deathMessage());
+                // used when no attacker is known but a player gets the kill credit, and when the attacker holds a named item; extra arguments are ignored
+                names.addProperty("death.attack." + type.messageId() + ".player", type.deathMessage());
+                names.addProperty("death.attack." + type.messageId() + ".item", type.deathMessage());
+            }
+        }
+        for (EnchantmentBuilderJS enchantment : ENCHANTMENTS.values()) {
+            lang(langs, enchantment.namespace()).addProperty(enchantment.nameKey(), enchantment.displayName());
+        }
         for (Map.Entry<String, JsonObject> entry : langs.entrySet()) {
             if (entry.getValue().size() > 0) {
                 data.putJson(entry.getKey(), "lang/en_us", entry.getValue());
@@ -354,6 +417,20 @@ public final class RegistryManager {
     }
 
     static void writeData(GeneratedData data) {
+        for (DamageTypeBuilderJS type : DAMAGE_TYPES.values()) {
+            data.putJson(type.namespace(), "damage_type/" + type.id(), ContentJson.damageType(type));
+        }
+        Map<String, java.util.List<String>> enchantmentTags = new LinkedHashMap<>();
+        for (EnchantmentBuilderJS enchantment : ENCHANTMENTS.values()) {
+            data.putJson(enchantment.namespace(), "enchantment/" + enchantment.id(), ContentJson.enchantment(enchantment));
+            if (enchantment.isInEnchantingTable()) {
+                enchantmentTags.computeIfAbsent("minecraft:in_enchanting_table", k -> new java.util.ArrayList<>()).add(enchantment.fullId());
+            }
+            if (enchantment.isTradeable()) {
+                enchantmentTags.computeIfAbsent("minecraft:tradeable", k -> new java.util.ArrayList<>()).add(enchantment.fullId());
+            }
+        }
+        writeTags(data, "enchantment", enchantmentTags);
         if (!PROFESSIONS.isEmpty() && com.itmecasey.modjs.script.PlatformBinding.atLeast(26, 1)) {
             com.itmecasey.modjs.villager.TradeData.writeProfessions(data, PROFESSIONS.values());
         }
