@@ -201,6 +201,7 @@ final class SelfTestExtras {
             check("lootDrops: a script added 3 nether stars to a rolled table", stars == 3);
 
             effectChecks(server, level, source);
+            recipeTypeChecks(server, level);
             contentTypeChecks(server, level, source);
             blockStateChecks(level);
         } catch (RuntimeException e) {
@@ -426,5 +427,69 @@ final class SelfTestExtras {
 
     private static String text(byte[] bytes) {
         return bytes == null ? "" : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Recipe types registered from startup scripts: registries, recipes loaded into the recipe manager, removal by type, and the lookups machines use. */
+    private static void recipeTypeChecks(MinecraftServer server, ServerLevel level) {
+        Identifier crushing = Identifier.parse("modjs_test:crushing");
+        Identifier washing = Identifier.parse("modjs_test:washing");
+        var registries = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE;
+        check("recipe types: the script types are in the recipe type and serializer registries", registries.containsKey(crushing) && registries.containsKey(washing)
+            && net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.containsKey(crushing)
+            && net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.containsKey(washing));
+        java.util.Map<String, com.itmecasey.modjs.registry.ScriptMachineRecipe> loaded = new java.util.TreeMap<>();
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            if (holder.value() instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe recipe) {
+                loaded.put(holder.id().identifier().toString(), recipe);
+            }
+        }
+        check("recipe types: the recipes a script added are in the running recipe manager", loaded.keySet().equals(java.util.Set.of(
+            "modjs_test:crush_gravel", "modjs_test:crush_big", "modjs_test:crush_logs")));
+        var gravel = loaded.get("modjs_test:crush_gravel");
+        check("recipe types: a recipe holds its parsed data", gravel != null && gravel.data().time() == 100 && gravel.data().ingredients().size() == 1
+            && gravel.data().ingredients().get(0).item().equals("minecraft:cobblestone") && gravel.data().ingredients().get(0).count() == 2
+            && gravel.data().results().get(0).id().equals("minecraft:gravel") && gravel.data().results().get(0).count() == 2
+            && gravel.data().data().get("xp").getAsInt() == 3 && gravel.getType() == gravel.kind().type());
+        var logs = loaded.get("modjs_test:crush_logs");
+        check("recipe types: removal by type took the washing recipe out and replaceOutput rewrote a recipe of the type", logs != null
+            && logs.data().results().get(1).id().equals("minecraft:sand") && logs.data().results().get(1).chance() == 0.5
+            && logs.data().ingredients().get(0).isTag() && logs.data().ingredients().get(1).count() == 2
+            && server.getRecipeManager().getRecipes().stream().noneMatch(h -> h.id().identifier().toString().equals("modjs_test:wash_sand")));
+        if (gravel != null) {
+            check("recipe types: the recipe matches stacks through the recipe API", gravel.matches(
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 2)), level)
+                && !gravel.matches(new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 1)), level)
+                && gravel.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 2)))
+                    .is(Items.GRAVEL));
+            var ops = server.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            var encoded = net.minecraft.world.item.crafting.Recipe.CODEC.encodeStart(ops, gravel).result().orElse(null);
+            var decoded = encoded == null ? null : net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, encoded).result().orElse(null);
+            check("recipe types: the serializer codec round trips through JSON", encoded != null && decoded instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back
+                && back.data().equals(gravel.data()));
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+            net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.encode(buf, gravel);
+            check("recipe types: the stream codec round trips", net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.decode(buf)
+                instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back && back.data().equals(gravel.data()));
+        }
+
+        check("recipe types: Utils.findRecipe returns the plain recipe object for matching items", Boolean.TRUE.equals(script(
+            "const r = Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone*2']);"
+            + " r !== null && r.id === 'modjs_test:crush_gravel' && r.type === 'modjs_test:crushing' && r.time === 100 && r.ingredients[0].id === 'minecraft:cobblestone'"
+            + " && r.ingredients[0].count === 2 && r.results[0].id === 'minecraft:gravel' && r.results[0].count === 2 && r.results[0].chance === 1 && r.data.xp === 3 && r.data.tier === 'basic'")));
+        check("recipe types: the first match by recipe id wins and extra items do not matter", Boolean.TRUE.equals(script(
+            "Utils.findRecipe('modjs_test:crushing', ['minecraft:dirt', 'minecraft:cobblestone*5', '', null]).id === 'modjs_test:crush_big'"
+            + " && Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone*3', 'minecraft:cobblestone*3']).id === 'modjs_test:crush_big'")));
+        check("recipe types: tags in the game match and counts are checked", Boolean.TRUE.equals(script(
+            "const t = Utils.findRecipe('modjs_test:crushing', ['minecraft:birch_log', 'minecraft:stick*2']);"
+            + " t !== null && t.id === 'modjs_test:crush_logs' && t.ingredients[0].tag === 'minecraft:logs' && t.results[1].id === 'minecraft:sand' && t.results[1].chance === 0.5")));
+        check("recipe types: Utils.findRecipe returns null when nothing fits", Boolean.TRUE.equals(script(
+            "Utils.findRecipe('modjs_test:crushing', ['minecraft:birch_log', 'minecraft:stick']) === null && Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone']) === null"
+            + " && Utils.findRecipe('modjs_test:crushing', []) === null && Utils.findRecipe('modjs_test:crushing', ['minecraft:stone*64']) === null")));
+        check("recipe types: Utils.recipesOfType is a real array in id order", Boolean.TRUE.equals(script(
+            "const all = Utils.recipesOfType('modjs_test:crushing');"
+            + " Array.isArray(all) && all.length === 3 && all.map(x => x.id).join(',') === 'modjs_test:crush_big,modjs_test:crush_gravel,modjs_test:crush_logs'"
+            + " && all[1].data.xp === 3 && Array.isArray(all[2].results) && Array.isArray(Utils.recipesOfType('modjs_test:washing')) && Utils.recipesOfType('modjs_test:washing').length === 0")));
+        check("recipe types: an unknown type is reported", Boolean.TRUE.equals(script(
+            "let reported = ''; try { Utils.findRecipe('modjs_test:nothing', ['minecraft:dirt']); } catch (e) { reported = String(e); } reported.indexOf('Unknown recipe type') >= 0")));
     }
 }

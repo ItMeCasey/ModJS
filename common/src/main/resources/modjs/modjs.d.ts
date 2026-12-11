@@ -44,6 +44,8 @@ interface RecipesEvent extends EventBase {
   stonecutting(result: ItemLike, ingredient: Ingredient): RecipeBuilder;
   smithing(result: ItemLike, template: Ingredient, base: Ingredient, addition: Ingredient): RecipeBuilder;
   custom(json: object): RecipeBuilder;
+  /** Adds a recipe of any type from its fields, for example a recipe type registered with StartupEvents.registry('recipe_type'): event.custom('modjs:crushing', { ingredients: [...], results: [...], time: 100 }). */
+  custom(type: string, body: object): RecipeBuilder;
   remove(filter: RecipeFilter | RecipeFilter[] | string): void;
   replaceInput(filter: RecipeFilter | RecipeFilter[] | string, from: string, to: string): void;
   replaceOutput(filter: RecipeFilter | RecipeFilter[] | string, from: ItemLike, to: ItemLike): void;
@@ -548,6 +550,7 @@ declare const StartupEvents: {
   registry(type: 'sound_event', handler: Handler<RegistryEvent<SoundEventBuilder>>): void;
   registry(type: 'particle_type', handler: Handler<RegistryEvent<ParticleTypeBuilder>>): void;
   registry(type: 'damage_type', handler: Handler<RegistryEvent<DamageTypeBuilder>>): void;
+  registry(type: 'recipe_type', handler: Handler<RegistryEvent<RecipeTypeBuilder>>): void;
   /** Minecraft 1.21 and newer only; older versions report an error. */
   registry(type: 'enchantment', handler: Handler<RegistryEvent<EnchantmentBuilder>>): void;
   /** Adds items to an existing creative tab: StartupEvents.modifyCreativeTab('minecraft:ingredients', e => e.add('modjs:ruby')). */
@@ -590,6 +593,32 @@ interface MobEffectBuilder {
   onApplied(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
   /** Runs when the effect expires or is taken off (milk, commands, Utils.removeEffect). */
   onRemoved(handler: (entity: any, amplifier: number) => void): MobEffectBuilder;
+}
+
+/**
+ * What StartupEvents.registry('recipe_type', ...) creates: registers a recipe type and a data-driven serializer under the same id. Recipes of the type are datapack JSON
+ * or ServerEvents.recipes calls: { type, ingredients: [{ item | tag, count }], results: [{ id, count, chance }], time, data }. Machines read them with Utils.findRecipe and Utils.recipesOfType.
+ */
+interface RecipeTypeBuilder {
+  /** Recipes of this type may have at most this many ingredients (1 to 256); longer ones are rejected when they load. */
+  maxInputs(count: number): RecipeTypeBuilder;
+  /** Recipes of this type may have at most this many results (1 to 256); longer ones are rejected when they load. */
+  maxOutputs(count: number): RecipeTypeBuilder;
+}
+
+/** A recipe of a script recipe type as Utils.findRecipe and Utils.recipesOfType return it. */
+interface ScriptRecipe {
+  /** The recipe id, such as 'modjs:crushing/gravel'. */
+  id: string;
+  /** The recipe type id, such as 'modjs:crushing'. */
+  type: string;
+  time: number;
+  /** Each entry has an id (an item) or a tag (without #), and a count. */
+  ingredients: { id?: string; tag?: string; count: number }[];
+  /** chance is 0 to 1 (1 when the recipe does not set it). */
+  results: { id: string; count: number; chance: number }[];
+  /** The free-form data object of the recipe ({} when it has none). */
+  data: any;
 }
 
 /** What StartupEvents.registry('sound_event', ...) creates. The audio is assets/<namespace>/sounds/<id>.ogg in the modjs/assets folder; ModJS writes sounds.json. */
@@ -931,6 +960,13 @@ declare const Utils: {
   getEffectAmplifier(entity: any, effectId: string): number;
   /** Hurts an entity or player with a damage type (a vanilla id such as 'minecraft:magic' or a script damage type) for amount health points (2 is one heart). True when it took damage. The attacker gets the blame and shows in the death message. */
   hurt(entity: any, damageType: string, amount: number, attacker?: any): boolean;
+  /**
+   * The best recipe of a script recipe type for some items, or null. items are item ids; 'minecraft:cobblestone*4' stands for four of them, and empty entries are skipped, so a machine can pass every slot.
+   * Every ingredient must be covered (an item or a tag, enough count); extra items do not matter; the first match by recipe id wins.
+   */
+  findRecipe(type: string, items: (string | { id: string; count?: number })[]): ScriptRecipe | null;
+  /** Every loaded recipe of a script recipe type, in id order, as a real array. */
+  recipesOfType(type: string): ScriptRecipe[];
 };
 
 declare const Text: {

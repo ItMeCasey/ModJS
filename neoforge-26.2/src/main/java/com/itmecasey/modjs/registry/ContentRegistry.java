@@ -202,6 +202,7 @@ public final class ContentRegistry {
         }
         ProfessionRegistry.register(modIEventBus);
         MobEffectRegistry.register(modIEventBus);
+        RecipeTypeRegistry.register(modIEventBus);
         ScriptSoundsAndParticles.register(modIEventBus);
         EntityRegistry.register(modIEventBus, ITEMS, TAB_ENTRIES);
         MENUS.registerAll(r -> r.register(modIEventBus));

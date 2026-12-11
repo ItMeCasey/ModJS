@@ -92,6 +92,9 @@ public final class RecipeChanges {
 
     /** Rewrites the result item through {@code mapper} (null keeps it); returns whether anything changed. */
     public static boolean mapResult(JsonObject json, UnaryOperator<String> mapper) {
+        if (MachineRecipeJson.isCustom(json)) {
+            return MachineRecipeJson.mapResults(json, mapper);
+        }
         JsonElement result = json.get("result");
         if (result != null && result.isJsonObject()) {
             JsonObject object = result.getAsJsonObject();
@@ -116,6 +119,9 @@ public final class RecipeChanges {
 
     /** Rewrites every ingredient token ({@code id} or {@code #tag}) through {@code mapper} (null keeps it). */
     public static boolean mapIngredients(JsonObject json, UnaryOperator<String> mapper) {
+        if (MachineRecipeJson.isCustom(json)) {
+            return MachineRecipeJson.mapIngredients(json, mapper);
+        }
         boolean changed = false;
         for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
             String key = entry.getKey();

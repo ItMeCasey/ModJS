@@ -32,6 +32,7 @@ public final class RegistryManager {
     private static final Map<String, ParticleTypeBuilderJS> PARTICLE_TYPES = new LinkedHashMap<>();
     private static final Map<String, DamageTypeBuilderJS> DAMAGE_TYPES = new LinkedHashMap<>();
     private static final Map<String, EnchantmentBuilderJS> ENCHANTMENTS = new LinkedHashMap<>();
+    private static final Map<String, RecipeTypeBuilderJS> RECIPE_TYPES = new LinkedHashMap<>();
     private static final Map<String, ProfessionBuilderJS> DIRECT_PROFESSIONS = new LinkedHashMap<>();
     private static final Map<String, com.itmecasey.modjs.unify.UnifyMaterials.Entry> UNIFY_ENTRIES = new LinkedHashMap<>();
     private static boolean contributorsInstalled;
@@ -56,6 +57,7 @@ public final class RegistryManager {
         PARTICLE_TYPES.clear();
         DAMAGE_TYPES.clear();
         ENCHANTMENTS.clear();
+        RECIPE_TYPES.clear();
         UNIFY_ENTRIES.clear();
         com.itmecasey.modjs.item.ItemModifications.clear();
         com.itmecasey.modjs.block.BlockModifications.clear();
@@ -75,6 +77,7 @@ public final class RegistryManager {
         EventGroups.STARTUP.postExact("registry", "particle_type", new RegistryEventJS<>("particle type", PARTICLE_TYPES, ParticleTypeBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "damage_type", new RegistryEventJS<>("damage type", DAMAGE_TYPES, DamageTypeBuilderJS::new));
         EventGroups.STARTUP.postExact("registry", "enchantment", new RegistryEventJS<>("enchantment", ENCHANTMENTS, EnchantmentBuilderJS::new));
+        EventGroups.STARTUP.postExact("registry", "recipe_type", new RegistryEventJS<>("recipe type", RECIPE_TYPES, RecipeTypeBuilderJS::new));
         ENCHANTMENTS.values().removeIf(enchantment -> {
             String problem = enchantment.problem();
             if (problem != null) {
@@ -193,6 +196,15 @@ public final class RegistryManager {
     /** The particle type builder for a full id, or null. */
     public static ParticleTypeBuilderJS particleType(String fullId) {
         return PARTICLE_TYPES.get(fullId);
+    }
+
+    public static Collection<RecipeTypeBuilderJS> recipeTypes() {
+        return RECIPE_TYPES.values();
+    }
+
+    /** The recipe type builder for a full id, or null. */
+    public static RecipeTypeBuilderJS recipeType(String fullId) {
+        return RECIPE_TYPES.get(fullId);
     }
 
     public static Collection<DamageTypeBuilderJS> damageTypes() {

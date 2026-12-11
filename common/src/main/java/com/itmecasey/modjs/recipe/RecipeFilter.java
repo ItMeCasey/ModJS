@@ -67,7 +67,7 @@ public final class RecipeFilter {
         Object output = JsonUtil.property(value, "output");
         if (output != null) {
             String wanted = outputId(output);
-            all.add(t -> wanted.equals(resultId(t.json())));
+            all.add(t -> wanted.equals(resultId(t.json())) || (MachineRecipeJson.isCustom(t.json()) && MachineRecipeJson.outputIds(t.json()).contains(wanted)));
         }
         Object input = JsonUtil.property(value, "input");
         if (input != null) {
@@ -77,7 +77,7 @@ public final class RecipeFilter {
                 throw new IllegalArgumentException("Expected an item id or #tag for 'input', got " + input);
             }
             String wanted = first.startsWith("#") ? first : com.itmecasey.modjs.item.ItemRef.of(first).id();
-            all.add(t -> containsIngredient(t.json(), wanted));
+            all.add(t -> MachineRecipeJson.isCustom(t.json()) ? MachineRecipeJson.inputTokens(t.json()).contains(wanted) : containsIngredient(t.json(), wanted));
         }
         Object not = JsonUtil.property(value, "not");
         if (not != null) {
@@ -112,6 +112,10 @@ public final class RecipeFilter {
     public static String resultId(JsonObject json) {
         JsonElement result = json.get("result");
         if (result == null) {
+            if (MachineRecipeJson.isCustom(json)) {
+                List<String> outputs = MachineRecipeJson.outputIds(json);
+                return outputs.isEmpty() ? null : outputs.get(0);
+            }
             return null;
         }
         if (result.isJsonPrimitive()) {

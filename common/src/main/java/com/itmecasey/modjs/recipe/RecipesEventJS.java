@@ -116,6 +116,34 @@ public final class RecipesEventJS extends EventJS {
         return builder;
     }
 
+    /**
+     * Adds a recipe of a given type from its fields: {@code event.custom('modjs:crushing', { ingredients: [...], results: [...], time: 100 })}.
+     * A recipe type a script registered is checked right away, so a mistake shows where the recipe is written.
+     */
+    public RecipeBuilderJS custom(Object type, Object body) {
+        String typeId = JsonUtil.asString(type);
+        if (typeId == null || typeId.isBlank()) {
+            throw Context.reportRuntimeError("custom recipe needs a type id such as 'modjs:crushing' as its first argument");
+        }
+        JsonElement element = JsonUtil.toJson(body);
+        if (!element.isJsonObject()) {
+            throw Context.reportRuntimeError("custom recipe '" + typeId + "' needs an object as its second argument");
+        }
+        JsonObject json = element.getAsJsonObject().deepCopy();
+        json.addProperty("type", typeId);
+        var builder = com.itmecasey.modjs.registry.RegistryManager.recipeType(typeId);
+        if (builder != null) {
+            try {
+                MachineRecipe.parse(typeId, json, builder.maxInputs(), builder.maxOutputs());
+            } catch (IllegalArgumentException e) {
+                throw Context.reportRuntimeError("recipe " + typeId + ": " + e.getMessage());
+            }
+        }
+        RecipeBuilderJS added = new RecipeBuilderJS(json);
+        builders.add(added);
+        return added;
+    }
+
     public void remove(Object filter) {
         RecipeChanges.current().remove(RecipeFilter.of(filter));
     }
