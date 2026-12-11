@@ -32,6 +32,9 @@ public final class BlockBuilderJS {
     private final List<int[]> slotPositions = new ArrayList<>();
     private final List<Boolean> slotOutput = new ArrayList<>();
     private final List<java.util.Set<String>> slotAccepts = new ArrayList<>();
+    private final List<Boolean> slotNoExtract = new ArrayList<>();
+    /** Slots each world face exposes to hoppers and pipes, keyed by the lower case face name; null when {@code sides} was not given (every face exposes every slot). */
+    private Map<String, int[]> sides;
     private int stackLimit = 64;
     private final List<String> valueNames = new ArrayList<>();
     private Function tickFunction;
@@ -544,7 +547,10 @@ public final class BlockBuilderJS {
      * Gives the block a block entity with slots and a menu. Options: {@code slots} (a count, laid out in a row, or a list of
      * {@code {x, y}} positions from the top left of the screen), {@code stackLimit} (default 64), {@code values} (names of integers
      * kept with the block and sent to an open screen). A slot may also say {@code output: true} (players and {@code be.insert} never put
-     * items in it; scripts fill it with {@code setItem}) or {@code accepts: ['mod:item', ...]} (only those items go in).
+     * items in it; scripts fill it with {@code setItem}) or {@code accepts: ['mod:item', ...]} (only those items go in), or
+     * {@code noExtract: true} (hoppers and pipes cannot take items out; players can). {@code sides} maps absolute world faces
+     * ({@code down}/{@code bottom}, {@code up}/{@code top}, {@code north}, {@code south}, {@code east}, {@code west}) to the slot indices
+     * that face exposes to automation; a face not listed exposes nothing, and without {@code sides} every face exposes every slot.
      */
     public BlockBuilderJS inventory(Object options) {
         this.entity = true;
@@ -552,6 +558,8 @@ public final class BlockBuilderJS {
         slotPositions.clear();
         slotOutput.clear();
         slotAccepts.clear();
+        slotNoExtract.clear();
+        sides = null;
         if (slots instanceof Number count) {
             int n = count.intValue();
             if (n < 1 || n > 54) {
@@ -562,6 +570,7 @@ public final class BlockBuilderJS {
                 slotPositions.add(new int[] {8 + (i % 9) * 18 + (9 - perRow) * 9, 18 + (i / 9) * 18});
                 slotOutput.add(false);
                 slotAccepts.add(java.util.Set.of());
+                slotNoExtract.add(false);
             }
         } else if (slots instanceof List<?> list) {
             for (Object entry : list) {
@@ -580,6 +589,7 @@ public final class BlockBuilderJS {
                     }
                 }
                 slotAccepts.add(ids);
+                slotNoExtract.add(Boolean.TRUE.equals(JsonUtil.unwrap(JsonUtil.property(entry, "noExtract"))));
             }
             if (slotPositions.isEmpty() || slotPositions.size() > 54) {
                 throw new IllegalArgumentException("inventory slots must be 1 to 54");
@@ -587,6 +597,7 @@ public final class BlockBuilderJS {
         } else {
             throw new IllegalArgumentException("inventory needs slots: a number or a list of { x, y }");
         }
+        parseSides(JsonUtil.property(options, "sides"));
         Object limit = JsonUtil.property(options, "stackLimit");
         if (limit instanceof Number n) {
             stackLimit = Math.max(1, Math.min(99, n.intValue()));
@@ -599,6 +610,114 @@ public final class BlockBuilderJS {
             }
         }
         return this;
+    }
+
+    /** Canonical lower case face name of a {@code sides} key, or null when it is not a face. */
+    static String faceName(String key) {
+        return switch (key.toLowerCase(java.util.Locale.ROOT)) {
+            case "down", "bottom" -> "down";
+            case "up", "top" -> "up";
+            case "north" -> "north";
+            case "south" -> "south";
+            case "east" -> "east";
+            case "west" -> "west";
+            default -> null;
+        };
+    }
+
+    private void parseSides(Object raw) {
+        if (raw == null || raw instanceof org.mozilla.javascript.Undefined) {
+            return;
+        }
+        if (!(raw instanceof org.mozilla.javascript.Scriptable table) || raw instanceof List) {
+            throw new IllegalArgumentException("inventory option 'sides' must be an object like { top: [0], bottom: [1] }");
+        }
+        Map<String, int[]> parsed = new LinkedHashMap<>();
+        for (String face : List.of("down", "up", "north", "south", "east", "west")) {
+            parsed.put(face, new int[0]);
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Object id : table.getIds()) {
+            String key = String.valueOf(id);
+            String face = faceName(key);
+            if (face == null) {
+                throw new IllegalArgumentException("inventory option 'sides' has an unknown face '" + key
+                    + "'; use down (or bottom), up (or top), north, south, east or west");
+            }
+            if (!seen.add(face)) {
+                throw new IllegalArgumentException("inventory option 'sides' lists the " + face + " face twice (" + key + ")");
+            }
+            Object value = JsonUtil.unwrap(table.get(key, table));
+            if (!(value instanceof List<?> indices)) {
+                throw new IllegalArgumentException("inventory option 'sides." + key + "' must be a list of slot indices, for example [0, 1]");
+            }
+            java.util.LinkedHashSet<Integer> slots = new java.util.LinkedHashSet<>();
+            for (Object entry : indices) {
+                Object number = JsonUtil.unwrap(entry);
+                if (!(number instanceof Number n) || n.doubleValue() != Math.rint(n.doubleValue())) {
+                    throw new IllegalArgumentException("inventory option 'sides." + key + "' has '" + number + "', which is not a slot index");
+                }
+                int index = n.intValue();
+                if (index < 0 || index >= slotPositions.size()) {
+                    throw new IllegalArgumentException("inventory option 'sides." + key + "' has slot " + index
+                        + " which is out of range; the block has " + slotPositions.size() + " slots (0 to " + (slotPositions.size() - 1) + ")");
+                }
+                if (!slots.add(index)) {
+                    throw new IllegalArgumentException("inventory option 'sides." + key + "' lists slot " + index + " twice");
+                }
+            }
+            parsed.put(face, slots.stream().mapToInt(Integer::intValue).toArray());
+        }
+        sides = parsed;
+    }
+
+    /** Whether {@code sides} was given. Without it every face exposes every slot. */
+    public boolean hasSides() {
+        return sides != null;
+    }
+
+    /** The slot indices a world face ({@code down}, {@code up}, {@code north}, {@code south}, {@code east}, {@code west}) exposes to automation. */
+    public int[] slotsForFace(String face) {
+        if (sides == null) {
+            int[] all = new int[slotPositions.size()];
+            for (int i = 0; i < all.length; i++) {
+                all[i] = i;
+            }
+            return all;
+        }
+        int[] slots = sides.get(face);
+        return slots == null ? new int[0] : slots.clone();
+    }
+
+    /** Whether the slot is exposed on the face. */
+    public boolean faceExposes(String face, int slot) {
+        if (sides == null) {
+            return slot >= 0 && slot < slotPositions.size();
+        }
+        int[] slots = sides.get(face);
+        if (slots != null) {
+            for (int s : slots) {
+                if (s == slot) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Automation inserts through a face when the face exposes the slot and the slot rules take the item. */
+    public boolean canInsertThroughFace(String face, int slot, String itemId) {
+        return faceExposes(face, slot) && slotAccepts(slot, itemId);
+    }
+
+    /** Automation extracts through a face when the face exposes the slot and the slot is not {@code noExtract}. */
+    public boolean canExtractThroughFace(String face, int slot) {
+        return faceExposes(face, slot) && !isSlotNoExtract(slot);
+    }
+
+    /** Whether hoppers and pipes may not take items out of the slot (players still can). */
+    public boolean isSlotNoExtract(int slot) {
+        return slot >= 0 && slot < slotNoExtract.size() && slotNoExtract.get(slot);
     }
 
     public int slotCount() {

@@ -198,7 +198,18 @@ interface BlockBuilder {
   /** Draws the generated model with other textures for the states that match: one texture for every face, or an object of faces that changes only those. */
   stateTexture(when: BlockStateMatch, textures: string | { all?: string; top?: string; bottom?: string; side?: string; north?: string; south?: string; east?: string; west?: string; front?: string; end?: string }): BlockBuilder;
   /** A block entity with slots (a count, or positions from the top left of the screen), a stack limit and named synced numbers. */
-  inventory(options: { slots: number | { x: number; y: number }[]; stackLimit?: number; values?: string[] }): BlockBuilder;
+  /**
+   * Slots, stack limit and synced values. A slot may be `output: true` (nothing is inserted by players or automation), `accepts: [item ids]`
+   * or `noExtract: true` (hoppers and pipes cannot take items out; players can). `sides` maps absolute world faces
+   * (`down`/`bottom`, `up`/`top`, `north`, `south`, `east`, `west`) to the slot indices that face exposes to hoppers and pipes;
+   * a face that is not listed exposes nothing, and without `sides` every face exposes every slot. NeoForge 26.2 only so far.
+   */
+  inventory(options: {
+    slots: number | { x: number; y: number; accepts?: string[]; output?: boolean; noExtract?: boolean }[];
+    stackLimit?: number;
+    values?: string[];
+    sides?: { down?: number[]; bottom?: number[]; up?: number[]; top?: number[]; north?: number[]; south?: number[]; east?: number[]; west?: number[] };
+  }): BlockBuilder;
   /** A block entity with a data map and no slots. */
   entity(): BlockBuilder;
   /** Runs on the server every interval ticks (default 1). */
