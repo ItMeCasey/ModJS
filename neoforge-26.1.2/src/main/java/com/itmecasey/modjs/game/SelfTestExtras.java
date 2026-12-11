@@ -547,6 +547,14 @@ final class SelfTestExtras {
     private static void structureChecks(MinecraftServer server, ServerLevel level) {
         final int ox = 20;
         final int oz = 20;
+        // the world is new every run: clear the whole test area first so natural terrain or trees cannot sit inside the boxes the checks count
+        for (int cx = ox - 1; cx <= ox + 6; cx++) {
+            for (int cy = 104; cy <= 140; cy++) {
+                for (int cz = oz - 1; cz <= oz + 6; cz++) {
+                    level.setBlock(new BlockPos(cx, cy, cz), Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
         // a 3 x 2 x 4 template: stone at 0,0,0, an oak log at 2,0,0, gold at 0,0,3, glass at 1,1,1, the rest air
         var air = Blocks.AIR.defaultBlockState();
         for (int dx = 0; dx < 3; dx++) {
