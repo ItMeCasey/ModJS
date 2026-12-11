@@ -299,6 +299,52 @@ public final class WorldCraftAdapters {
             return level instanceof net.minecraft.server.level.ServerLevel server && server.setChunkForced(chunkX, chunkZ, on);
         }
 
+        private net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template(String id) {
+            ResourceLocation location = ResourceLocation.tryParse(id);
+            var template = location == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty()
+                : server().getServer().getStructureManager().get(location);
+            return template.orElseThrow(() -> new IllegalArgumentException("Unknown structure '" + id + "': no structure file " + location.getNamespace()
+                + ":structure/" + location.getPath() + ".nbt was found in the game folder, a data pack or a mod"));
+        }
+
+        @Override
+        public int[] structureSize(String id) {
+            var size = template(id).getSize();
+            return new int[] {size.getX(), size.getY(), size.getZ()};
+        }
+
+        @Override
+        public boolean placeStructure(String id, int x, int y, int z, StructureOptions options) {
+            ServerLevel serverLevel = server();
+            var template = template(id);
+            var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+                .setRotation(switch (options.rotation) {
+                    case 90 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
+                    case 180 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
+                    case 270 -> net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+                    default -> net.minecraft.world.level.block.Rotation.NONE;
+                })
+                .setMirror(switch (options.mirror) {
+                    case LEFT_RIGHT -> net.minecraft.world.level.block.Mirror.LEFT_RIGHT;
+                    case FRONT_BACK -> net.minecraft.world.level.block.Mirror.FRONT_BACK;
+                    default -> net.minecraft.world.level.block.Mirror.NONE;
+                })
+                .setIgnoreEntities(options.ignoreEntities);
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(options.seed != null ? options.seed : serverLevel.getRandom().nextLong());
+            settings.setRandom(random);
+            if (!options.replaceAir) {
+                settings.addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.AIR);
+            }
+            if (options.integrity < 1.0) {
+                settings.addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProcessor((float) options.integrity));
+            }
+            // a rotated template reaches into negative offsets from its origin: shift so that (x, y, z) is the minimum corner
+            var box = template.getBoundingBox(settings, BlockPos.ZERO);
+            BlockPos origin = new BlockPos(x - box.minX(), y - box.minY(), z - box.minZ());
+            return template.placeInWorld(serverLevel, origin, origin, settings, random, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+
+
         @Override
         public String blockId(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);

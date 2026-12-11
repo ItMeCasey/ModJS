@@ -69,6 +69,7 @@ public final class Features {
         everywhere("scripted_block_neighbors", "be.neighbor, be.getDimension and be.getFacing on scripted block entities"),
         everywhere("slot_rules", "Slot rules in inventory({ slots }): output and accepts"),
         everywhere("force_load", "level.forceLoad(chunkX, chunkZ, on)"),
+        everywhere("structure_placement", "world.placeStructure and structureSize"),
         everywhere("world_fill", "level.fill(x1, y1, z1, x2, y2, z2, block)"),
         new Feature("creative_tab_removal", "StartupEvents.modifyCreativeTab: event.remove(...ids) and event.removeAll()", EVERYWHERE,
             build -> build.isForge()

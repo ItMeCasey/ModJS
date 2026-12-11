@@ -205,6 +205,7 @@ final class SelfTestExtras {
             contentTypeChecks(server, level, source);
             blockStateChecks(level);
             featureChecks();
+            structureChecks(server, level);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
@@ -408,6 +409,131 @@ final class SelfTestExtras {
         check("block states: the texture model for lit states is generated", text(assets.get("modjs_test", "models/block/state_crop_state_1.json")).contains("state_crop_lit"));
         String machineState = text(assets.get("modjs_test", "blockstates/state_machine.json"));
         check("block states: the orientable blockstate keeps the facing rotations with the property", machineState.contains("facing=east,running=true") && machineState.contains("\"y\": 90"));
+    }
+
+    private static String idAt(ServerLevel level, int x, int y, int z) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).toString();
+    }
+
+    private static int solidCount(ServerLevel level, int x, int y, int z, int sx, int sy, int sz) {
+        int count = 0;
+        for (int dx = 0; dx < sx; dx++) {
+            for (int dy = 0; dy < sy; dy++) {
+                for (int dz = 0; dz < sz; dz++) {
+                    if (!level.getBlockState(new BlockPos(x + dx, y + dy, z + dz)).isAir()) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    /** world.placeStructure and structureSize: a template built in the world, placed again with rotation, mirror, integrity and air options. */
+    private static void structureChecks(MinecraftServer server, ServerLevel level) {
+        final int ox = 20;
+        final int oz = 20;
+        // a 3 x 2 x 4 template: stone at 0,0,0, an oak log at 2,0,0, gold at 0,0,3, glass at 1,1,1, the rest air
+        var air = Blocks.AIR.defaultBlockState();
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dy = 0; dy < 2; dy++) {
+                for (int dz = 0; dz < 4; dz++) {
+                    level.setBlock(new BlockPos(ox + dx, 104 + dy, oz + dz), air, 3);
+                }
+            }
+        }
+        level.setBlock(new BlockPos(ox, 104, oz), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(ox + 2, 104, oz), Blocks.OAK_LOG.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(ox, 104, oz + 3), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(ox + 1, 105, oz + 1), Blocks.GLASS.defaultBlockState(), 3);
+        ResourceLocation id = new ResourceLocation("modjs_test:ruins");
+        var template = server.getStructureManager().getOrCreate(id);
+        template.fillFromWorld(level, new BlockPos(ox, 104, oz), new net.minecraft.core.Vec3i(3, 2, 4), false, Blocks.STRUCTURE_VOID);
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dy = 0; dy < 2; dy++) {
+                for (int dz = 0; dz < 4; dz++) {
+                    level.setBlock(new BlockPos(ox + dx, 104 + dy, oz + dz), air, 3);
+                }
+            }
+        }
+
+        ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(manager.scope(), "structWorld", Context.javaToJS(
+                new com.itmecasey.modjs.worldcraft.LevelJS(new com.itmecasey.modjs.worldcraft.WorldCraftAdapters.Level(level)), manager.scope()));
+            return null;
+        });
+        check("structures: structureSize matches the template", "3,2,4".equals(String.valueOf(script("const sz = structWorld.structureSize('modjs_test:ruins'); [sz.x, sz.y, sz.z].join(',')"))));
+        check("structures: a vanilla structure has a size too", Boolean.TRUE.equals(script("structWorld.structureSize('minecraft:igloo/top').x > 0")));
+
+        check("structures: placing returns true", Boolean.TRUE.equals(script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 110, " + oz + ")")));
+        check("structures: the blocks read back at the template's offsets", idAt(level, ox, 110, oz).equals("minecraft:stone") && idAt(level, ox + 2, 110, oz).equals("minecraft:oak_log")
+            && idAt(level, ox, 110, oz + 3).equals("minecraft:gold_block") && idAt(level, ox + 1, 111, oz + 1).equals("minecraft:glass") && solidCount(level, ox, 110, oz, 3, 2, 4) == 4);
+
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 116, " + oz + ", { rotation: 90 })");
+        // turned 90 degrees clockwise the template is 4 wide and 3 deep, and its minimum corner is still the position:
+        // (x, z) goes to (-z, x), so stone 0,0 -> 3,0; the log 2,0 -> 3,2; the gold 0,3 -> 0,0
+        check("structures: rotation 90 moves the blocks", idAt(level, ox + 3, 116, oz).equals("minecraft:stone") && idAt(level, ox + 3, 116, oz + 2).equals("minecraft:oak_log")
+            && idAt(level, ox, 116, oz).equals("minecraft:gold_block") && solidCount(level, ox, 116, oz, 4, 2, 3) == 4);
+
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 122, " + oz + ", { integrity: 0 })");
+        check("structures: integrity 0 places nothing", solidCount(level, ox, 122, oz, 4, 2, 4) == 0);
+
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 128, " + oz + ", { integrity: 0.5, seed: 5 })");
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 134, " + oz + ", { integrity: 0.5, seed: 5 })");
+        boolean same = true;
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dy = 0; dy < 2; dy++) {
+                for (int dz = 0; dz < 4; dz++) {
+                    same &= idAt(level, ox + dx, 128 + dy, oz + dz).equals(idAt(level, ox + dx, 134 + dy, oz + dz));
+                }
+            }
+        }
+        check("structures: the same seed gives the same pattern", same);
+
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 140, " + oz + ", { mirror: 'left_right' })");
+        // left_right flips z: gold 0,3 -> 0,0; stone 0,0 -> 0,3; the log 2,0 -> 2,3
+        check("structures: mirror left_right flips the blocks", idAt(level, ox, 140, oz).equals("minecraft:gold_block") && idAt(level, ox, 140, oz + 3).equals("minecraft:stone")
+            && idAt(level, ox + 2, 140, oz + 3).equals("minecraft:oak_log"));
+
+        level.setBlock(new BlockPos(ox + 1, 146, oz), Blocks.DIRT.defaultBlockState(), 3);
+        level.setBlock(new BlockPos(ox + 1, 152, oz), Blocks.DIRT.defaultBlockState(), 3);
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 146, " + oz + ", { replaceAir: false })");
+        script("structWorld.placeStructure('modjs_test:ruins', " + ox + ", 152, " + oz + ")");
+        check("structures: replaceAir false keeps blocks where the template has air, true clears them", idAt(level, ox + 1, 146, oz).equals("minecraft:dirt")
+            && idAt(level, ox, 146, oz).equals("minecraft:stone") && idAt(level, ox + 1, 152, oz).equals("minecraft:air"));
+
+        check("structures: an unknown id throws a clear error", Boolean.TRUE.equals(script(
+            "try { structWorld.placeStructure('modjs_test:nope', 20, 110, 20); false } catch (e) { String(e).indexOf(\"Unknown structure 'modjs_test:nope'\") >= 0 }"))
+            && Boolean.TRUE.equals(script("try { structWorld.structureSize('modjs_test:nope'); false } catch (e) { String(e).indexOf('Unknown structure') >= 0 }")));
+        check("structures: an unloaded area throws and places nothing", Boolean.TRUE.equals(script(
+            "try { structWorld.placeStructure('modjs_test:ruins', 5000, 110, 5000); false } catch (e) { String(e).indexOf('not loaded') >= 0 && String(e).indexOf('forceLoad') >= 0 }")));
+        check("structures: a bad option throws", Boolean.TRUE.equals(script(
+            "try { structWorld.placeStructure('modjs_test:ruins', 20, 110, 20, { rotation: 45 }); false } catch (e) { String(e).indexOf('rotation must be 0, 90, 180 or 270') >= 0 }")));
+
+        // a structure file served by the script pack (GeneratedData) is found by the template manager after the resources reload
+        try {
+            var tag = template.save(new net.minecraft.nbt.CompoundTag());
+            var bytes = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.writeCompressed(tag, bytes);
+            com.itmecasey.modjs.pack.GeneratedData.SERVER.putBytes("modjs_test", com.itmecasey.modjs.format.DataFolders.structure() + "/packed.nbt", bytes.toByteArray());
+            server.getStructureManager().onResourceManagerReload(server.getResourceManager());
+            check("structures: a .nbt in the script pack's data is found by the template manager", "3,2,4".equals(String.valueOf(script(
+                "const pk = structWorld.structureSize('modjs_test:packed'); [pk.x, pk.y, pk.z].join(',')"))));
+        } catch (java.io.IOException e) {
+            check("structures: a .nbt in the script pack's data is found by the template manager", false);
+        } finally {
+            com.itmecasey.modjs.pack.GeneratedData.SERVER.remove("modjs_test", com.itmecasey.modjs.format.DataFolders.structure() + "/packed.nbt");
+            server.getStructureManager().remove(id);
+        }
+
+        for (int y = 104; y <= 153; y++) {
+            for (int dx = 0; dx < 4; dx++) {
+                for (int dz = 0; dz < 4; dz++) {
+                    level.setBlock(new BlockPos(ox + dx, y, oz + dz), air, 3);
+                }
+            }
+        }
     }
 
     private static String describe(net.minecraft.world.level.block.state.BlockState state) {
