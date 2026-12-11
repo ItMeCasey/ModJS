@@ -175,11 +175,24 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
         }
     }
 
+    private static final ResourceLocation DIRT = ResourceLocation.withDefaultNamespace("textures/block/dirt.png");
+
+    /** The dirt block texture tiled over the screen at twice its size and darkened, like the options background of older versions. */
+    private void drawDirtBackground(GuiGraphics graphics) {
+        graphics.setColor(0.25f, 0.25f, 0.25f, 1.0f);
+        for (int x = 0; x < width; x += 32) {
+            for (int y = 0; y < height; y += 32) {
+                graphics.blit(DIRT, x, y, 0, 0.0f, 0.0f, Math.min(32, width - x), Math.min(32, height - y), 32, 32);
+            }
+        }
+        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         switch (config.backgroundKind()) {
             case "panorama" -> panorama.render(graphics, width, height, 1.0f, partialTick);
-            case "dirt" -> renderMenuBackground(graphics);
+            case "dirt" -> drawDirtBackground(graphics);
             case "default" -> super.renderBackground(graphics, mouseX, mouseY, partialTick);
             case "color" -> graphics.fill(0, 0, width, height, config.backgroundColor());
             default -> {

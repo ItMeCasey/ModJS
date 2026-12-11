@@ -210,7 +210,7 @@ put('item', 'ruby_sword', recolor(vanilla('item/diamond_sword.png'), RUBY))
 for piece in ('helmet', 'chestplate', 'leggings', 'boots'):
     put('item', f'ruby_{piece}', recolor(vanilla(f'item/diamond_{piece}.png'), RUBY))
 ruby_block = recolor(vanilla('block/diamond_block.png'), RUBY)
-for block in ('ruby_block', 'ruby_slab', 'ruby_stairs', 'ruby_wall', 'ruby_fence'):
+for block in ('ruby_block', 'ruby_slab', 'ruby_stairs', 'ruby_wall', 'ruby_fence', 'ruby_plate', 'ruby_post'):
     put('block', block, ruby_block)
 put('block', 'ruby_lamp', vanilla('block/glowstone.png'))
 put('block', 'crate', vanilla('block/barrel_side.png'))
@@ -232,10 +232,3 @@ for i in range(16):
     for edge in ((i, 0), (i, 1), (i, 14), (i, 15), (0, i), (1, i), (14, i), (15, i), (i, 7), (i, 8), (7, i), (8, i)):
         pane.putpixel(edge, (196, 200, 208, 255) if (i + edge[0]) % 5 else (150, 154, 164, 255))
 put('block', 'clear_pane', pane)
-
-
-# ---- block models that match the shape() boxes of ruby_plate and ruby_post (shape() sets the outline and collision; the model draws it)
-for name, boxes in (('ruby_plate', [[0, 0, 0, 16, 2, 16]]), ('ruby_post', [[6, 0, 6, 10, 16, 10], [0, 10, 6, 16, 14, 10]])):
-    elements = [{'from': b[:3], 'to': b[3:], 'faces': {f: {'texture': '#all'} for f in ('down', 'up', 'north', 'south', 'west', 'east')}} for b in boxes]
-    (OUT / 'models/block').mkdir(parents=True, exist_ok=True)
-    (OUT / 'models/block' / f'{name}.json').write_text(json.dumps({'textures': {'all': 'modjs:block/ruby_block', 'particle': 'modjs:block/ruby_block'}, 'elements': elements}, indent=1), encoding='utf-8')

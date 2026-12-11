@@ -173,10 +173,24 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
         }
     }
 
+    private static final Identifier DIRT = Identifier.withDefaultNamespace("textures/block/dirt.png");
+
+    /** The dirt block texture tiled over the screen at twice its size and darkened, like the options background of older versions. */
+    private void extractDirtBackground(GuiGraphicsExtractor graphics) {
+        for (int x = 0; x < width; x += 32) {
+            for (int y = 0; y < height; y += 32) {
+                int w = Math.min(32, width - x);
+                int h = Math.min(32, height - y);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, DIRT, x, y, 0.0f, 0.0f, w, h, w / 2, h / 2, 16, 16, 0xFF404040);
+            }
+        }
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         switch (config.backgroundKind()) {
-            case "panorama", "dirt", "default" -> super.extractBackground(graphics, mouseX, mouseY, partialTick);
+            case "panorama", "default" -> super.extractBackground(graphics, mouseX, mouseY, partialTick);
+            case "dirt" -> extractDirtBackground(graphics);
             case "color" -> graphics.fill(0, 0, width, height, config.backgroundColor());
             default -> {
                 if (backgroundTexture != null) {

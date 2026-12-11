@@ -191,4 +191,87 @@ class ScriptBlockModelsTest {
         // the pack's blockstate wins too
         assertEquals("modjs:block/elsewhere", json(assets, "blockstates/fixed.json").getAsJsonObject("variants").getAsJsonObject("").get("model").getAsString());
     }
+
+    @Test
+    void aShapeMakesAPlateModelFromItsBox() throws IOException {
+        GeneratedData assets = build("""
+            StartupEvents.registry('block', event => {
+              event.create('plate').texture('m:block/p').shape([[0, 0, 0, 16, 2, 16]]);
+            });
+            """);
+        JsonObject model = json(assets, "models/block/plate.json");
+        assertFalse(model.has("parent"));
+        assertEquals("m:block/p", model.getAsJsonObject("textures").get("particle").getAsString());
+        assertEquals("m:block/p", model.getAsJsonObject("textures").get("up").getAsString());
+        assertEquals(1, model.getAsJsonArray("elements").size());
+        JsonObject element = model.getAsJsonArray("elements").get(0).getAsJsonObject();
+        assertEquals(2.0, element.getAsJsonArray("to").get(1).getAsDouble());
+        assertEquals(16.0, element.getAsJsonArray("to").get(0).getAsDouble());
+        JsonObject faces = element.getAsJsonObject("faces");
+        assertEquals(6, faces.size());
+        assertEquals("#up", faces.getAsJsonObject("up").get("texture").getAsString());
+        // the bottom and the four sides lie on the block edge for a plate this wide; the top does not
+        assertEquals("down", faces.getAsJsonObject("down").get("cullface").getAsString());
+        assertEquals("north", faces.getAsJsonObject("north").get("cullface").getAsString());
+        assertFalse(faces.getAsJsonObject("up").has("cullface"));
+        // the side uv shows the 2 pixel strip at the bottom of the texture
+        assertEquals(14.0, faces.getAsJsonObject("north").getAsJsonArray("uv").get(1).getAsDouble());
+        assertEquals(16.0, faces.getAsJsonObject("north").getAsJsonArray("uv").get(3).getAsDouble());
+        // the block state points at the generated model
+        assertEquals("modjs:block/plate", json(assets, "blockstates/plate.json").getAsJsonObject("variants").getAsJsonObject("").get("model").getAsString());
+    }
+
+    @Test
+    void aShapeOfTwoBoxesMakesTwoElementsWithTheFaceTexturesAndRenderType() throws IOException {
+        GeneratedData assets = build("""
+            StartupEvents.registry('block', event => {
+              event.create('post').textures({ top: 'm:block/t', side: 'm:block/s', bottom: 'm:block/b' }).renderType('cutout')
+                .shape([[6, 0, 6, 10, 12, 10], [2, 12, 2, 14, 16, 14]]);
+              event.create('open_post').texture('m:block/p').noOcclusion().shape([0, 0, 0, 16, 16, 4]);
+            });
+            """);
+        JsonObject post = json(assets, "models/block/post.json");
+        assertEquals(2, post.getAsJsonArray("elements").size());
+        assertEquals("minecraft:cutout", post.get("render_type").getAsString());
+        assertEquals("m:block/t", post.getAsJsonObject("textures").get("up").getAsString());
+        assertEquals("m:block/b", post.getAsJsonObject("textures").get("down").getAsString());
+        assertEquals("m:block/s", post.getAsJsonObject("textures").get("west").getAsString());
+        JsonObject stem = post.getAsJsonArray("elements").get(0).getAsJsonObject();
+        assertEquals(6.0, stem.getAsJsonArray("from").get(0).getAsDouble());
+        assertEquals(12.0, stem.getAsJsonArray("to").get(1).getAsDouble());
+        // the stem stands inside the block, so only its bottom touches the edge
+        assertEquals("down", stem.getAsJsonObject("faces").getAsJsonObject("down").get("cullface").getAsString());
+        assertFalse(stem.getAsJsonObject("faces").getAsJsonObject("north").has("cullface"));
+        JsonObject cap = post.getAsJsonArray("elements").get(1).getAsJsonObject();
+        assertEquals("up", cap.getAsJsonObject("faces").getAsJsonObject("up").get("cullface").getAsString());
+        // a single flat box works, and noOcclusion leaves out every cullface
+        JsonObject open = json(assets, "models/block/open_post.json");
+        assertEquals(1, open.getAsJsonArray("elements").size());
+        for (var face : open.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+            assertFalse(face.getValue().getAsJsonObject().has("cullface"), face.getKey());
+        }
+        assertFalse(open.has("render_type"));
+    }
+
+    @Test
+    void aPackModelOrModelOptionStillWinsOverTheShapeModel() throws IOException {
+        Path models = root.resolve("assets/modjs/models/block");
+        Files.createDirectories(models);
+        Files.writeString(models.resolve("ledge.json"), "{\"parent\":\"minecraft:block/block\",\"textures\":{\"own\":\"m:block/mine\"}}");
+        GeneratedData assets = build("""
+            StartupEvents.registry('block', event => {
+              event.create('ledge').texture('m:block/p').shape([[0, 0, 0, 16, 4, 16]]);
+              event.create('mine').texture('m:block/p').model('modjs:block/elsewhere').shape([[0, 0, 0, 16, 4, 16]]);
+              event.create('full').texture('m:block/p');
+            });
+            """);
+        JsonObject ledge = json(assets, "models/block/ledge.json");
+        assertEquals("m:block/mine", ledge.getAsJsonObject("textures").get("own").getAsString());
+        assertFalse(ledge.has("elements"));
+        // a model(...) block gets no generated file and its state points at the named model
+        assertNull(assets.get("modjs", "models/block/mine.json"));
+        assertEquals("modjs:block/elsewhere", json(assets, "blockstates/mine.json").getAsJsonObject("variants").getAsJsonObject("").get("model").getAsString());
+        // a block without a shape keeps the parent cube
+        assertEquals("minecraft:block/cube_all", json(assets, "models/block/full.json").get("parent").getAsString());
+    }
 }

@@ -39,8 +39,10 @@
     if (seen === 100) { Client.screenshot('wiki_title_hover.png'); log('hover frame'); }
     if (seen === 110) {
       var pressAt = center();
-      var pressEvent = new (J('net.minecraft.client.input.MouseButtonEvent'))(pressAt.x, pressAt.y, new (J('net.minecraft.client.input.MouseButtonInfo'))(0, 0));
-      log('press handled ' + screen.mouseClicked(pressEvent, false));
+      try {
+        var pressEvent = new (J('net.minecraft.client.input.MouseButtonEvent'))(pressAt.x, pressAt.y, new (J('net.minecraft.client.input.MouseButtonInfo'))(0, 0));
+        log('press handled ' + screen.mouseClicked(pressEvent, false));
+      } catch (e) { log('press skipped on this version'); }
     }
     if (seen === 140) { Client.screenshot('wiki_title_pressed.png'); log('pressed frame'); }
     if (seen === 150) { log('done'); mc.stop(); }
