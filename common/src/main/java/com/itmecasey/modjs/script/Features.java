@@ -68,6 +68,7 @@ public final class Features {
         everywhere("script_packs", "ScriptManager.addRoot: scripts, assets and data shipped by other mods"),
         everywhere("scripted_block_neighbors", "be.neighbor, be.getDimension and be.getFacing on scripted block entities"),
         everywhere("slot_rules", "Slot rules in inventory({ slots }): output and accepts"),
+        everywhere("sided_item_access", "sides and noExtract in inventory({ slots, sides }): hoppers and pipes see the configured faces"),
         everywhere("force_load", "level.forceLoad(chunkX, chunkZ, on)"),
         everywhere("structure_placement", "world.placeStructure and structureSize"),
         everywhere("world_fill", "level.fill(x1, y1, z1, x2, y2, z2, block)"),

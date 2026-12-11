@@ -55,7 +55,7 @@ class FeaturesTest {
             assertFalse(feature.description().isBlank(), feature.id());
         }
         for (String id : List.of("mob_effect", "potion", "brewing", "sound_event", "particle_type", "damage_type", "enchantment", "block_states",
-            "recipe_types", "shape_model", "button_sprites", "script_packs", "scripted_block_neighbors", "slot_rules", "force_load", "structure_placement",
+            "recipe_types", "shape_model", "button_sprites", "script_packs", "scripted_block_neighbors", "slot_rules", "force_load", "structure_placement", "sided_item_access",
             "creative_tab_removal", "dirt_background")) {
             assertTrue(seen.contains(id), id);
         }
