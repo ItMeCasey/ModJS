@@ -1,0 +1,19 @@
+{
+  "id": "villagers-example",
+  "name": "Villager Trades",
+  "version": "1.0.0",
+  "description": "Adds, replaces, and removes villager profession trades and wandering trader offers.",
+  "author": "ModJS",
+  "tags": [
+    "villagers",
+    "trades",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/villagers_example.js"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "welcome-kit",
+  "name": "Welcome & Starter Kit",
+  "version": "1.0.0",
+  "description": "Opens a welcome screen on a player's first join so they can pick a Miner, Builder, or Explorer starter kit.",
+  "author": "ModJS",
+  "tags": [
+    "welcome",
+    "kits",
+    "client",
+    "server"
+  ],
+  "sides": [
+    "client",
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/welcome_kit_server.js",
+    "client_scripts/welcome_kit_client.js"
+  ]
+}

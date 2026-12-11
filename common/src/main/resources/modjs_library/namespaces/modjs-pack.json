@@ -1,0 +1,24 @@
+{
+  "id": "namespaces",
+  "name": "Custom Namespaces",
+  "version": "1.0.0",
+  "description": "Registers blocks and items under custom mod namespaces with bundled textures.",
+  "author": "ModJS",
+  "tags": [
+    "registry",
+    "assets",
+    "startup"
+  ],
+  "sides": [
+    "startup"
+  ],
+  "requires_restart": true,
+  "files": [
+    "startup_scripts/namespaces.js",
+    "assets/modjs/textures/block/crystal.png",
+    "assets/modjs/textures/item/gem.png",
+    "assets/nsdemo/textures/block/crystal.png",
+    "assets/nsdemo/textures/item/gem.png",
+    "assets/nsdemo/textures/item/shard.png"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "target-health",
+  "name": "Target Mob Health Bar",
+  "version": "1.0.0",
+  "description": "Displays a smooth top-center HP bar and name for the living mob or player under your crosshair.",
+  "author": "ModJS",
+  "tags": [
+    "hud",
+    "combat",
+    "client"
+  ],
+  "sides": [
+    "client"
+  ],
+  "requires_restart": false,
+  "files": [
+    "client_scripts/target_health.js"
+  ]
+}

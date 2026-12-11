@@ -42,6 +42,10 @@ public final class ModJSNetwork {
     }
 
     private static void handle(DataMessage message, IPayloadContext context) {
+        if ("modjs:open_library".equals(message.channel()) && !(context.player() instanceof ServerPlayer)) {
+            context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::openLibraryScreen);
+            return;
+        }
         ServerPlayer sender = context.player() instanceof ServerPlayer player ? player : null;
         EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
     }

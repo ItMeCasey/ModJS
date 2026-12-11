@@ -1,0 +1,22 @@
+{
+  "id": "death-marker",
+  "name": "Death Waypoint",
+  "version": "1.0.0",
+  "description": "Marks your last death coordinates with a floating in-world label and HUD distance indicator until you return (K to clear).",
+  "author": "ModJS",
+  "tags": [
+    "waypoint",
+    "utility",
+    "client",
+    "server"
+  ],
+  "sides": [
+    "client",
+    "server"
+  ],
+  "requires_restart": true,
+  "files": [
+    "server_scripts/death_marker_server.js",
+    "client_scripts/death_marker_client.js"
+  ]
+}

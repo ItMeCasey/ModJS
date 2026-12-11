@@ -1,0 +1,19 @@
+{
+  "id": "entities-example",
+  "name": "Custom Mobs Example",
+  "version": "1.0.0",
+  "description": "Registers Ruby Golem and Ruby Pig entities with custom AI, stats, and models.",
+  "author": "ModJS",
+  "tags": [
+    "entities",
+    "mobs",
+    "startup"
+  ],
+  "sides": [
+    "startup"
+  ],
+  "requires_restart": true,
+  "files": [
+    "startup_scripts/entities_example.js"
+  ]
+}

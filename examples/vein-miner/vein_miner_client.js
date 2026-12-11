@@ -8,7 +8,12 @@ let outlinedFor = '';
 let wasHeld = false;
 
 ClientEvents.tick(() => {
-  const held = Client.isKeyHeld('veinminer:hold');
+  let held = false;
+  try {
+    held = Client.isKeyHeld('veinminer:hold');
+  } catch (e) {
+    return;                                      // keybinding registers on next client restart
+  }
   if (held !== wasHeld) {                       // tell the server only when the key changes
     wasHeld = held;
     Network.sendToServer('veinminer:hold', { held: held });

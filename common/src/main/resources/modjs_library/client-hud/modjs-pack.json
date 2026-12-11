@@ -1,0 +1,20 @@
+{
+  "id": "client-hud",
+  "name": "Simple HUD & Keybinds",
+  "version": "1.0.0",
+  "description": "Minimalist welcome HUD banner and rebindable keybinding example (G).",
+  "author": "ModJS",
+  "tags": [
+    "hud",
+    "client",
+    "keybinds"
+  ],
+  "sides": [
+    "client"
+  ],
+  "requires_restart": true,
+  "files": [
+    "client_scripts/hud.js",
+    "client_scripts/keys.js"
+  ]
+}

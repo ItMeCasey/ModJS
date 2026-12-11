@@ -1,0 +1,19 @@
+{
+  "id": "chunk-bounds",
+  "name": "Chunk Bounds Viewer",
+  "version": "1.0.0",
+  "description": "Press F9 to outline the 4 corners of your current 16x16 chunk.",
+  "author": "ModJS",
+  "tags": [
+    "utility",
+    "overlay",
+    "client"
+  ],
+  "sides": [
+    "client"
+  ],
+  "requires_restart": true,
+  "files": [
+    "client_scripts/chunk_bounds.js"
+  ]
+}

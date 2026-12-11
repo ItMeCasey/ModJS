@@ -1,0 +1,20 @@
+{
+  "id": "waypoints",
+  "name": "Personal Waypoints",
+  "version": "1.0.0",
+  "description": "Save named coordinates (press M or Settings) and display floating in-world markers with HUD distances.",
+  "author": "ModJS",
+  "tags": [
+    "waypoint",
+    "hud",
+    "client"
+  ],
+  "sides": [
+    "client"
+  ],
+  "requires_restart": true,
+  "files": [
+    "client_scripts/waypoints.js"
+  ],
+  "settings_screen": "waypoints_menu"
+}

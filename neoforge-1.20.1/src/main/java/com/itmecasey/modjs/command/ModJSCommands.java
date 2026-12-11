@@ -103,6 +103,29 @@ public final class ModJSCommands {
             return lines.size() - 1;
         }));
 
+        root.then(Commands.literal("library").requires(admin)
+            .executes(context -> {
+                CommandSourceStack source = context.getSource();
+                if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                    com.itmecasey.modjs.network.ModJSNetwork.sendToPlayer(player, "modjs:open_library", java.util.Map.of());
+                    return 1;
+                }
+                return listLibrary(source);
+            })
+            .then(Commands.literal("list").executes(context -> listLibrary(context.getSource())))
+            .then(Commands.literal("enable").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "enable"))))
+            .then(Commands.literal("disable").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "disable"))))
+            .then(Commands.literal("update").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "update")))));
+
         dispatcher.register(root);
         EventGroups.SERVER.post("commandRegistry", new CommandRegistryEventJS(dispatcher));
     }
@@ -145,5 +168,34 @@ public final class ModJSCommands {
         String text = "Reloaded " + targets.size() + " config(s), " + changed + " changed";
         source.sendSuccess(() -> Component.literal(text), false);
         return targets.size();
+    }
+
+    private static int listLibrary(CommandSourceStack source) {
+        java.util.List<com.itmecasey.modjs.library.ScriptLibrary.Entry> entries = com.itmecasey.modjs.library.ScriptLibrary.list();
+        for (com.itmecasey.modjs.library.ScriptLibrary.Entry e : entries) {
+            String status = e.enabled() ? "ON" : "OFF";
+            String upd = e.updateAvailable() ? " (update available)" : "";
+            String line = "[" + status + "] " + e.id() + " v" + e.manifest().version() + " - " + e.manifest().name() + upd;
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return entries.size();
+    }
+
+    private static int toggleLibrary(CommandSourceStack source, String id, String action) {
+        try {
+            com.itmecasey.modjs.library.ScriptLibrary.Entry entry = switch (action) {
+                case "enable" -> com.itmecasey.modjs.library.ScriptLibrary.enable(id);
+                case "disable" -> com.itmecasey.modjs.library.ScriptLibrary.disable(id);
+                case "update" -> com.itmecasey.modjs.library.ScriptLibrary.update(id);
+                default -> throw new IllegalArgumentException("Unknown action " + action);
+            };
+            String msg = "Library package '" + id + "' (" + action + "d, v" + entry.manifest().version() + ")."
+                + (entry.manifest().requiresRestart() ? " Restart game for keybinds/startup scripts." : " Run /modjs reload to apply.");
+            source.sendSuccess(() -> Component.literal(msg), true);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
     }
 }

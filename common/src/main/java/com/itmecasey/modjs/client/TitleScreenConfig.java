@@ -97,6 +97,8 @@ public final class TitleScreenConfig extends EventJS {
     private String logo = "vanilla";
     private boolean showSplash = true;
     private boolean showVersion = true;
+    private Runnable onOpen;
+    private Runnable onClose;
 
     /** A config with the defaults for a normal screen: dimmed game behind it, no logo, splash or version text, closes with Escape. */
     public static TitleScreenConfig forScreen() {
@@ -144,6 +146,24 @@ public final class TitleScreenConfig extends EventJS {
     /** Whether Escape closes this screen (default true for screens, false for the title screen). */
     public void closeOnEsc(boolean close) {
         this.closeOnEsc = close;
+    }
+
+    /** Optional callback invoked when this screen opens or initializes. */
+    public void onOpen(Runnable callback) {
+        this.onOpen = callback;
+    }
+
+    public Runnable onOpenCallback() {
+        return onOpen;
+    }
+
+    /** Optional callback invoked when this screen is closed or replaced. */
+    public void onClose(Runnable callback) {
+        this.onClose = callback;
+    }
+
+    public Runnable onCloseCallback() {
+        return onClose;
     }
 
     /**

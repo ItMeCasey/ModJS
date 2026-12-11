@@ -1,0 +1,22 @@
+{
+  "id": "vein-miner",
+  "name": "Vein Miner",
+  "version": "1.0.0",
+  "description": "Hold grave (`) while looking at a log to outline and vein-mine the whole tree.",
+  "author": "ModJS",
+  "tags": [
+    "gameplay",
+    "mining",
+    "client",
+    "server"
+  ],
+  "sides": [
+    "client",
+    "server"
+  ],
+  "requires_restart": true,
+  "files": [
+    "client_scripts/vein_miner_client.js",
+    "server_scripts/vein_miner_server.js"
+  ]
+}

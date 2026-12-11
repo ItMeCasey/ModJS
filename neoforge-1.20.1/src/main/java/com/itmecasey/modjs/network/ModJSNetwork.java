@@ -49,6 +49,11 @@ public final class ModJSNetwork {
     private static void handle(DataMessage message, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
         ServerPlayer sender = context.getSender();
+        if ("modjs:open_library".equals(message.channel()) && sender == null) {
+            context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::openLibraryScreen);
+            context.setPacketHandled(true);
+            return;
+        }
         context.enqueueWork(() ->
             EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), sender)));
         context.setPacketHandled(true);

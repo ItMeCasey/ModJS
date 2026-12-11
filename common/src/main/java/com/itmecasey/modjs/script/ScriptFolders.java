@@ -85,6 +85,7 @@ public final class ScriptFolders {
                     }
                     """.stripIndent());
             }
+            com.itmecasey.modjs.library.ScriptLibrary.init();
         } catch (IOException e) {
             LOGGER.error("Could not prepare {}", root, e);
         }

@@ -1,0 +1,23 @@
+[
+  "ingame-info",
+  "vein-miner",
+  "block-info",
+  "client-hud",
+  "config-example",
+  "entities-example",
+  "namespaces",
+  "registry-example",
+  "villagers-example",
+  "world-overlay",
+  "world-recipes",
+  "light-overlay",
+  "durability-hud",
+  "death-marker",
+  "easy-harvest",
+  "fast-leaf-decay",
+  "waypoints",
+  "target-health",
+  "welcome-kit",
+  "chunk-bounds",
+  "inventory-qol"
+]

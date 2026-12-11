@@ -79,6 +79,13 @@ public final class ScriptManager {
         }
     }
 
+    /** Removes a previously added script pack root. */
+    public static void removeRoot(Path packRoot) {
+        if (packRoot != null) {
+            EXTRA_ROOTS.remove(packRoot);
+        }
+    }
+
     /** Removes every added pack. For tests; the game never unloads a pack. */
     public static void clearRoots() {
         EXTRA_ROOTS.clear();

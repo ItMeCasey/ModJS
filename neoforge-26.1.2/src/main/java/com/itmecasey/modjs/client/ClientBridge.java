@@ -122,4 +122,10 @@ public final class ClientBridge {
             KeyDispatch.fire(e.getKey(), e.getAction());
         });
     }
+
+    /** Opens the ModJS Script Library screen on the client thread. */
+    public static void openLibraryScreen() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> mc.setScreen(new ScriptLibraryScreen(mc.screen)));
+    }
 }

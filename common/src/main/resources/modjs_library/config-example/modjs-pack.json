@@ -1,0 +1,18 @@
+{
+  "id": "config-example",
+  "name": "Typed Config Example",
+  "version": "1.0.0",
+  "description": "Demonstrates Config.register() with numbers, choices, lists, nested groups, and live reload callbacks.",
+  "author": "ModJS",
+  "tags": [
+    "config",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/config_example.js"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "world-recipes",
+  "name": "In-World Crafting",
+  "version": "1.0.0",
+  "description": "Demonstrates in-world block interaction, item tossing, and fluid crafting recipes.",
+  "author": "ModJS",
+  "tags": [
+    "recipes",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/world_recipes.js"
+  ]
+}

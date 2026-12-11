@@ -1,0 +1,19 @@
+{
+  "id": "inventory-qol",
+  "name": "Auto-Refill Hand",
+  "version": "1.0.0",
+  "description": "Automatically pulls a matching block stack from your inventory when the stack in your main hand runs out.",
+  "author": "ModJS",
+  "tags": [
+    "qol",
+    "building",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/inventory_qol.js"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "easy-harvest",
+  "name": "Right-Click Harvest",
+  "version": "1.0.0",
+  "description": "Right-click mature crops (wheat, carrots, potatoes, beetroots, nether wart) to harvest and automatically replant.",
+  "author": "ModJS",
+  "tags": [
+    "farming",
+    "qol",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/easy_harvest.js"
+  ]
+}

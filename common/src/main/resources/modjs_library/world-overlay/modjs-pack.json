@@ -1,0 +1,27 @@
+{
+  "id": "world-overlay",
+  "name": "World Block Overlays",
+  "version": "1.0.0",
+  "description": "Demo Smelter block with floating 3D in-world progress bar, item icon, and texture badge.",
+  "author": "ModJS",
+  "tags": [
+    "overlay",
+    "blocks",
+    "client",
+    "startup"
+  ],
+  "sides": [
+    "startup",
+    "client"
+  ],
+  "requires_restart": true,
+  "files": [
+    "startup_scripts/demo_smelter.js",
+    "client_scripts/world_overlay.js",
+    "assets/modjs/textures/block/demo_smelter_bottom.png",
+    "assets/modjs/textures/block/demo_smelter_front.png",
+    "assets/modjs/textures/block/demo_smelter_side.png",
+    "assets/modjs/textures/block/demo_smelter_top.png",
+    "assets/modjs/textures/gui/overlay_badge.png"
+  ]
+}

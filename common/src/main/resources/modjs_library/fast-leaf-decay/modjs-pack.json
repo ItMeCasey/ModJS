@@ -1,0 +1,19 @@
+{
+  "id": "fast-leaf-decay",
+  "name": "Fast Leaf Decay",
+  "version": "1.0.0",
+  "description": "Rapidly decays unsupported tree leaves after logs are chopped, with configurable delay and radius.",
+  "author": "ModJS",
+  "tags": [
+    "trees",
+    "qol",
+    "server"
+  ],
+  "sides": [
+    "server"
+  ],
+  "requires_restart": false,
+  "files": [
+    "server_scripts/fast_leaf_decay.js"
+  ]
+}

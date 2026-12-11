@@ -68,6 +68,14 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
     }
 
     @Override
+    public void removed() {
+        if (config.onCloseCallback() != null) {
+            config.onCloseCallback().run();
+        }
+        super.removed();
+    }
+
+    @Override
     public String getValue(String id) {
         net.minecraft.client.gui.components.EditBox box = boxes.get(id);
         return box != null ? box.getValue() : kept.getOrDefault(id, "");
@@ -97,6 +105,9 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
 
     @Override
     protected void init() {
+        if (config.onOpenCallback() != null) {
+            config.onOpenCallback().run();
+        }
         if (config.splashShown() && splash == null) {
             splash = minecraft.getSplashManager().getSplash();
         }
