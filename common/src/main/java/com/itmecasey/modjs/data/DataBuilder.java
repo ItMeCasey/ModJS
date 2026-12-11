@@ -44,7 +44,7 @@ public final class DataBuilder {
         RecipeChanges.reset();
         TagChanges.reset();
         for (java.nio.file.Path packRoot : ScriptManager.roots()) {
-            FolderImporter.importInto(packRoot.resolve("data"), data);
+            FolderImporter.importInto(packRoot.resolve("data"), data, true);
         }
         Scheduler.reset();
         PersistentBinding.resetCache();

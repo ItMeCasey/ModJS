@@ -20,6 +20,15 @@ public final class FolderImporter {
     }
 
     public static int importInto(Path root, GeneratedData data) {
+        return importInto(root, data, false);
+    }
+
+    /**
+     * Copies every file under {@code <root>/<namespace>/}. With {@code dataFolders} the root is a data root, and a structure folder
+     * written in the other spelling ({@code structure} on 1.20.1, {@code structures} from 1.21) is renamed to the one this build reads.
+     * Files are copied as bytes, so binary files such as structure {@code .nbt} work.
+     */
+    public static int importInto(Path root, GeneratedData data, boolean dataFolders) {
         if (!Files.isDirectory(root)) {
             return 0;
         }
@@ -30,6 +39,9 @@ public final class FolderImporter {
                 try (Stream<Path> files = Files.walk(namespaceDir)) {
                     for (Path file : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
                         String relative = namespaceDir.relativize(file).toString().replace('\\', '/');
+                        if (dataFolders) {
+                            relative = com.itmecasey.modjs.worldcraft.StructureOptions.structureFolderPath(relative, com.itmecasey.modjs.format.DataFolders.isPlural());
+                        }
                         data.putBytes(namespace, relative, Files.readAllBytes(file));
                         count++;
                     }

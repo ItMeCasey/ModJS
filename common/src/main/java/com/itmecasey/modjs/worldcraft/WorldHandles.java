@@ -105,6 +105,19 @@ public final class WorldHandles {
             return false;
         }
 
+        /**
+         * Places a structure template (a standard structure NBT file the game can read) with its minimum corner at the position and returns
+         * whether anything was placed. Throws {@link IllegalArgumentException} for an unknown id. {@code id} is a full id ({@code modjs:ruins}).
+         */
+        default boolean placeStructure(String id, int x, int y, int z, StructureOptions options) {
+            throw new UnsupportedOperationException("placeStructure is not available in this build yet");
+        }
+
+        /** The unrotated size of a structure template as {x, y, z}. Throws {@link IllegalArgumentException} for an unknown id. */
+        default int[] structureSize(String id) {
+            throw new UnsupportedOperationException("structureSize is not available in this build yet");
+        }
+
         /** The dimension id ({@code minecraft:overworld}). */
         default String dimension() {
             return null;

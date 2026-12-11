@@ -2,6 +2,7 @@
 
 ## 2026.12.6
 
+- `Platform.supports('enchantment')` says whether this build supports a ModJS feature, `Platform.features()` returns a script array of `{ id, supported, note }` for every feature, and `/modjs features` prints the same list (everyone can run it). An unknown id is an error that names it and the nearest ids. The "not supported on this build" error for enchantments on 1.20.1 is built from the same data. Shared code in `common`; every build has the command.
 - A block model or blockstate file a pack ships for a scripted block (`assets/<namespace>/models/block/<id>.json`, `blockstates/<id>.json`) now wins over the generated one. A block with the `orientable` model keeps its `facing` property and rotation, so a pack can give it a fully custom look (a low belt, a stair-like shape) without losing the way it turns to face the player. NeoForge 26.2 build; the code is in `common`.
 
 ## 2026.12.5

@@ -46,10 +46,7 @@ public final class EnchantmentBuilderJS {
     private boolean tradeable = true;
 
     EnchantmentBuilderJS(String rawId) {
-        if (!com.itmecasey.modjs.script.PlatformBinding.atLeast(1, 21)) {
-            throw Context.reportRuntimeError("Enchantments are data-driven from Minecraft 1.21 on; this is Minecraft "
-                + new com.itmecasey.modjs.script.PlatformBinding().getMcVersion() + ", so StartupEvents.registry('enchantment') is not available here");
-        }
+        com.itmecasey.modjs.script.Features.require("enchantment");
         RegistryNames.Id parsed = RegistryNames.parse(rawId);
         this.namespace = parsed.namespace();
         this.id = parsed.path();

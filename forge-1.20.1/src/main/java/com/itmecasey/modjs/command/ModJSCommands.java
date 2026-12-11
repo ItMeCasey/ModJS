@@ -94,6 +94,15 @@ public final class ModJSCommands {
             return 1;
         }));
 
+        root.then(Commands.literal("features").executes(context -> {
+            CommandSourceStack source = context.getSource();
+            java.util.List<String> lines = com.itmecasey.modjs.script.Features.lines(com.itmecasey.modjs.script.Features.current());
+            for (String line : lines) {
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
+            return lines.size() - 1;
+        }));
+
         dispatcher.register(root);
         EventGroups.SERVER.post("commandRegistry", new CommandRegistryEventJS(dispatcher));
     }

@@ -432,6 +432,29 @@ interface LevelAccess {
   /** Sets one state property and keeps the others (value: number, boolean or text). An unknown property or value is an error that lists the choices. Returns whether the state changed. */
   setBlockProperty(x: number, y: number, z: number, name: string, value: number | boolean | string): boolean;
   bonemeal(x: number, y: number, z: number): boolean;
+  /**
+   * Places a structure template (the standard structure NBT file) with its minimum corner at the position; returns true when placed. 'modjs:ruins' reads
+   * data/modjs/structure/ruins.nbt (structures on 1.20.1) from your modjs/data folder, a data pack or a mod; vanilla ids such as 'minecraft:igloo/top' work.
+   * Every chunk it covers must be loaded (see forceLoad). An unknown id or a bad option is an error.
+   */
+  placeStructure(id: string, x: number, y: number, z: number, options?: StructurePlaceOptions): boolean;
+  /** The unrotated size of a structure template; an unknown id is an error. */
+  structureSize(id: string): { x: number; y: number; z: number };
+}
+
+interface StructurePlaceOptions {
+  /** Degrees clockwise. Default 0. */
+  rotation?: 0 | 90 | 180 | 270;
+  /** Default 'none'. */
+  mirror?: 'none' | 'left_right' | 'front_back';
+  /** The chance (0 to 1) that each block is kept. Default 1. */
+  integrity?: number;
+  /** Seed for integrity, so the same seed gives the same ruin. Default: different every time. */
+  seed?: number;
+  /** Skip the entities stored in the template. Default false. */
+  ignoreEntities?: boolean;
+  /** Place the template's air blocks (clearing what is there). Default true; false keeps existing blocks where the template has air. */
+  replaceAir?: boolean;
 }
 
 /** The block under the crosshair (Client.lookingAt). */
@@ -1267,6 +1290,10 @@ declare const Platform: {
   loader: string;
   isClient(): boolean;
   isLoaded(modId: string): boolean;
+  /** Whether this build supports a ModJS feature (see `features()` for the ids). An unknown id is an error naming the nearest ids. */
+  supports(id: string): boolean;
+  /** Every ModJS feature as seen from this build; `note` is empty unless the loader or version differs. */
+  features(): { id: string; supported: boolean; note: string }[];
 };
 
 declare const SECOND: 1000;

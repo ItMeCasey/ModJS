@@ -204,11 +204,20 @@ final class SelfTestExtras {
             recipeTypeChecks(server, level);
             contentTypeChecks(server, level, source);
             blockStateChecks(level);
+            featureChecks();
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
         }
         return failures;
+    }
+
+    /** Platform.supports and Platform.features report what this build supports: enchantments exist from Minecraft 1.21 on. */
+    private static void featureChecks() {
+        check("features: Platform.supports('enchantment') is false", Boolean.FALSE.equals(script("Platform.supports('enchantment')")));
+        check("features: Platform.supports('mob_effect') is true", Boolean.TRUE.equals(script("Platform.supports('mob_effect')")));
+        check("features: Platform.features() is a script array that lists the enchantment as false", Boolean.TRUE.equals(script(
+            "Array.isArray(Platform.features()) && Platform.features().filter(f => f.id === 'enchantment')[0].supported === false")));
     }
 
     /** Mob effects and potions registered from startup scripts: registries, effect ticks and callbacks, the attribute change, and the brewing recipe. */

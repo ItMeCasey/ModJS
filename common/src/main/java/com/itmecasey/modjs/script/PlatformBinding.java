@@ -30,6 +30,51 @@ public final class PlatformBinding {
         }
     }
 
+    /** The configured Minecraft version, for shared code that has no binding instance. */
+    public static String mcVersionValue() {
+        return mcVersion;
+    }
+
+    private final org.mozilla.javascript.Scriptable scope;
+
+    public PlatformBinding() {
+        this(null);
+    }
+
+    /** The scope lets {@link #features()} build real script arrays. */
+    public PlatformBinding(org.mozilla.javascript.Scriptable scope) {
+        this.scope = scope;
+    }
+
+    /** {@code Platform.supports('enchantment')}: whether this build supports the ModJS feature; an unknown id is an error naming the nearest ids. */
+    public boolean supports(String id) {
+        try {
+            return Features.supports(Features.current(), id);
+        } catch (IllegalArgumentException e) {
+            throw org.mozilla.javascript.Context.reportRuntimeError(e.getMessage());
+        }
+    }
+
+    /** {@code Platform.features()}: a script array of {@code { id, supported, note }}, one per ModJS feature. */
+    public Object features() {
+        org.mozilla.javascript.Context cx = org.mozilla.javascript.Context.getCurrentContext();
+        org.mozilla.javascript.Scriptable target = scope;
+        if (cx == null || target == null) {
+            throw new IllegalStateException("Platform.features() needs a script context");
+        }
+        java.util.List<Features.Status> statuses = Features.statuses(Features.current());
+        Object[] rows = new Object[statuses.size()];
+        for (int i = 0; i < rows.length; i++) {
+            Features.Status status = statuses.get(i);
+            org.mozilla.javascript.Scriptable row = cx.newObject(target);
+            org.mozilla.javascript.ScriptableObject.putProperty(row, "id", status.id());
+            org.mozilla.javascript.ScriptableObject.putProperty(row, "supported", status.supported());
+            org.mozilla.javascript.ScriptableObject.putProperty(row, "note", status.note());
+            rows[i] = row;
+        }
+        return cx.newArray(target, rows);
+    }
+
     public String getMcVersion() {
         return mcVersion;
     }

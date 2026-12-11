@@ -14,6 +14,16 @@ public final class DataFolders {
         plural = value;
     }
 
+    /** True on builds that use the old plural folder names (Minecraft 1.20.1). */
+    public static boolean isPlural() {
+        return plural;
+    }
+
+    /** The folder of structure template files: {@code structures} on 1.20.1, {@code structure} from 1.21. */
+    public static String structure() {
+        return plural ? "structures" : "structure";
+    }
+
     public static String recipe() {
         return plural ? "recipes" : "recipe";
     }

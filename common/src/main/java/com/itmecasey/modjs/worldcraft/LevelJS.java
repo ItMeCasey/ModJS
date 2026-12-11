@@ -238,6 +238,59 @@ public final class LevelJS {
         return level.bonemeal(x, y, z);
     }
 
+    /**
+     * Places a structure template with its minimum corner at the position. The id is a structure file the game can read ({@code modjs:ruins}
+     * reads {@code data/modjs/structure/ruins.nbt}; vanilla ids like {@code minecraft:igloo/top} work too). Every chunk the structure covers
+     * must be loaded (use {@link #forceLoad}); otherwise it is an error. Returns whether it was placed.
+     */
+    public boolean placeStructure(String id, int x, int y, int z) {
+        return placeStructure(id, x, y, z, null);
+    }
+
+    /** {@link #placeStructure(String, int, int, int)} with options: {@code {rotation, mirror, integrity, seed, ignoreEntities, replaceAir}}. */
+    public boolean placeStructure(String id, int x, int y, int z, Object options) {
+        writable("placeStructure");
+        String full = StructureOptions.normalizeId(id);
+        StructureOptions parsed = parseOptions(options);
+        int[] size = level.structureSize(full);
+        int width = parsed.swapsAxes() ? size[2] : size[0];
+        int depth = parsed.swapsAxes() ? size[0] : size[2];
+        requireLoaded(full, x, y, z, width, depth);
+        return level.placeStructure(full, x, y, z, parsed);
+    }
+
+    /** The unrotated size of a structure template as {@code {x, y, z}}; an unknown id is an error. */
+    public NativeObject structureSize(String id) {
+        int[] size = level.structureSize(StructureOptions.normalizeId(id));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("x", size[0]);
+        out.put("y", size[1]);
+        out.put("z", size[2]);
+        return ScriptBlockCalls.toObject(out, scope());
+    }
+
+    private static StructureOptions parseOptions(Object options) {
+        if (options == null || options instanceof org.mozilla.javascript.Undefined) {
+            return StructureOptions.defaults();
+        }
+        if (options instanceof Map<?, ?> map) {
+            return StructureOptions.parse(map);
+        }
+        throw new IllegalArgumentException("placeStructure options must be an object like { rotation: 90, integrity: 0.8 }");
+    }
+
+    /** Every chunk the footprint touches must be loaded, so a structure never lands half in unloaded terrain. */
+    private void requireLoaded(String id, int x, int y, int z, int width, int depth) {
+        for (int cx = Math.floorDiv(x, 16); cx <= Math.floorDiv(x + Math.max(width, 1) - 1, 16); cx++) {
+            for (int cz = Math.floorDiv(z, 16); cz <= Math.floorDiv(z + Math.max(depth, 1) - 1, 16); cz++) {
+                if (level.blockId(cx * 16, y, cz * 16) == null) {
+                    throw new IllegalArgumentException("placeStructure " + id + " at " + x + " " + y + " " + z + " reaches chunk " + cx + " " + cz
+                        + ", which is not loaded; load it first (world.forceLoad(" + cx + ", " + cz + ", true))");
+                }
+            }
+        }
+    }
+
     private NativeObject position(int x, int y, int z) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("x", x);

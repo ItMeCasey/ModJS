@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LevelJSTest {
     /** A level made of a map of block ids with a loaded area from 0 to 50 on every axis. */
-    public static final class Fake implements WorldHandles.LevelHandle {
+    public static class Fake implements WorldHandles.LevelHandle {
         public final Map<String, String> blocks = new HashMap<>();
         final List<String> destroyed = new ArrayList<>();
         final List<String> grown = new ArrayList<>();
@@ -234,6 +234,63 @@ public class LevelJSTest {
         // the client's world is read-only
         LevelJS readOnly = new LevelJS(fake, ScriptType.CLIENT, true);
         assertThrows(RuntimeException.class, () -> readOnly.setBlockProperty(1, 2, 3, "age", 1));
+    }
+
+    /** A level with one structure, 4 wide, 2 tall and 6 deep, that records what was placed. */
+    private static final class StructureFake extends Fake {
+        final List<String> placed = new ArrayList<>();
+
+        @Override
+        public int[] structureSize(String id) {
+            if (!id.equals("modjs:ruins")) {
+                throw new IllegalArgumentException("Unknown structure '" + id + "'");
+            }
+            return new int[] {4, 2, 6};
+        }
+
+        @Override
+        public boolean placeStructure(String id, int x, int y, int z, StructureOptions options) {
+            placed.add(id + "@" + x + "," + y + "," + z + " rot=" + options.rotation + " mirror=" + options.mirror + " integrity=" + options.integrity
+                + " seed=" + options.seed + " entities=" + !options.ignoreEntities + " air=" + options.replaceAir);
+            return true;
+        }
+    }
+
+    @Test
+    void placeStructureValidatesAndPassesTheOptions() {
+        StructureFake fake = new StructureFake();
+        LevelJS world = new LevelJS(fake);
+        assertTrue(world.placeStructure("modjs:ruins", 1, 2, 3, null));
+        assertTrue(world.placeStructure("modjs:ruins", 4, 5, 6, new HashMap<String, Object>(Map.of("rotation", 90, "mirror", "left_right", "integrity", 0.5, "seed", 7.0,
+            "ignoreEntities", true, "replaceAir", false))));
+        assertEquals(List.of("modjs:ruins@1,2,3 rot=0 mirror=NONE integrity=1.0 seed=null entities=true air=true",
+            "modjs:ruins@4,5,6 rot=90 mirror=LEFT_RIGHT integrity=0.5 seed=7 entities=false air=false"), fake.placed);
+        NativeObject size = world.structureSize("modjs:ruins");
+        assertEquals(4, ((Number) size.get("x", size)).intValue());
+        assertEquals(6, ((Number) size.get("z", size)).intValue());
+        assertEquals("Unknown structure 'modjs:nope'", assertThrows(IllegalArgumentException.class, () -> world.placeStructure("modjs:nope", 1, 2, 3, null)).getMessage());
+        assertEquals("Unknown structure 'modjs:nope'", assertThrows(IllegalArgumentException.class, () -> world.structureSize("modjs:nope")).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> world.placeStructure("Bad Id", 1, 2, 3, null));
+        assertThrows(IllegalArgumentException.class, () -> world.placeStructure("modjs:ruins", 1, 2, 3, "rot"));
+        assertEquals(2, fake.placed.size());
+        // the read-only client world cannot place
+        assertThrows(RuntimeException.class, () -> new LevelJS(fake, ScriptType.CLIENT, true).placeStructure("modjs:ruins", 1, 2, 3, null));
+        // a build without the feature says so
+        assertThrows(UnsupportedOperationException.class, () -> new LevelJS(new Fake()).placeStructure("modjs:ruins", 1, 2, 3, null));
+    }
+
+    @Test
+    void placeStructureNeedsEveryChunkOfTheRotatedFootprintLoaded() {
+        StructureFake fake = new StructureFake(); // loaded: 0 to 50, which is chunks 0 to 3 (block 48 to 63)
+        LevelJS world = new LevelJS(fake);
+        assertTrue(world.placeStructure("modjs:ruins", 46, 0, 46, null)); // x 46..49, z 46..51: chunk 2 and 3
+        String message = assertThrows(IllegalArgumentException.class, () -> world.placeStructure("modjs:ruins", 62, 0, 10, null)).getMessage(); // x 62..65 reaches chunk 4
+        assertTrue(message.contains("chunk 4 0") && message.contains("not loaded") && message.contains("forceLoad(4, 0, true)"), message);
+        // 4 x 6 at z 60: unrotated it covers z 60..65 (chunk 4); turned 90 degrees it covers z 60..63 (chunk 3 only)
+        String unrotated = assertThrows(IllegalArgumentException.class, () -> world.placeStructure("modjs:ruins", 0, 0, 60, null)).getMessage();
+        assertTrue(unrotated.contains("chunk 0 4"), unrotated);
+        assertTrue(world.placeStructure("modjs:ruins", 0, 0, 60, new HashMap<String, Object>(Map.of("rotation", 90))));
+        assertEquals(2, fake.placed.size());
     }
 
     @Test
