@@ -202,7 +202,7 @@ interface BlockBuilder {
    * Slots, stack limit and synced values. A slot may be `output: true` (nothing is inserted by players or automation), `accepts: [item ids]`
    * or `noExtract: true` (hoppers and pipes cannot take items out; players can). `sides` maps absolute world faces
    * (`down`/`bottom`, `up`/`top`, `north`, `south`, `east`, `west`) to the slot indices that face exposes to hoppers and pipes;
-   * a face that is not listed exposes nothing, and without `sides` every face exposes every slot. NeoForge 26.2 only so far.
+   * a face that is not listed exposes nothing, and without `sides` every face exposes every slot.
    */
   inventory(options: {
     slots: number | { x: number; y: number; accepts?: string[]; output?: boolean; noExtract?: boolean }[];
