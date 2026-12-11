@@ -76,12 +76,12 @@ public final class ContentRegistry {
                     properties.noCollission();
                 }
                 if (b.containerRows() > 0) {
-                    if (b.hasEntity() || b.isOrientable()) {
-                        throw new IllegalStateException("Block '" + b.id() + "' uses container(); use inventory({ slots: ... }) for entities, screens and orientable models");
+                    if (b.hasEntity() || b.isOrientable() || b.hasProperties()) {
+                        throw new IllegalStateException("Block '" + b.id() + "' uses container(); use inventory({ slots: ... }) for entities, screens, orientable models and properties");
                     }
                     return new ContainerBlocks.ContainerBlock(properties, b.containerRows());
                 }
-                if (b.hasEntity() || b.isOrientable() || b.hasShape()) {
+                if (b.hasEntity() || b.isOrientable() || b.hasShape() || b.hasProperties()) {
                     return ScriptBlocks.createBlock(properties, b);
                 }
                 return switch (b.type()) {
@@ -177,6 +177,7 @@ public final class ContentRegistry {
         }
         ProfessionRegistry.register(modBus);
         MobEffectRegistry.register(modBus);
+        RecipeTypeRegistry.register(modBus);
         ScriptSoundsAndParticles.register(modBus);
         EntityRegistry.register(modBus, ITEMS, TAB_ENTRIES);
         MENUS.registerAll(r -> r.register(modBus));

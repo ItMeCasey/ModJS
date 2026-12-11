@@ -199,6 +199,21 @@ public final class UtilsBinding {
         return EntityDamage.hurt(entity, damageType, (float) amount, attacker);
     }
 
+    // -- recipes of script recipe types -----------------------------------------------------------------------------------
+
+    /**
+     * The best recipe of a script recipe type for some items: a list of item ids ({@code "minecraft:cobblestone*4"} stands for four), or null.
+     * The result is {@code {id, type, time, ingredients: [{id|tag, count}], results: [{id, count, chance}], data}}.
+     */
+    public Object findRecipe(String type, Object items) {
+        return com.itmecasey.modjs.recipe.MachineRecipeScripts.find(type, items);
+    }
+
+    /** Every loaded recipe of a script recipe type, in id order, as a script array of the same objects {@code findRecipe} returns. */
+    public Object recipesOfType(String type) {
+        return com.itmecasey.modjs.recipe.MachineRecipeScripts.recipesOfType(type);
+    }
+
     public long currentTimeMillis() {
         return System.currentTimeMillis();
     }

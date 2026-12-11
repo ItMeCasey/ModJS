@@ -51,7 +51,7 @@ import java.util.Map;
 
 /**
  * Blocks made with {@code event.create(...).inventory({...})}, {@code entity()}, {@code onTick}, {@code screen} or
- * {@code model('orientable')}: the block, its block entity (slots, data map, synced values), and the menu behind its screen.
+ * {@code model('orientable')} or {@code property(...)}: the block, its block entity (slots, data map, synced values), and the menu behind its screen.
  */
 public final class ScriptBlocks {
     private static final Property<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -100,9 +100,23 @@ public final class ScriptBlocks {
         ScriptBlock(Properties properties, BlockBuilderJS def) {
             super(properties);
             this.def = def;
-            if (def != null && def.isOrientable()) {
-                registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+            if (def != null && (def.isOrientable() || def.hasProperties())) {
+                BlockState state = stateDefinition.any();
+                if (def.isOrientable()) {
+                    state = state.setValue(FACING, Direction.NORTH);
+                }
+                for (BlockStateProperty declared : def.properties()) {
+                    Property<?> property = stateDefinition.getProperty(declared.name());
+                    if (property != null) {
+                        state = withValue(state, property, declared.defaultValue());
+                    }
+                }
+                registerDefaultState(state);
             }
+        }
+
+        private static <T extends Comparable<T>> BlockState withValue(BlockState state, Property<T> property, String value) {
+            return property.getValue(value).map(v -> state.setValue(property, v)).orElse(state);
         }
 
         BlockBuilderJS definition() {
@@ -114,6 +128,11 @@ public final class ScriptBlocks {
             BlockBuilderJS pending = PENDING.get();
             if (pending != null && pending.isOrientable()) {
                 builder.add(FACING);
+            }
+            if (pending != null) {
+                for (BlockStateProperty declared : pending.properties()) {
+                    builder.add(ScriptStateProperties.create(declared));
+                }
             }
         }
 

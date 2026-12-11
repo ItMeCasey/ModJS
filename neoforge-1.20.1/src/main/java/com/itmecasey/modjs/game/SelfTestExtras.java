@@ -201,7 +201,9 @@ final class SelfTestExtras {
             check("lootDrops: a script added 3 nether stars to a rolled table", stars == 3);
 
             effectChecks(server, level, source);
+            recipeTypeChecks(server, level);
             contentTypeChecks(server, level, source);
+            blockStateChecks(level);
         } catch (RuntimeException e) {
             LOGGER.error("SELFTEST extras threw", e);
             check("extras ran without an exception", false);
@@ -341,7 +343,136 @@ final class SelfTestExtras {
         pig.discard();
     }
 
+    /** Blocks with state properties declared in startup scripts: the block class, the default state, reading and writing states from scripts, and the generated blockstate. */
+    private static void blockStateChecks(ServerLevel level) {
+        ResourceLocation cropId = new ResourceLocation("modjs_test:state_crop");
+        var crop = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(cropId).orElse(null);
+        check("block states: the block with properties is registered", crop != null);
+        if (crop == null) {
+            return;
+        }
+        var defaults = crop.defaultBlockState();
+        java.util.List<String> names = defaults.getProperties().stream().map(p -> p.getName()).sorted().toList();
+        check("block states: the block has the three properties", names.equals(java.util.List.of("age", "lit", "mode")));
+        check("block states: the default state holds the default values", describe(defaults).equals("age=0,lit=false,mode=idle"));
+        check("block states: every combination is a state", crop.getStateDefinition().getPossibleStates().size() == 24);
+        var machine = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(new ResourceLocation("modjs_test:state_machine")).orElse(null);
+        check("block states: an orientable block keeps facing next to its own property", machine != null
+            && machine.defaultBlockState().getProperties().stream().map(p -> p.getName()).sorted().toList().equals(java.util.List.of("facing", "running"))
+            && machine.getStateDefinition().getPossibleStates().size() == 8);
+
+        ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+        com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx -> {
+            ScriptableObject.putProperty(manager.scope(), "statesWorld", Context.javaToJS(
+                new com.itmecasey.modjs.worldcraft.LevelJS(new com.itmecasey.modjs.worldcraft.WorldCraftAdapters.Level(level)), manager.scope()));
+            return null;
+        });
+        check("block states: setBlock with a state string reads back through getBlock", "2|true|idle".equals(String.valueOf(script(
+            "statesWorld.setBlock(10, 100, 10, 'modjs_test:state_crop[age=2,lit=true]');"
+            + " const placed = statesWorld.getBlock(10, 100, 10); [placed.properties.age, placed.properties.lit, placed.properties.mode].join('|')"))));
+        check("block states: the state in the world matches", describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=2,lit=true,mode=idle"));
+        check("block states: setBlockProperty changes one property and keeps the others", Boolean.TRUE.equals(script(
+            "statesWorld.setBlockProperty(10, 100, 10, 'age', 3) && statesWorld.setBlockProperty(10, 100, 10, 'mode', 'active')"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=true,mode=active"));
+        check("block states: setBlockProperty takes a boolean and reports no change for the same value", Boolean.TRUE.equals(script(
+            "statesWorld.setBlockProperty(10, 100, 10, 'lit', false) && !statesWorld.setBlockProperty(10, 100, 10, 'lit', false)"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=false,mode=active"));
+        check("block states: an unknown property is an error that lists the properties", Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'size', 1); false } catch (e) { String(e).indexOf(\"no property 'size'\") >= 0 && String(e).indexOf('age') >= 0 }")));
+        check("block states: an invalid value is an error that lists the values", Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'age', 9); false } catch (e) { String(e).indexOf(\"'9' is not a value of property 'age'\") >= 0 && String(e).indexOf('[0, 1, 2, 3]') >= 0 }"))
+            && Boolean.TRUE.equals(script(
+            "try { statesWorld.setBlockProperty(10, 100, 10, 'mode', 'gone'); false } catch (e) { String(e).indexOf('is not a value of property') >= 0 }"))
+            && describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("age=3,lit=false,mode=active"));
+        check("block states: setBlockProperty works on a vanilla block's property too", Boolean.TRUE.equals(script(
+            "statesWorld.setBlock(11, 100, 10, 'minecraft:wheat[age=1]'); statesWorld.setBlockProperty(11, 100, 10, 'age', 5) && statesWorld.getBlock(11, 100, 10).properties.age === '5'")));
+        level.setBlock(new BlockPos(11, 100, 10), Blocks.AIR.defaultBlockState(), 3);
+        script("statesWorld.setBlock(10, 100, 10, 'modjs_test:state_machine[facing=east,running=true]')");
+        check("block states: an orientable block takes facing and its property in one state string", describe(level.getBlockState(new BlockPos(10, 100, 10))).equals("facing=east,running=true"));
+        level.setBlock(new BlockPos(10, 100, 10), Blocks.AIR.defaultBlockState(), 3);
+
+        com.itmecasey.modjs.pack.GeneratedData assets = new com.itmecasey.modjs.pack.GeneratedData();
+        com.itmecasey.modjs.registry.RegistryManager.writeAssets(assets);
+        String cropState = text(assets.get("modjs_test", "blockstates/state_crop.json"));
+        check("block states: the generated blockstate lists every state and the models they use", cropState.contains("age=0,lit=false,mode=idle") && cropState.contains("age=3,lit=true,mode=broken")
+            && cropState.contains("modjs_test:block/state_crop_ripe") && cropState.contains("modjs_test:block/state_crop_state_1") && cropState.contains("modjs_test:block/state_crop\""));
+        check("block states: the texture model for lit states is generated", text(assets.get("modjs_test", "models/block/state_crop_state_1.json")).contains("state_crop_lit"));
+        String machineState = text(assets.get("modjs_test", "blockstates/state_machine.json"));
+        check("block states: the orientable blockstate keeps the facing rotations with the property", machineState.contains("facing=east,running=true") && machineState.contains("\"y\": 90"));
+    }
+
+    private static String describe(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getProperties().stream().sorted(java.util.Comparator.comparing(p -> p.getName()))
+            .map(p -> p.getName() + "=" + propertyValue(state, p)).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    private static <T extends Comparable<T>> String propertyValue(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.state.properties.Property<T> property) {
+        return property.getName(state.getValue(property));
+    }
+
     private static String text(byte[] bytes) {
         return bytes == null ? "" : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Recipe types registered from startup scripts: registries, recipes loaded into the recipe manager, removal by type, and the lookups machines use. */
+    private static void recipeTypeChecks(MinecraftServer server, ServerLevel level) {
+        ResourceLocation crushing = new ResourceLocation("modjs_test:crushing");
+        ResourceLocation washing = new ResourceLocation("modjs_test:washing");
+        var registries = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE;
+        check("recipe types: the script types are in the recipe type and serializer registries", registries.containsKey(crushing) && registries.containsKey(washing)
+            && net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.containsKey(crushing)
+            && net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.containsKey(washing));
+        java.util.Map<String, com.itmecasey.modjs.registry.ScriptMachineRecipe> loaded = new java.util.TreeMap<>();
+        for (var candidate : server.getRecipeManager().getRecipes()) {
+            if (candidate instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe recipe) {
+                loaded.put(recipe.getId().toString(), recipe);
+            }
+        }
+        check("recipe types: the recipes a script added are in the running recipe manager", loaded.keySet().equals(java.util.Set.of(
+            "modjs_test:crush_gravel", "modjs_test:crush_big", "modjs_test:crush_logs")));
+        var gravel = loaded.get("modjs_test:crush_gravel");
+        check("recipe types: a recipe holds its parsed data", gravel != null && gravel.data().time() == 100 && gravel.data().ingredients().size() == 1
+            && gravel.data().ingredients().get(0).item().equals("minecraft:cobblestone") && gravel.data().ingredients().get(0).count() == 2
+            && gravel.data().results().get(0).id().equals("minecraft:gravel") && gravel.data().results().get(0).count() == 2
+            && gravel.data().data().get("xp").getAsInt() == 3 && gravel.getType() == gravel.kind().type());
+        var logs = loaded.get("modjs_test:crush_logs");
+        check("recipe types: removal by type took the washing recipe out and replaceOutput rewrote a recipe of the type", logs != null
+            && logs.data().results().get(1).id().equals("minecraft:sand") && logs.data().results().get(1).chance() == 0.5
+            && logs.data().ingredients().get(0).isTag() && logs.data().ingredients().get(1).count() == 2
+            && server.getRecipeManager().getRecipes().stream().noneMatch(h -> h.getId().toString().equals("modjs_test:wash_sand")));
+        if (gravel != null) {
+            net.minecraft.world.SimpleContainer two = new net.minecraft.world.SimpleContainer(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 2));
+            net.minecraft.world.SimpleContainer one = new net.minecraft.world.SimpleContainer(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 1));
+            check("recipe types: the recipe matches stacks through the recipe API", gravel.matches(two, level) && !gravel.matches(one, level)
+                && gravel.assemble(two, server.registryAccess()).is(Items.GRAVEL) && gravel.getResultItem(server.registryAccess()).getCount() == 2);
+            @SuppressWarnings("unchecked")
+            var network = (net.minecraft.world.item.crafting.RecipeSerializer<com.itmecasey.modjs.registry.ScriptMachineRecipe>) gravel.getSerializer();
+            var fromJson = network.fromJson(gravel.getId(), gravel.data().toJson());
+            check("recipe types: the serializer reads the recipe back from its JSON", fromJson.data().equals(gravel.data()) && fromJson.getId().equals(gravel.getId()));
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            network.toNetwork(buf, gravel);
+            var decoded = network.fromNetwork(gravel.getId(), buf);
+            check("recipe types: the network round trip keeps the recipe", decoded != null && decoded.data().equals(gravel.data()) && decoded.getId().equals(gravel.getId()));
+        }
+
+        check("recipe types: Utils.findRecipe returns the plain recipe object for matching items", Boolean.TRUE.equals(script(
+            "const r = Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone*2']);"
+            + " r !== null && r.id === 'modjs_test:crush_gravel' && r.type === 'modjs_test:crushing' && r.time === 100 && r.ingredients[0].id === 'minecraft:cobblestone'"
+            + " && r.ingredients[0].count === 2 && r.results[0].id === 'minecraft:gravel' && r.results[0].count === 2 && r.results[0].chance === 1 && r.data.xp === 3 && r.data.tier === 'basic'")));
+        check("recipe types: the first match by recipe id wins and extra items do not matter", Boolean.TRUE.equals(script(
+            "Utils.findRecipe('modjs_test:crushing', ['minecraft:dirt', 'minecraft:cobblestone*5', '', null]).id === 'modjs_test:crush_big'"
+            + " && Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone*3', 'minecraft:cobblestone*3']).id === 'modjs_test:crush_big'")));
+        check("recipe types: tags in the game match and counts are checked", Boolean.TRUE.equals(script(
+            "const t = Utils.findRecipe('modjs_test:crushing', ['minecraft:birch_log', 'minecraft:stick*2']);"
+            + " t !== null && t.id === 'modjs_test:crush_logs' && t.ingredients[0].tag === 'minecraft:logs' && t.results[1].id === 'minecraft:sand' && t.results[1].chance === 0.5")));
+        check("recipe types: Utils.findRecipe returns null when nothing fits", Boolean.TRUE.equals(script(
+            "Utils.findRecipe('modjs_test:crushing', ['minecraft:birch_log', 'minecraft:stick']) === null && Utils.findRecipe('modjs_test:crushing', ['minecraft:cobblestone']) === null"
+            + " && Utils.findRecipe('modjs_test:crushing', []) === null && Utils.findRecipe('modjs_test:crushing', ['minecraft:stone*64']) === null")));
+        check("recipe types: Utils.recipesOfType is a real array in id order", Boolean.TRUE.equals(script(
+            "const all = Utils.recipesOfType('modjs_test:crushing');"
+            + " Array.isArray(all) && all.length === 3 && all.map(x => x.id).join(',') === 'modjs_test:crush_big,modjs_test:crush_gravel,modjs_test:crush_logs'"
+            + " && all[1].data.xp === 3 && Array.isArray(all[2].results) && Array.isArray(Utils.recipesOfType('modjs_test:washing')) && Utils.recipesOfType('modjs_test:washing').length === 0")));
+        check("recipe types: an unknown type is reported", Boolean.TRUE.equals(script(
+            "let reported = ''; try { Utils.findRecipe('modjs_test:nothing', ['minecraft:dirt']); } catch (e) { reported = String(e); } reported.indexOf('Unknown recipe type') >= 0")));
     }
 }
