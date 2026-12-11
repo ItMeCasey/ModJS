@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.12.6
+## 2026.12.7
 
 Everything below is in all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and Forge on 1.20.1 with NeoForge 1.20.1 sharing its jar), except enchantments, which need Minecraft 1.21 or newer.
 
@@ -14,8 +14,10 @@ Everything below is in all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2
 - **`.shape(boxes)` makes a model.** The block's model is generated from the boxes; a model or blockstate file in your pack still wins.
 - **Title screen background `'dirt'`** draws a tiled dirt texture on every build; before it drew a flat dark screen on 26.x and 1.21.1.
 - On Forge, a mob effect's `onRemoved` runs once per removal, after the effect is gone.
-
 - `Platform.supports('enchantment')` says whether this build supports a ModJS feature, `Platform.features()` returns a script array of `{ id, supported, note }` for every feature, and `/modjs features` prints the same list (everyone can run it). An unknown id is an error that names it and the nearest ids. The "not supported on this build" error for enchantments on 1.20.1 is built from the same data. Shared code in `common`; every build has the command.
+
+## 2026.12.6
+
 - A block model or blockstate file a pack ships for a scripted block (`assets/<namespace>/models/block/<id>.json`, `blockstates/<id>.json`) now wins over the generated one. A block with the `orientable` model keeps its `facing` property and rotation, so a pack can give it a fully custom look (a low belt, a stair-like shape) without losing the way it turns to face the player. NeoForge 26.2 build; the code is in `common`.
 
 ## 2026.12.5

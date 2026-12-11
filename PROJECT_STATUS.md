@@ -1,14 +1,20 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-10
-Summary: ModJS 2026.12.4 (NeoForge 26.2 only) is released; the scripted-game features of 2026.12.3 and 2026.12.4 are ported to the other nine builds as 2026.12.5 (built, unit-tested and headless self-tested, not yet in a client or released); ModJS has nine real builds, since 1.20.1 is one Forge jar.
+Updated: 2026-12-11
+Summary: ModJS 2026.12.7 adds mob effects, potions, sound events, particle types, damage types, enchantments, block states, custom recipe types, structure placement, sided item access, shape models, the dirt title background and `Platform.supports` / `/modjs features` to all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and one Forge jar for 1.20.1); built, unit-tested and headless self-tested in CI, not yet looked at in a real client except block states, shapes and the dirt background.
 Spend: none
 
 ## Scripted-game features on every build
-- [x] Port script packs, block entity access, slot rules, block shape, forceLoad, tab removal and button sprites from NeoForge 26.2 to the other nine builds: build, 324 unit tests and the headless self test pass on each (w:4)
-- [ ] Release 2026.12.5 when Casey says so (w:1)
-- [ ] Look at the sprite buttons, tab removal, neighbor and slot rules in a real client on the other builds (w:2)
+- [x] Script packs, block entity access, slot rules, block shape, forceLoad, tab removal and button sprites on every build (2026.12.5) (w:4)
+- [x] Mob effects, potions, sound events, particle types, damage types, enchantments and Utils.hurt on every build; headless self tests pass (2026.12.7) (w:5)
+- [x] Block states, custom recipe types, structure placement and sided item access on every build; headless self tests pass (2026.12.7) (w:5)
+- [x] `.shape()` generates its model, the dirt title background, `Platform.supports` and `/modjs features` on every build (2026.12.7) (w:2)
+- [x] Wiki pages for all of it (mob effects, sound events, particle types, damage types, enchantments, block states, recipe types, structures, feature support, sided access) (w:3)
+- [x] Release 2026.12.7 (w:1)
+- [~] Look at effects, sounds, particles, structures, sided access and recipe types in a real client (block states, shapes and the dirt background were seen) (w:3)
+- [ ] Recipe viewer pages (JEI, REI, EMI, BEI) for custom recipe types (w:3)
+- [ ] Mirror the Forge Gradle plugin on our Maven so CI stops failing on plugin downloads (w:1)
 
 ## Foundation
 - [x] Gradle projects: common/ holds shared code, forge-26.1.2 and forge-1.21.1 each build, pass tests and load in a game-test server (w:4)
