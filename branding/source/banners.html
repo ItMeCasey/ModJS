@@ -227,7 +227,7 @@ const ASSETS = {
     r.append(row);
   }],
 };
-for (const [key, label] of Object.entries({features: "Features", scripts: "How it works", unify: "Unify", dimensions: "Dimensions", client: "Client scripts", install: "Install", faq: "FAQ"})) {
+for (const [key, label] of Object.entries({features: "Features", scripts: "How it works", library: "Script Library", unify: "Unify", dimensions: "Dimensions", client: "Client scripts", install: "Install", faq: "FAQ"})) {
   ASSETS["h_" + key] = [800, 46, (r) => {
     r.style.cssText += "display:flex;align-items:center;gap:14px;padding:0 16px;border-top:2px solid var(--gold)";
     r.append(iconImg(30));

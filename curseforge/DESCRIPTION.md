@@ -36,7 +36,7 @@ Scripts go in three folders inside `modjs/`:
 
 `/modjs hand` prints the id of the item you hold, `/modjs errors` lists script errors and `/modjs trace on` prints every event as it fires. Editors such as VS Code complete every name, because ModJS writes a type file on each launch.
 
-## Script Library (`/modjs library`)
+![Script Library](https://raw.githubusercontent.com/ItMeCasey/ModJS/main/branding/banners/h_library.png)
 
 ModJS ships a built-in, versioned **Script Library** so players and pack makers can turn ready-made features on and off without copying files by hand:
 
