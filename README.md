@@ -28,7 +28,7 @@ On first launch ModJS creates a `modjs/` folder in the game directory with `star
 
 ## Script Library (`/modjs library`)
 
-Run `/modjs library` in-game to browse, enable, disable, update, and configure 21 bundled versioned packages (including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Armor & Durability HUD*, *Death Waypoint*, *Right-Click Harvest*, *Fast Leaf Decay*, *Personal Waypoints*, *Target Mob Health Bar*, *Welcome & Starter Kit*, *Chunk Bounds Viewer*, *Auto-Refill Hand*, and all repository examples). Custom `.zip` or folder packages with a `modjs-pack.json` manifest can also be dropped into `modjs/library/`.
+Run `/modjs library` in-game to browse, enable, disable, update, and configure 25 bundled versioned packages (including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Armor & Durability HUD*, *Death Waypoint*, *Right-Click Harvest*, *Fast Leaf Decay*, *Personal Waypoints*, *Target Mob Health Bar*, *Welcome & Starter Kit*, *Chunk Bounds Viewer*, *Auto-Refill Hand*, *Auto-Equip Armor Stand*, *Crop Trample Prevention*, *Sign Editor*, *Twerk to Grow*, and all repository examples). Custom `.zip` or folder packages with a `modjs-pack.json` manifest can also be dropped into `modjs/library/`.
 
 ## Client scripting and recipe viewers
 

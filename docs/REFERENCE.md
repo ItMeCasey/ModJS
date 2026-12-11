@@ -543,7 +543,7 @@ the same filter.
 `/modjs library` opens the in-game Script Library browser (and exposes `list`, `enable <id>`, `disable <id>`, and `update <id>` subcommands for operators and server consoles).
 
 - **Storage:** Packages live under `modjs/library/<id>/` with enable/version state in `modjs/library/state.json`. User-configured settings stay in `modjs/config/` so package updates never overwrite your config.
-- **Bundled packages:** ModJS ships 21 built-in packages (including `ingame-info`, `vein-miner`, `light-overlay`, `durability-hud`, `death-marker`, `easy-harvest`, `fast-leaf-decay`, `waypoints`, `target-health`, `welcome-kit`, `chunk-bounds`, `inventory-qol`, and all wiki/repo examples).
+- **Bundled packages:** ModJS ships 25 built-in packages (including `ingame-info`, `vein-miner`, `light-overlay`, `durability-hud`, `death-marker`, `easy-harvest`, `fast-leaf-decay`, `waypoints`, `target-health`, `welcome-kit`, `chunk-bounds`, `inventory-qol`, `auto-equip`, `no-crop-trample`, `sign-editor`, `twerk-grow`, and all wiki/repo examples).
 - **Custom `.zip` or folder packages:** Drop a `.zip` or folder containing a `modjs-pack.json` manifest (`id`, `name`, `version`, `description`, `author`, `tags`, `sides`, `requires_restart`, optional `settings_screen`, `files`) plus `startup_scripts/`, `server_scripts/`, `client_scripts/`, `assets/`, or `data/` into `modjs/library/`. Enabled packages are registered as `ScriptManager` roots before startup scripts run.
 - **Reload vs. Restart:** Packages with `requires_restart: false` apply immediately with **Apply & Reload** (`/modjs reload` + client resource reload). Packages that register `startup_scripts` or `ClientEvents.keyBindings` note when a game restart is needed.
 

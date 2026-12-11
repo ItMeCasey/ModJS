@@ -41,9 +41,9 @@ Scripts go in three folders inside `modjs/`:
 ModJS ships a built-in, versioned **Script Library** so players and pack makers can turn ready-made features on and off without copying files by hand:
 
 - **In-game browser:** Run `/modjs library` to open the library screen, filter packages, check versions and side tags (`client`, `server`, `startup`), toggle packages on or off, open a package's own settings page, and apply hot-reloadable changes with **Apply & Reload**.
-- **21 bundled packages out of the box:**
+- **25 bundled packages out of the box:**
   - **HUD & Overlays:** *InGame Info HUD* (coordinates, biome, light, time, FPS, gear, target block + in-game settings screen on `O`), *Armor & Durability HUD*, *Target Mob Health Bar*, *Light Level Overlay* (`F7`), *Chunk Bounds Viewer* (`F9`), *World Block Overlays*.
-  - **Gameplay & QoL:** *Vein Miner* (hold `` ` `` to outline and mine connected logs), *Right-Click Harvest*, *Fast Leaf Decay*, *Auto-Refill Hand*, *Death Waypoint* (`K` to clear), *Personal Waypoints* (`M`), *Welcome & Starter Kit*.
+  - **Gameplay & QoL:** *Vein Miner* (hold `` ` `` to outline and mine connected logs), *Right-Click Harvest*, *Fast Leaf Decay*, *Auto-Refill Hand*, *Auto-Equip Armor Stand* (shift+right-click to swap armor), *Crop Trample Prevention*, *Sign Editor* (right-click to edit signs directly), *Twerk to Grow* (sneak to bonemeal crops/trees), *Death Waypoint* (`K` to clear), *Personal Waypoints* (`M`), *Welcome & Starter Kit*.
   - **Modding Examples:** *Block & Entity Info*, *Simple HUD & Keybinds*, *Typed Config Example*, *Custom Mobs Example*, *Custom Namespaces*, *Registry Showcase*, *Villager Trades*, *In-World Crafting*.
 - **Versioned packages & custom packs:** Drop your own `.zip` or folder containing a `modjs-pack.json` manifest into `modjs/library/` to distribute reusable script + asset/data packs. Updates replace package files cleanly while preserving your `modjs/config/` settings.
 
