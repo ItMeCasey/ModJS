@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.10 (NeoForge builds and the Forge 1.20.1 jar)
+
+- Fixed: the game crashed during startup with a `NullPointerException` in "Config loading" when `config/modjs-common.toml` existed without the `unify.inputs` value, for example a trimmed file shipped with a modpack. The missing value now takes its default.
+- The other Forge builds (1.21.1, 26.1.2, 26.2, 26.3) are unchanged and stay at 2026.12.9.
+
 ## 2026.12.7
 
 Everything below is in all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and Forge on 1.20.1 with NeoForge 1.20.1 sharing its jar), except enchantments, which need Minecraft 1.21 or newer.

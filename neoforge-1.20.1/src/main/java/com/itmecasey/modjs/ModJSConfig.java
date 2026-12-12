@@ -57,7 +57,7 @@ final class ModJSConfig {
     private static ForgeConfigSpec.ConfigValue<?> define(ForgeConfigSpec.Builder builder, Setting setting) {
         return switch (setting.type()) {
             case BOOLEAN -> builder.define(setting.key(), (boolean) (Boolean) setting.fallback());
-            case CHOICE -> builder.defineInList(setting.key(), (String) setting.fallback(), setting.choices());
+            case CHOICE -> builder.defineInList(setting.key(), (String) setting.fallback(), new ArrayList<>(setting.choices()));
             default -> builder.defineListAllowEmpty(setting.key(), (List<String>) setting.fallback(), item -> item instanceof String);
         };
     }
