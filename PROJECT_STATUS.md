@@ -1,12 +1,12 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-11
+Updated: 2026-12-12
 Summary: ModJS 2026.12.7 adds mob effects, potions, sound events, particle types, damage types, enchantments, block states, custom recipe types, structure placement, sided item access, shape models, the dirt title background and `Platform.supports` / `/modjs features` to all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and one Forge jar for 1.20.1); built, unit-tested and headless self-tested in CI, not yet looked at in a real client except block states, shapes and the dirt background.
 Spend: none
 
 ## Fixes
-- [ ] 2026.12.10: NeoForge startup crash on a partial modjs-common.toml, released (NeoForge builds and the Forge 1.20.1 jar) (w:2)
+- [x] 2026.12.10: NeoForge startup crash on a partial modjs-common.toml, released (NeoForge builds and the Forge 1.20.1 jar) (w:2)
 
 ## Scripted-game features on every build
 - [x] Script packs, block entity access, slot rules, block shape, forceLoad, tab removal and button sprites on every build (2026.12.5) (w:4)
