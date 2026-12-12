@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.11 (NeoForge and Forge 26.3)
+
+- Fixed: left-clicking a row in the script library screen did not select it. Minecraft 26.3 numbers the mouse buttons 1 (left), 2 (middle) and 3 (right).
+
 ## 2026.12.10 (NeoForge builds and the Forge 1.20.1 jar)
 
 - Fixed: the game crashed during startup with a `NullPointerException` in "Config loading" when `config/modjs-common.toml` existed without the `unify.inputs` value, for example a trimmed file shipped with a modpack. The missing value now takes its default.

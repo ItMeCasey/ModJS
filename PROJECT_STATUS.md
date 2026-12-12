@@ -6,6 +6,7 @@ Summary: ModJS 2026.12.7 adds mob effects, potions, sound events, particle types
 Spend: none
 
 ## Fixes
+- [~] 2026.12.11 (Forge and NeoForge 26.3): script library rows respond to left click; compiled, not tried in a client, not released (w:1)
 - [x] 2026.12.10: NeoForge startup crash on a partial modjs-common.toml, released (NeoForge builds and the Forge 1.20.1 jar) (w:2)
 
 ## Scripted-game features on every build

@@ -200,7 +200,7 @@ public final class ScriptLibraryScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() == 0 && mouseX >= listX && mouseX <= listX + listW && mouseY >= listY && mouseY <= listY + listH) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && mouseX >= listX && mouseX <= listX + listW && mouseY >= listY && mouseY <= listY + listH) {
             int idx = (int) ((mouseY - listY + scrollOffset) / ROW_HEIGHT);
             if (idx >= 0 && idx < filteredEntries.size()) {
                 selectedId = filteredEntries.get(idx).id();
