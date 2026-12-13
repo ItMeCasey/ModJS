@@ -7,8 +7,9 @@ Spend: none
 
 ## Fixes
 - [x] 2026.12.12 (all builds): a broken file in the ModJS data pack, or one naming something that does not exist, is left out with a log line and script error instead of stopping every world from loading; unit and headless self tests pass on all ten modules (w:3)
-- [~] 2026.12.12 release jars: mixin wiring checked in the jars, not started on an installed server or client; not released (w:1)
-- [~] 2026.12.11 (Forge and NeoForge 26.3): script library rows respond to left click; compiled, not tried in a client, not released (w:1)
+- [x] 2026.12.12 released: GitHub pre-release and nine CurseForge beta files (2026-12-13) (w:1)
+- [ ] Start a 2026.12.12 release jar on an installed server or client (mixin wiring was checked in the jars only) (w:1)
+- [~] 2026.12.11 (Forge and NeoForge 26.3): script library rows respond to left click; compiled, not tried in a client; released in 2026.12.12 (w:1)
 - [x] 2026.12.10: NeoForge startup crash on a partial modjs-common.toml, released (NeoForge builds and the Forge 1.20.1 jar) (w:2)
 
 ## Scripted-game features on every build
