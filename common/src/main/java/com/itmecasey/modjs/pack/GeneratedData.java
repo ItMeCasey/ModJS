@@ -49,6 +49,13 @@ public final class GeneratedData {
         return files.remove(namespace + "/" + path) != null;
     }
 
+    /** Every file, as {@code namespace/path} keys. */
+    public java.util.List<String> keys() {
+        synchronized (files) {
+            return new java.util.ArrayList<>(files.keySet());
+        }
+    }
+
     public int size() {
         return files.size();
     }

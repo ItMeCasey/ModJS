@@ -17,6 +17,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/legacy/java'
+        resources.srcDir '../mixins/legacy/resources'
         resources.srcDir '../common/src/main/resources'
     }
     test {

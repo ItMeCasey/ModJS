@@ -39,6 +39,7 @@ public final class SelfTest {
         if (!Boolean.getBoolean("modjs.selftest")) {
             return;
         }
+        BrokenDataSelfTest.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
     }
 
@@ -622,6 +623,7 @@ public final class SelfTest {
             && "Self Test Amplified".equals(worldTypeLang.get("generator.modjs.selftest_amp").getAsString()));
 
         failures += SelfTestExtras.run(server);
+        failures += BrokenDataSelfTest.run();
         LOGGER.info("SELFTEST DONE failures={}", failures);
         server.halt(false);
     }

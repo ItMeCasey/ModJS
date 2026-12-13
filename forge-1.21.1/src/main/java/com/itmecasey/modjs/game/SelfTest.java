@@ -38,6 +38,7 @@ public final class SelfTest {
         if (!Boolean.getBoolean("modjs.selftest")) {
             return;
         }
+        BrokenDataSelfTest.register();
         // The 1.21.1 game test server only starts when a test exists, so the checks run inside one; see SelfTestCases.
     }
 
@@ -613,6 +614,7 @@ public final class SelfTest {
             && "Self Test Amplified".equals(worldTypeLang.get("generator.modjs.selftest_amp").getAsString()));
 
         failures += SelfTestExtras.run(server);
+        failures += BrokenDataSelfTest.run();
         LOGGER.info("SELFTEST DONE failures={}", failures);
     }
 

@@ -10,6 +10,7 @@ Writes `matrix=<json>` and `any=true|false` to $GITHUB_OUTPUT (and prints them).
 How ModJS shares code (checked against every module's build.gradle):
   <loader>-<mc>/     one module, its own folder
   common/            compiled into every module (java, resources, unit tests)
+mixins/<kind>/     the registry loader mixin: legacy (1.x modules), forge26 and neo26
   libs/smwti-api-<mc>.jar   compileOnly for the two modules of that Minecraft version
   smoke-test/        copied into every module's game test server run (build workflow self test)
   examples/          read by the unit tests of every module (ExampleScriptsSyntaxTest, RegistryExampleTest)
@@ -79,6 +80,13 @@ def affected(path):
         picked = {top}
         if path.startswith("forge-1.20.1/src/main/java/"):
             picked.add("neoforge-1.20.1")  # the parity check compares both 1.20.1 source trees
+        return picked
+    if top == "mixins":
+        parts = path.split("/")
+        kind = parts[1] if len(parts) > 2 else ""
+        picked = {"legacy": {n for n in NAMES if "-1." in n},
+                  "forge26": {n for n in NAMES if n.startswith("forge-26.")},
+                  "neo26": {n for n in NAMES if n.startswith("neoforge-26.")}}.get(kind, set(NAMES))
         return picked
     if top in ("common", "smoke-test", "examples"):
         return set(NAMES)

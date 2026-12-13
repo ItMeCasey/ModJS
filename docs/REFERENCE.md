@@ -23,6 +23,8 @@ Extras: `ServerEvents.recipes.once(handler)`, `.priority(10, handler)` (higher r
 Call `event.cancel()` in a cancellable event to stop the action. A script error is logged, shown by `/modjs errors`,
 and never stops other scripts.
 
+A file in `modjs/data` (or written by a script) that would stop the world from loading is left out instead: one that does not parse or validate (for example it names an item that is not registered), or one that refers to an id or tag that does not exist. Files that depend on a file left out go with it, and advancement children go with their parent. The log and the script errors name each one. Other packs are not touched, so a broken file from another pack still stops the load.
+
 ## Commands
 
 | Command | Who | What |

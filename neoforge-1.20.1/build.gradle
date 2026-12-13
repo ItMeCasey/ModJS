@@ -17,6 +17,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/legacy/java'
+        resources.srcDir '../mixins/legacy/resources'
         resources.srcDir '../common/src/main/resources'
     }
     test {
@@ -34,6 +36,7 @@ runs {
     configureEach {
         workingDirectory = project.file('run')
         modSource sourceSets.main
+        programArgument '--mixin.config=modjs.mixins.json'
         // Libraries (Rhino) must be on the game's module path in dev runs.
         dependencies {
             runtime project.configurations.library
@@ -61,6 +64,11 @@ runs {
         systemProperty 'forge.enabledGameTestNamespaces', mod_id
         programArgument '--nogui'
     }
+}
+
+// Forge finds mixins by this manifest entry (not by mods.toml); without it none of them load
+tasks.withType(Jar).configureEach {
+    manifest { attributes('MixinConfigs': 'modjs.mixins.json') }
 }
 
 repositories {

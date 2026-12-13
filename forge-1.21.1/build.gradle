@@ -18,6 +18,8 @@ java {
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/legacy/java'
+        resources.srcDir '../mixins/legacy/resources'
         resources.srcDir '../common/src/main/resources'
         resources.srcDir 'src/generated/resources'
     }
@@ -39,6 +41,7 @@ minecraft {
         configureEach {
             workingDirectory project.file('run')
             property 'eventbus.api.strictRuntimeChecks', 'true'
+            args '--mixin.config=modjs.mixins.json'
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -70,6 +73,11 @@ minecraft {
 
 // Ships Rhino inside the mod jar so players do not need to install it.
 jarJar.enable()
+
+// Forge finds mixins by this manifest entry (not by mods.toml); without it none of them load
+tasks.withType(Jar).configureEach {
+    manifest { attributes('MixinConfigs': 'modjs.mixins.json') }
+}
 
 repositories {
     // Our private Maven mirror first (CI hits public-repo rate limits); the public repositories below stay as the fallback.

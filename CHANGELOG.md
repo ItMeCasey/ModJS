@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.12 (all builds)
+
+- Fixed: one broken file in `modjs/data` (or one written by a script) could stop every world from loading, for example an advancement naming an item from a mod that is not installed, or a worldgen file naming something that does not exist. The game now loads the world without that file. The log and the server script errors name each file left out and why. Files that depend on it are left out too (advancement children, and anything that refers to it). If the broken file replaced one of the game's or another pack's, that one is used instead. Other packs are not touched.
+
 ## 2026.12.11 (NeoForge and Forge 26.3)
 
 - Fixed: left-clicking a row in the script library screen did not select it. Minecraft 26.3 numbers the mouse buttons 1 (left), 2 (middle) and 3 (right).

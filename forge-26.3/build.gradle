@@ -20,6 +20,8 @@ java {
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/forge26/java'
+        resources.srcDir '../mixins/forge26/resources'
         resources.srcDir '../common/src/main/resources'
         resources.srcDir 'src/generated/resources'
     }
@@ -36,6 +38,7 @@ minecraft {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
             systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            args '--mixin.config=modjs.mixins.json'
         }
 
         register('client') {
@@ -66,6 +69,11 @@ jarJar.register {
 
 tasks.named('jar', Jar) {
     archiveClassifier = 'slim'
+}
+
+// Forge finds mixins by this manifest entry (not by mods.toml); without it none of them load
+tasks.withType(Jar).configureEach {
+    manifest { attributes('MixinConfigs': 'modjs.mixins.json') }
 }
 
 repositories {
