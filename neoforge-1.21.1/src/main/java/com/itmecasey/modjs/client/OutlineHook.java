@@ -50,6 +50,12 @@ public final class OutlineHook {
             public void segment(double x0, double y0, double z0, double x1, double y1, double z1, int line, float width, boolean through) {
                 (through ? seen : front).add(new double[] {1, x0 - cam.x, y0 - cam.y, z0 - cam.z, x1 - cam.x, y1 - cam.y, z1 - cam.z, line, 0});
             }
+
+            @Override
+            public void markerStroke(double x0, double y0, double z0, double x1, double y1, double z1,
+                                     int line, boolean through) {
+                (through ? seen : front).add(new double[] {2, x0 - cam.x, y0 - cam.y, z0 - cam.z, x1 - cam.x, y1 - cam.y, z1 - cam.z, line, 0});
+            }
         }, cam.x, cam.y, cam.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack stack = event.getPoseStack();
@@ -74,15 +80,31 @@ public final class OutlineHook {
             }
         }
         buffers.endBatch(RenderType.debugFilledBox());
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (double[] b : boxes) {
             int line = (int) b[7];
             if ((line >>> 24) != 0) {
-                // a merged-outline edge is a box with no thickness: the game draws its twelve (overlapping) edges
-                LevelRenderer.renderLineBox(stack, lines, b[1], b[2], b[3], b[4], b[5], b[6],
-                    ((line >> 16) & 0xFF) / 255.0f, ((line >> 8) & 0xFF) / 255.0f, (line & 0xFF) / 255.0f, ((line >>> 24) & 0xFF) / 255.0f);
+                VertexConsumer lines = buffers.getBuffer(b[0] == 2 ? MarkerLines.TYPE : RenderType.lines());
+                if (b[0] == 0) {
+                    LevelRenderer.renderLineBox(stack, lines, b[1], b[2], b[3], b[4], b[5], b[6],
+                        ((line >> 16) & 0xFF) / 255.0f, ((line >> 8) & 0xFF) / 255.0f, (line & 0xFF) / 255.0f, ((line >>> 24) & 0xFF) / 255.0f);
+                } else {
+                    float dx = (float) (b[4] - b[1]);
+                    float dy = (float) (b[5] - b[2]);
+                    float dz = (float) (b[6] - b[3]);
+                    float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (length == 0) continue;
+                    float nx = dx / length;
+                    float ny = dy / length;
+                    float nz = dz / length;
+                    PoseStack.Pose pose = stack.last();
+                    lines.addVertex(pose, (float) b[1], (float) b[2], (float) b[3])
+                        .setColor(line).setNormal(pose, nx, ny, nz);
+                    lines.addVertex(pose, (float) b[4], (float) b[5], (float) b[6])
+                        .setColor(line).setNormal(pose, nx, ny, nz);
+                }
             }
         }
         buffers.endBatch(RenderType.lines());
+        buffers.endBatch(MarkerLines.TYPE);
     }
 }

@@ -45,7 +45,7 @@ class OutlinesTest {
 
             @Override
             public void segment(double x0, double y0, double z0, double x1, double y1, double z1, int line, float width, boolean through) {
-                segments.add(new double[] {x0, y0, z0, x1, y1, z1, line});
+                segments.add(new double[] {x0, y0, z0, x1, y1, z1, line, width});
             }
         }, cx, cy, cz);
     }
@@ -69,6 +69,64 @@ class OutlinesTest {
         assertEquals(3.0f, first.width());
         assertTrue(first.through());
         WorldOutlines.clear();
+    }
+
+    @Test
+    void groundMarkersDrawColoredStrokesInsteadOfBoxesAndSwitchStyles() {
+        WorldOutlines.clear();
+        try {
+            List<Box> boxes = new ArrayList<>();
+            List<double[]> strokes = new ArrayList<>();
+            List<NativeObject> blocks = List.of(pos(0, 64, 0));
+            WorldOutlines.put("light", blocks, options("marker", "X", "color", "#ffcc33", "width", 2));
+            draw(boxes, strokes, 0.5, 65, 4);
+            assertTrue(boxes.isEmpty());
+            assertEquals(2, strokes.size());
+            double[] first = strokes.get(0);
+            assertEquals(64.03, first[1], 0.0001);
+            assertEquals(64.03, first[4], 0.0001);
+            assertEquals(0xFFFFCC33, (int) first[6]);
+            assertEquals(2.0, first[7]);
+            assertTrue(first[0] < first[3] && first[2] < first[5]);
+
+            strokes.clear();
+            WorldOutlines.put("light", blocks, options("marker", "0"));
+            draw(boxes, strokes, 0.5, 65, 4);
+            assertTrue(boxes.isEmpty());
+            assertEquals(4, strokes.size());
+        } finally {
+            WorldOutlines.clear();
+        }
+    }
+
+    @Test
+    void worldLinesCullByTheirExtentAndCanBeReplacedAndRemoved() {
+        WorldOutlines.clear();
+        try {
+            Overlay.Binding overlay = new Overlay.Binding();
+            overlay.lines("chunk", List.of(List.of(0, -64, 0, 0, 320, 0), List.of(500, 0, 0, 501, 0, 0)),
+                options("color", "#ff3333", "width", 2.5));
+            List<Box> boxes = new ArrayList<>();
+            List<double[]> strokes = new ArrayList<>();
+            draw(boxes, strokes, 1, -60, 1);
+            assertTrue(boxes.isEmpty());
+            assertEquals(1, strokes.size());
+            assertEquals(-64.0, strokes.get(0)[1]);
+            assertEquals(320.0, strokes.get(0)[4]);
+            assertEquals(0xFFFF3333, (int) strokes.get(0)[6]);
+            assertEquals(2.5, strokes.get(0)[7]);
+
+            overlay.lines("chunk", List.of(List.of(0, 64, 0, 16, 64, 0)), options("color", "#ffdd33"));
+            strokes.clear();
+            draw(boxes, strokes, 1, 64, 1);
+            assertEquals(1, strokes.size());
+            assertEquals(16.0, strokes.get(0)[3]);
+            assertEquals(0xFFFFDD33, (int) strokes.get(0)[6]);
+            assertTrue(overlay.removeOutline("chunk"));
+            assertFalse(WorldOutlines.any());
+        } finally {
+            WorldOutlines.clear();
+        }
     }
 
     @Test

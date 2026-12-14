@@ -55,10 +55,24 @@ class ScriptLibraryTest {
         assertTrue(ScriptLibrary.get("ingame-info").enabled());
 
         // Disable ingame-info
+        Path script = tempDir.resolve("library/ingame-info/client_scripts/ingame_info.js");
+        Files.writeString(script, "// user edit");
+        Files.createDirectories(tempDir.resolve("config"));
+        Path config = tempDir.resolve("config/ingame_info-client.toml");
+        Files.writeString(config, "enabled = false");
         ScriptLibrary.Entry disabled = ScriptLibrary.disable("ingame-info");
         assertFalse(disabled.enabled());
+        assertFalse(disabled.installed());
         assertFalse(ScriptManager.roots().contains(tempDir.resolve("library/ingame-info")));
-        assertTrue(Files.exists(tempDir.resolve("library/ingame-info/client_scripts/ingame_info.js")));
+        assertFalse(Files.exists(script));
+        assertEquals("// user edit", Files.readString(disabled.rootPath().resolve("client_scripts/ingame_info.js")));
+        assertEquals("enabled = false", Files.readString(config));
+
+        ScriptLibrary.init();
+        assertFalse(ScriptLibrary.get("ingame-info").enabled());
+        assertTrue(ScriptLibrary.enable("ingame-info").installed());
+        assertEquals("// user edit", Files.readString(script));
+        assertEquals("enabled = false", Files.readString(config));
 
         // Drop a custom zip package
         Path zipPath = tempDir.resolve("library/custom-pack-1.2.0.zip");
@@ -85,6 +99,16 @@ class ScriptLibraryTest {
         assertNotNull(custom);
         assertEquals("1.2.0", custom.manifest().version());
         assertTrue(custom.enabled());
-        assertTrue(Files.exists(tempDir.resolve("library/custom-pack/server_scripts/hello.js")));
+        Path customScript = tempDir.resolve("library/custom-pack/server_scripts/hello.js");
+        assertTrue(Files.exists(customScript));
+        Files.writeString(customScript, "// custom user edit");
+
+        ScriptLibrary.disable("custom-pack");
+        ScriptLibrary.init();
+        assertFalse(ScriptLibrary.get("custom-pack").installed());
+        assertFalse(Files.exists(customScript), "The original zip must not reinstall a disabled package");
+        assertFalse(ScriptManager.roots().contains(tempDir.resolve("library/custom-pack")));
+        assertTrue(ScriptLibrary.enable("custom-pack").enabled());
+        assertEquals("// custom user edit", Files.readString(customScript));
     }
 }

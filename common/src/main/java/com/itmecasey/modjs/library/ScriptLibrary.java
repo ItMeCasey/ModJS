@@ -63,6 +63,10 @@ public final class ScriptLibrary {
         return ScriptManager.root().resolve("library");
     }
 
+    private static Path disabledDir() {
+        return ScriptManager.root().resolve("disabled-library");
+    }
+
     public static Path stateFile() {
         return libraryDir().resolve("state.json");
     }
@@ -146,21 +150,25 @@ public final class ScriptLibrary {
         ensureInitialized();
         unpackDroppedZips();
         Map<String, PackageManifest> bundled = loadBundledCatalog();
-        Map<String, PackageManifest> local = loadLocalPackages();
+        Map<String, PackageManifest> local = loadLocalPackages(libraryDir());
+        Map<String, PackageManifest> disabled = loadLocalPackages(disabledDir());
 
         Set<String> allIds = new LinkedHashSet<>();
         allIds.addAll(bundled.keySet());
         allIds.addAll(local.keySet());
+        allIds.addAll(disabled.keySet());
 
         List<Entry> entries = new ArrayList<>(allIds.size());
         for (String id : allIds) {
             PackageManifest b = bundled.get(id);
             PackageManifest l = local.get(id);
             boolean installed = l != null;
-            PackageManifest active = installed ? l : b;
-            boolean enabled = ENABLED.contains(id) && installed;
-            boolean updateAvailable = installed && b != null && PackageManifest.compareVersion(b.version(), l.version()) > 0;
-            entries.add(new Entry(active, b, installed, enabled, updateAvailable, libraryDir().resolve(id)));
+            PackageManifest saved = installed ? l : disabled.get(id);
+            PackageManifest manifest = saved == null ? b : saved;
+            boolean enabled = installed && ENABLED.contains(id);
+            boolean updateAvailable = saved != null && b != null && PackageManifest.compareVersion(b.version(), saved.version()) > 0;
+            Path root = !installed && saved != null ? disabledDir() : libraryDir();
+            entries.add(new Entry(manifest, b, installed, enabled, updateAvailable, root.resolve(id)));
         }
         return Collections.unmodifiableList(entries);
     }
@@ -181,8 +189,12 @@ public final class ScriptLibrary {
         if (entry == null) {
             throw new IllegalArgumentException("Unknown library package: " + id);
         }
-        if (!entry.installed() && entry.bundledManifest() != null) {
-            extractBundledPackage(entry.bundledManifest());
+        if (!entry.installed()) {
+            if (entry.rootPath().getParent().equals(disabledDir())) {
+                movePackage(id, disabledDir(), libraryDir());
+            } else if (entry.bundledManifest() != null) {
+                extractBundledPackage(entry.bundledManifest(), libraryDir());
+            }
         }
         ENABLED.add(id);
         if (entry.manifest().requiresRestart()) {
@@ -193,11 +205,17 @@ public final class ScriptLibrary {
         return get(id);
     }
 
-    /** Disables a package without deleting its files or config. */
+    /** Removes the package from the active library and keeps a recoverable copy. */
     public static synchronized Entry disable(String id) {
         ensureInitialized();
         Entry entry = get(id);
-        if (entry != null && entry.manifest().requiresRestart()) {
+        if (entry == null) {
+            throw new IllegalArgumentException("Unknown library package: " + id);
+        }
+        if (entry.installed()) {
+            movePackage(id, libraryDir(), disabledDir());
+        }
+        if (entry.manifest().requiresRestart()) {
             restartNeeded = true;
         }
         ENABLED.remove(id);
@@ -213,7 +231,7 @@ public final class ScriptLibrary {
         if (entry == null || entry.bundledManifest() == null) {
             throw new IllegalArgumentException("No bundled update available for: " + id);
         }
-        extractBundledPackage(entry.bundledManifest());
+        extractBundledPackage(entry.bundledManifest(), entry.rootPath().getParent());
         if (entry.bundledManifest().requiresRestart()) {
             restartNeeded = true;
         }
@@ -260,22 +278,27 @@ public final class ScriptLibrary {
         return map;
     }
 
-    private static Map<String, PackageManifest> loadLocalPackages() {
+    private static Map<String, PackageManifest> loadLocalPackages(Path dir) {
         Map<String, PackageManifest> map = new LinkedHashMap<>();
-        Path dir = libraryDir();
         if (!Files.isDirectory(dir)) {
             return map;
         }
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            Path expectedDir = ScriptManager.root().toRealPath().resolve(dir.getFileName());
+            if (!dir.toRealPath().equals(expectedDir)) {
+                return map;
+            }
             for (Path child : stream) {
-                if (!Files.isDirectory(child)) {
+                if (!Files.isDirectory(child) || !child.toRealPath().equals(expectedDir.resolve(child.getFileName()))) {
                     continue;
                 }
                 Path manifestFile = child.resolve("modjs-pack.json");
                 if (Files.exists(manifestFile)) {
                     try {
                         PackageManifest m = PackageManifest.parse(Files.readString(manifestFile, StandardCharsets.UTF_8));
-                        map.put(m.id(), m);
+                        if (m.id().equals(child.getFileName().toString())) {
+                            map.put(m.id(), m);
+                        }
                     } catch (Exception e) {
                         LOGGER.warn("Invalid package manifest {}: {}", manifestFile, e.getMessage());
                     }
@@ -287,8 +310,27 @@ public final class ScriptLibrary {
         return map;
     }
 
-    private static void extractBundledPackage(PackageManifest manifest) {
-        Path targetDir = libraryDir().resolve(manifest.id());
+    private static void movePackage(String id, Path sourceDir, Path destinationDir) {
+        try {
+            Path root = ScriptManager.root().toRealPath();
+            Path source = sourceDir.resolve(id);
+            Path destination = destinationDir.resolve(id);
+            Path realSource = root.resolve(sourceDir.getFileName()).resolve(id);
+            Path realDestinationDir = root.resolve(destinationDir.getFileName());
+            if (!source.toRealPath().equals(realSource)
+                || (Files.exists(destinationDir) && !destinationDir.toRealPath().equals(realDestinationDir))) {
+                throw new IOException("Package path is outside the library folders");
+            }
+            Files.createDirectories(destinationDir);
+            Files.move(source, destination);
+        } catch (IOException e) {
+            LOGGER.warn("Could not move library package '{}'", id, e);
+            throw new IllegalArgumentException("Could not move library package " + id + ". See the ModJS log.", e);
+        }
+    }
+
+    private static void extractBundledPackage(PackageManifest manifest, Path directory) {
+        Path targetDir = directory.resolve(manifest.id());
         try {
             Files.createDirectories(targetDir);
             String packJson = readResourceText(RESOURCE_BASE + manifest.id() + "/modjs-pack.json");
@@ -347,10 +389,17 @@ public final class ScriptLibrary {
             return;
         }
         Path targetDir = libraryDir().resolve(manifest.id()).normalize();
-        if (!targetDir.startsWith(libraryDir())) {
+        if (!libraryDir().normalize().equals(targetDir.getParent()) || Files.exists(disabledDir().resolve(manifest.id()))) {
             return;
         }
         try {
+            Path installedManifest = targetDir.resolve("modjs-pack.json");
+            if (Files.exists(installedManifest)) {
+                PackageManifest installed = PackageManifest.parse(Files.readString(installedManifest, StandardCharsets.UTF_8));
+                if (PackageManifest.compareVersion(installed.version(), manifest.version()) >= 0) {
+                    return;
+                }
+            }
             Files.createDirectories(targetDir);
             try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipPath))) {
                 ZipEntry entry;
@@ -367,7 +416,7 @@ public final class ScriptLibrary {
                 }
             }
             INSTALLED_VERSIONS.put(manifest.id(), manifest.version());
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             LOGGER.warn("Failed to unpack library zip {}: {}", zipPath.getFileName(), e.getMessage());
         }
     }

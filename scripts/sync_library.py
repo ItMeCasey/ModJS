@@ -162,7 +162,7 @@ PACKAGES = [
     {
         "id": "light-overlay",
         "name": "Light Level Overlay",
-        "version": "1.0.0",
+        "version": "1.0.2",
         "description": "Highlights nearby spawnable blocks (red for light 0, yellow for 1-7). Press F7 to toggle or configure via Settings.",
         "author": "ModJS",
         "tags": ["overlay", "utility", "client"],
@@ -176,12 +176,13 @@ PACKAGES = [
     {
         "id": "durability-hud",
         "name": "Armor & Durability HUD",
-        "version": "1.0.0",
-        "description": "Displays equipped armor and held item durability in the bottom-right corner with pulsing low-durability warnings.",
+        "version": "1.0.1",
+        "description": "Displays equipped armor and held item durability with pulsing warnings and an adjustable screen position.",
         "author": "ModJS",
         "tags": ["hud", "gear", "client"],
         "sides": ["client"],
         "requires_restart": False,
+        "settings_screen": "durability_hud_settings",
         "sources": [
             ("durability-hud/client_scripts/durability_hud.js", "client_scripts/durability_hud.js"),
         ],
@@ -270,8 +271,8 @@ PACKAGES = [
     {
         "id": "chunk-bounds",
         "name": "Chunk Bounds Viewer",
-        "version": "1.0.0",
-        "description": "Press F9 to outline the 4 corners of your current 16x16 chunk.",
+        "version": "1.0.2",
+        "description": "Shows the full chunk as a red outline with a yellow grid. Press F9 to toggle.",
         "author": "ModJS",
         "tags": ["utility", "overlay", "client"],
         "sides": ["client"],

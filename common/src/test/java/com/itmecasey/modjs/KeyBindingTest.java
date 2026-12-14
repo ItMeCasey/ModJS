@@ -6,6 +6,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class KeyBindingTest {
     @Test
+    void shippedLanguageNamesScriptCategoriesInLegacyAndModernControls() throws java.io.IOException {
+        try (var stream = KeyBindingTest.class.getResourceAsStream("/assets/modjs/lang/en_us.json")) {
+            var language = com.google.gson.JsonParser.parseString(new String(
+                java.util.Objects.requireNonNull(stream).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("ModJS", language.get(KeyBindingEventJS.LEGACY_CATEGORY).getAsString());
+            assertEquals("ModJS", language.get("key.category.modjs." + KeyBindingEventJS.CATEGORY_PATH).getAsString());
+        }
+    }
+
+    @Test
     void displayNameChangesPreserveTheSavedBindingKey() {
         var before = new KeyBindingEventJS.Spec("pack:open_menu", 71, "Open menu");
         var renamed = new KeyBindingEventJS.Spec("pack:open_menu", 71, "Open pack menu");

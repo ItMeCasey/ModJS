@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -139,6 +140,7 @@ public final class ScriptLibraryScreen extends Screen {
             return;
         }
         toggleButton.active = true;
+        toggleButton.setTooltip(null);
         toggleButton.setMessage(Component.literal(entry.enabled() ? "Disable" : "Enable"));
         updateButton.active = entry.updateAvailable();
         String screenName = entry.manifest().settingsScreen();
@@ -150,12 +152,17 @@ public final class ScriptLibraryScreen extends Screen {
         if (entry == null) {
             return;
         }
-        if (entry.enabled()) {
-            ScriptLibrary.disable(entry.id());
-        } else {
-            ScriptLibrary.enable(entry.id());
+        toggleButton.setTooltip(null);
+        try {
+            if (entry.enabled()) {
+                ScriptLibrary.disable(entry.id());
+            } else {
+                ScriptLibrary.enable(entry.id());
+            }
+            reloadEntries();
+        } catch (IllegalArgumentException e) {
+            toggleButton.setTooltip(Tooltip.create(Component.literal(e.getMessage())));
         }
-        reloadEntries();
     }
 
     private void onUpdate() {

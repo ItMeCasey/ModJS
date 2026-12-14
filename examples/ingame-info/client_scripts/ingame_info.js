@@ -1,7 +1,7 @@
 // InGame Info XML-style HUD + Settings Screen for ModJS.
 // Copy into modjs/client_scripts/ingame_info.js.
 //
-// Default keybindings (rebindable in Controls > Key Binds > Miscellaneous):
+// Default keybindings (rebindable in Controls > Key Binds > ModJS):
 //   O  - Open the InGame Info settings page
 //   F8 - Toggle the HUD on/off
 //

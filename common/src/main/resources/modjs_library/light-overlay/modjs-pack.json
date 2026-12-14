@@ -1,7 +1,7 @@
 {
   "id": "light-overlay",
   "name": "Light Level Overlay",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Highlights nearby spawnable blocks (red for light 0, yellow for 1-7). Press F7 to toggle or configure via Settings.",
   "author": "ModJS",
   "tags": [

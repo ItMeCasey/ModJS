@@ -163,6 +163,14 @@ public final class Overlay {
             return WorldOutlines.put(WorldOutlines.nextId(), first, second);
         }
 
+        /**
+         * Draws world-space line segments as arrays of [x0, y0, z0, x1, y1, z1], with outline color and width options.
+         * Calling again with the same id replaces the segments. Remove them with {@code Overlay.removeOutline(id)}.
+         */
+        public void lines(String id, Object segments, Object options) {
+            WorldOutlines.putLines(id, segments, options);
+        }
+
         /** The outline set with this id, or null. */
         public WorldOutlines.Outline getOutline(String id) {
             return WorldOutlines.get(id);

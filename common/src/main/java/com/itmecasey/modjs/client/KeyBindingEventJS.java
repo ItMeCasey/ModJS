@@ -5,8 +5,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Registers script keys in the game's Controls screen, under Miscellaneous. */
+/** Registers script keys in the game's Controls screen, under ModJS. */
 public final class KeyBindingEventJS extends EventJS {
+    public static final String CATEGORY_PATH = "scripts";
+    public static final String LEGACY_CATEGORY = "key.categories.modjs." + CATEGORY_PATH;
+
     public record Spec(String id, int defaultKey, String name, int modifiers) {
         public Spec(String id, int defaultKey, String name) { this(id, defaultKey, name, 0); }
         /** Stable across display-name edits, so saved user bindings survive a rename. */

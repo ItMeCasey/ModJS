@@ -26,7 +26,7 @@ public final class ScriptedKeys {
         KeyBindingEventJS.rebuild();
         for (KeyBindingEventJS.Spec spec : KeyBindingEventJS.current()) {
             KeyMapping mapping = new KeyMapping(spec.translationKey(), KeyConflictContext.IN_GAME, KeyModifier.NONE,
-                InputConstants.Type.KEYSYM, spec.defaultKey(), "key.categories.misc");
+                InputConstants.Type.KEYSYM, spec.defaultKey(), KeyBindingEventJS.LEGACY_CATEGORY);
             KEYS.put(spec.id(), mapping);
             event.register(mapping);
         }

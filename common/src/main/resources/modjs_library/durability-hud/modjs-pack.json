@@ -1,8 +1,8 @@
 {
   "id": "durability-hud",
   "name": "Armor & Durability HUD",
-  "version": "1.0.0",
-  "description": "Displays equipped armor and held item durability in the bottom-right corner with pulsing low-durability warnings.",
+  "version": "1.0.1",
+  "description": "Displays equipped armor and held item durability with pulsing warnings and an adjustable screen position.",
   "author": "ModJS",
   "tags": [
     "hud",
@@ -15,5 +15,6 @@
   "requires_restart": false,
   "files": [
     "client_scripts/durability_hud.js"
-  ]
+  ],
+  "settings_screen": "durability_hud_settings"
 }

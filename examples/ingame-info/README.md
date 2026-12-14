@@ -8,7 +8,7 @@ Copy `client_scripts/ingame_info.js` into your game folder's `modjs/client_scrip
 
 ## Keybindings
 
-Configurable under **Options -> Controls -> Key Binds -> Miscellaneous**:
+Configurable under **Options -> Controls -> Key Binds -> ModJS**:
 
 - **`O`** (`ingame_info:settings`) — Open the InGame Info Settings screen
 - **`F8`** (`ingame_info:toggle`) — Toggle the HUD overlay on/off

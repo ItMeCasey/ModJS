@@ -1,8 +1,8 @@
 {
   "id": "chunk-bounds",
   "name": "Chunk Bounds Viewer",
-  "version": "1.0.0",
-  "description": "Press F9 to outline the 4 corners of your current 16x16 chunk.",
+  "version": "1.0.2",
+  "description": "Shows the full chunk as a red outline with a yellow grid. Press F9 to toggle.",
   "author": "ModJS",
   "tags": [
     "utility",

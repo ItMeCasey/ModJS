@@ -298,7 +298,7 @@ On 26.1.2 blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`,
 
 ### Rebindable keys
 
-Register keys in `client_scripts`; Minecraft lists them under Controls > Key Binds > Miscellaneous.
+Register keys in `client_scripts`; Minecraft lists them under Controls > Key Binds > ModJS.
 The default is a GLFW key code (`71` is G; `-1` starts unbound). Players can change it in Controls.
 The namespaced id is stable across display-name edits, so saved bindings survive a label change.
 Restart the client after adding or removing registrations or changing their defaults.

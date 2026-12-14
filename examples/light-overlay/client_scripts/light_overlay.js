@@ -5,11 +5,13 @@
   const J = name => Java.loadClass(name);
 
   const cfg = Config.register('light_overlay', {
-    enabled: Config.bool(false, { comment: 'Show light level spawnable block outlines' }),
+    enabled: Config.bool(true, { comment: 'Show light markers on nearby spawnable blocks' }),
+    markerStyle: Config.choice('number', ['number', 'x'], { comment: 'Show the block light number or an X' }),
     radius: Config.integer(6, { min: 3, max: 10, comment: 'Scan radius in blocks' }),
     onlyWhenHoldingTorch: Config.bool(false, { comment: 'Only show when holding a torch or lantern' })
   }, { side: 'client' });
 
+  const maxLight = 7;
   let settingsOpen = false;
   const statusBadge = Overlay.text('light_overlay_status', {
     surface: 'screen',
@@ -24,7 +26,9 @@
   });
 
   function syncBadge() {
-    statusBadge.text = (cfg.enabled ? 'ON' : 'OFF') + ' | Radius: ' + cfg.radius + ' | Torch Only: ' + (cfg.onlyWhenHoldingTorch ? 'Yes' : 'No');
+    statusBadge.text = (cfg.enabled ? 'ON' : 'OFF') + ' | Radius: ' + cfg.radius
+      + ' | Marker: ' + (cfg.markerStyle === 'x' ? 'X' : 'Number')
+      + ' | Torch Only: ' + (cfg.onlyWhenHoldingTorch ? 'Yes' : 'No');
     statusBadge.color = cfg.enabled ? '#66EE77' : '#FFD27A';
   }
 
@@ -51,12 +55,17 @@
         cfg.save();
         syncBadge();
       }, { y: 130, width: 170 });
+      screen.button('Switch Number / X', () => {
+        cfg.markerStyle = cfg.markerStyle === 'x' ? 'number' : 'x';
+        cfg.save();
+        syncBadge();
+      }, { y: 156, width: 170 });
       screen.button('Done', s => {
         cfg.save();
         settingsOpen = false;
         statusBadge.visible = false;
         s.close();
-      }, { y: 166, width: 110 });
+      }, { y: 192, width: 110 });
     });
   });
 
@@ -71,13 +80,15 @@
   });
 
   function clearOutlines() {
-    Overlay.removeOutline('light_danger');
-    Overlay.removeOutline('light_warn');
+    for (let light = 0; light <= maxLight; light++) {
+      Overlay.removeOutline('light_level_' + light);
+    }
   }
 
   let cachedMc = null;
   let cachedLightLayer = null;
   let cachedBlockPos = null;
+  let cachedEntityType = null;
   let tickCount = 0;
 
   function isHoldingTorch(player) {
@@ -125,44 +136,47 @@
     try {
       if (!cachedLightLayer) cachedLightLayer = J('net.minecraft.world.level.LightLayer');
       if (!cachedBlockPos) cachedBlockPos = J('net.minecraft.core.BlockPos');
+      if (!cachedEntityType) cachedEntityType = J('net.minecraft.world.entity.EntityType');
+      const level = mc.level;
       const px = Math.floor(mc.player.getX());
       const py = Math.floor(mc.player.getY());
       const pz = Math.floor(mc.player.getZ());
       const r = Math.min(10, Math.max(3, Number(cfg.radius) || 6));
-      const world = Client.getWorld();
-      if (!world) return;
 
-      const danger = [];
-      const warn = [];
+      const positionsByLight = Array.from({ length: maxLight + 1 }, () => []);
       for (let dx = -r; dx <= r; dx++) {
         for (let dz = -r; dz <= r; dz++) {
           for (let dy = -2; dy <= 2; dy++) {
             const x = px + dx;
             const y = py + dy;
             const z = pz + dz;
-            if (String(world.getBlockId(x, y, z)) !== 'minecraft:air') continue;
-            const belowId = world.getBlockId(x, y - 1, z);
-            if (!belowId || String(belowId) === 'minecraft:air') continue;
             const pos = new cachedBlockPos(x, y, z);
-            const blockLight = mc.level.getBrightness(cachedLightLayer.BLOCK, pos);
-            if (blockLight <= 0) {
-              danger.push({ x: x, y: y, z: z });
-            } else if (blockLight <= 7) {
-              warn.push({ x: x, y: y, z: z });
-            }
+            const blockLight = level.getBrightness(cachedLightLayer.BLOCK, pos);
+            if (blockLight > maxLight) continue;
+            const below = pos.below();
+            if (!level.getBlockState(below).isValidSpawn(level, below, cachedEntityType.ZOMBIE)) continue;
+            const feet = level.getBlockState(pos);
+            if (!feet.getFluidState().isEmpty() || !feet.getCollisionShape(level, pos).isEmpty()) continue;
+            const above = pos.above();
+            const head = level.getBlockState(above);
+            if (!head.getFluidState().isEmpty() || !head.getCollisionShape(level, above).isEmpty()) continue;
+            positionsByLight[blockLight].push({ x: x, y: y, z: z });
           }
         }
       }
-      if (danger.length > 0) {
-        Overlay.outline('light_danger', danger, { color: '#ff4444', fill: '#ff444433', connected: false, width: 1.5 });
-      } else {
-        Overlay.removeOutline('light_danger');
-      }
-      if (warn.length > 0) {
-        Overlay.outline('light_warn', warn, { color: '#ffcc33', fill: '#ffcc3322', connected: false, width: 1 });
-      } else {
-        Overlay.removeOutline('light_warn');
-      }
+      const showX = cfg.markerStyle === 'x';
+      positionsByLight.forEach((positions, light) => {
+        const id = 'light_level_' + light;
+        if (positions.length === 0) {
+          Overlay.removeOutline(id);
+          return;
+        }
+        Overlay.outline(id, positions, {
+          marker: showX ? 'X' : String(light),
+          color: light === 0 ? '#ff4444' : '#ffcc33',
+          width: 2
+        });
+      });
     } catch (e) {
       console.log('light_overlay error: ' + e);
     }
