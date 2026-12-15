@@ -23,12 +23,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DESKTOP = ROOT.parent
-PLACE = r"C:\Users\casey\.claude\tools\place-window.ps1"
+PLACE = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\place-window.ps1')
 GRADLE_CACHE = Path.home() / ".gradle" / "caches" / "modules-2" / "files-2.1" / "curse.maven"
 FRAMES = ROOT / "docs" / "frames"
 TIMEOUT = 420
 WORLD = "modjs_info"
-LAUNCHER = r"C:/Users/casey/.claude/tools/launch-isolated.ps1"
+LAUNCHER = (__import__("os").path.expanduser("~").replace("\\", "/") + '/.claude/tools/launch-isolated.ps1')
 JSTACK = "C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot/bin/jstack.exe"
 OPTIONS = (
     "soundCategory_master:0.0\nmusic:0.0\npauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\njoinedFirstServer:true\nchatVisibility:2\nfullscreen:false\nguiScale:3\nlang:en_us\n"

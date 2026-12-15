@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-TOOL = r"C:\Users\casey\.claude\tools\who-owns-minecraft.ps1"
+TOOL = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\who-owns-minecraft.ps1')
 deadline = time.time() + 600
 while True:
     out = subprocess.run(["powershell", "-NoProfile", "-File", TOOL], capture_output=True, text=True).stdout

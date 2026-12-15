@@ -44,8 +44,7 @@ def tour(module, timeout=900):
             generated.append(target)
         latest = run / 'logs/latest.log'
         previous = latest.stat().st_mtime_ns if latest.exists() else 0
-        command = (r'set JAVA_HOME=C:\Users\casey\tools\jdk-21&& "C:\Program Files\Git\bin\bash.exe" /c/Users/casey/.claude/tools/gradle-slot.sh '
-                   r'./gradlew runClient --no-daemon -q')
+        command = (('set JAVA_HOME=' + __import__("os").path.expanduser("~") + '\\tools\\jdk-21&& "C:\\Program Files\\Git\\bin\\bash.exe" ' + __import__("os").path.expanduser("~").replace("\\", "/") + '/.claude/tools/gradle-slot.sh ./gradlew runClient --no-daemon -q'))
         result = ps('-Run', '-Desktop', DESKTOP, '-WorkDir', str(folder), '-Command', command)
         if result.returncode:
             raise RuntimeError(result.stdout + result.stderr)
