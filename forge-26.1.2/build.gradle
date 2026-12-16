@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'idea'
     id 'eclipse'
-    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+    id 'net.minecraftforge.gradle' version '7.0.42'
     id 'net.minecraftforge.jarjar' version '0.2.3'
 }
 
