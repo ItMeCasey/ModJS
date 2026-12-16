@@ -1,0 +1,17 @@
+{
+  "id": "modjs",
+  "name": "ModJS",
+  "curseforge": {
+    "project_id": 1783874
+  },
+  "selftest": {
+    "task": "runGameTestServer",
+    "before": [
+      "mkdir -p run/modjs && cp -r ../smoke-test/startup_scripts ../smoke-test/server_scripts ../smoke-test/client_scripts run/modjs/"
+    ]
+  },
+  "jar_from": {
+    "neoforge-1.20.1": "forge-1.20.1"
+  },
+  "forbidden_in_jar": "/ShotTour"
+}
