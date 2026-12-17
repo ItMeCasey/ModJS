@@ -22,7 +22,7 @@ public final class ModJSCommands {
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("modjs");
-        Predicate<CommandSourceStack> admin = source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        Predicate<CommandSourceStack> admin = Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER));
         ItemListCommands.addTo(root);
         com.itmecasey.modjs.probe.DumpCommands.addTo(root, admin);
 
@@ -36,7 +36,7 @@ public final class ModJSCommands {
         root.then(Commands.literal("reload").requires(admin).then(Commands.literal("config")
             .executes(context -> reloadConfigs(context.getSource(), null))
             .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.itmecasey.modjs.config.ConfigManager.names(), builder))
+                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(com.itmecasey.modjs.config.ConfigManager.names(), builder)))
                 .executes(context -> reloadConfigs(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name"))))));
 
         root.then(Commands.literal("errors").requires(admin).executes(context -> {
@@ -114,20 +114,21 @@ public final class ModJSCommands {
             })
             .then(Commands.literal("list").executes(context -> listLibrary(context.getSource())))
             .then(Commands.literal("enable").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
-                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder)))
                 .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "enable"))))
             .then(Commands.literal("disable").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
-                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder)))
                 .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "disable"))))
             .then(Commands.literal("update").then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
-                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
+                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> net.minecraft.commands.suggestions.SuggestionContext.suggest(
+                    com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder)))
                 .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "update")))));
 
         dispatcher.register(root);
         EventGroups.SERVER.post("commandRegistry", new CommandRegistryEventJS(dispatcher));
+        CommandCompat.adapt(dispatcher);
     }
 
     private static int startTrace(CommandSourceStack source, boolean ticks) {

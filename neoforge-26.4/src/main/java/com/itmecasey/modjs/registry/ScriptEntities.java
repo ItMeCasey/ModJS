@@ -164,10 +164,10 @@ public final class ScriptEntities {
         }
 
         @Override
-        protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        protected void checkFallDamage(boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
             EntityBuilderJS def = definition(this);
             if (def == null || !def.movement().equals("fly")) {
-                super.checkFallDamage(y, onGround, state, pos);
+                super.checkFallDamage(onGround, state, pos);
             }
         }
 
@@ -194,10 +194,10 @@ public final class ScriptEntities {
         }
 
         @Override
-        protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        protected void checkFallDamage(boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
             EntityBuilderJS def = definition(this);
             if (def == null || !def.movement().equals("fly")) {
-                super.checkFallDamage(y, onGround, state, pos);
+                super.checkFallDamage(onGround, state, pos);
             }
         }
 

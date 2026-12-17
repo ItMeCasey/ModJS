@@ -17,7 +17,7 @@ import java.util.List;
  * loaded on a client.
  */
 final class FluidModels {
-    record Entry(DeferredHolder<Fluid, ? extends Fluid> source, DeferredHolder<Fluid, ? extends Fluid> flowing, int color) {
+    record Entry(DeferredHolder<Fluid, ? extends Fluid> fluid, int color) {
     }
 
     private FluidModels() {
@@ -34,7 +34,7 @@ final class FluidModels {
                     new Material(Identifier.withDefaultNamespace("block/water_flow")),
                     new Material(Identifier.withDefaultNamespace("block/water_overlay")),
                     FluidTintSources.constant(0xFF000000 | entry.color()));
-                event.register(model, entry.source(), entry.flowing());
+                event.register(entry.fluid(), model);
             }
         });
     }

@@ -15,7 +15,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
@@ -182,11 +181,9 @@ public final class DimensionManager {
     private static void load(MinecraftServer server, ResourceKey<Level> key, JsonObject stemJson) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
         LevelStem stem = LevelStem.CODEC.parse(ops, stemJson).getOrThrow(error -> new IllegalArgumentException("Invalid dimension: " + error));
-        ServerLevel overworld = server.overworld();
         DerivedLevelData data = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
-        long seed = overworld.getSeed();
         ServerLevel level = new ServerLevel(server, Util.backgroundExecutor(), storage(server), data, key, stem,
-            false, BiomeManager.obfuscateSeed(seed), ImmutableList.of(), false);
+            ImmutableList.of(), false);
         levels(server).put(key, level);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         LOGGER.info("ModJS created dimension {}", key.identifier());

@@ -4,7 +4,6 @@ import com.itmecasey.modjs.registry.ScriptBlocks;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,8 +46,8 @@ public final class ScriptContainerScreen extends AbstractContainerScreen<ScriptB
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = leftPos;
         int y = topPos;
         String kind = config.backgroundKind();
@@ -57,7 +56,7 @@ public final class ScriptContainerScreen extends AbstractContainerScreen<ScriptB
         } else if (kind != null && kind.contains(":") && kind.endsWith(".png")) {
             Identifier texture = Identifier.tryParse(kind);
             if (texture != null) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+                graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
             }
         } else {
             // the vanilla grey panel with a light top left edge and a dark bottom right edge

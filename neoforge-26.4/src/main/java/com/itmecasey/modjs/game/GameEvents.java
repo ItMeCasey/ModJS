@@ -329,7 +329,7 @@ public final class GameEvents {
     private static void registerExtras() {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.CommandEvent e) -> {
             if (wants(EventGroups.SERVER, "basicCommand")) {
-                if (fire(EventGroups.SERVER, "basicCommand", null, new GameEventJS().message(e.getParseResults().getReader().getString()))) {
+                if (fire(EventGroups.SERVER, "basicCommand", null, new GameEventJS().message(e.getParseResults().commandString()))) {
                     e.setCanceled(true);
                     return;
                 }
@@ -337,9 +337,9 @@ public final class GameEvents {
             if (!wants(EventGroups.SERVER, "command")) {
                 return;
             }
-            String line = e.getParseResults().getReader().getString();
+            String line = e.getParseResults().commandString();
             GameEventJS js = new GameEventJS().message(line);
-            if (e.getParseResults().getContext().getSource().getEntity() instanceof Player p) {
+            if (com.itmecasey.modjs.command.CommandSender.current() instanceof Player p) {
                 js.player(p);
             }
             String name = line.startsWith("/") ? line.substring(1) : line;

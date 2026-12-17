@@ -12,25 +12,27 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.particle.ParticleResources;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.bus.api.IEventBus;
+import net.minecraft.core.registries.Registries;
 
 /** Draws the particle types scripts registered, with the game's sprite sets (the frames listed in {@code particles/<id>.json}). */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptParticles {
     private ScriptParticles() {
     }
 
-    @SubscribeEvent
-    public static void register(RegisterParticleProvidersEvent event) {
+    public static void register(IEventBus modBus) {
+        java.util.Map<String, DependentDeferredRegister.ParticleProviders> registers = new java.util.HashMap<>();
         for (ParticleTypeBuilderJS def : RegistryManager.particleTypes()) {
-            ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.parse(def.fullId()));
-            if (type instanceof SimpleParticleType simple) {
-                event.registerSpriteSet(simple, sprites -> new Provider(def, sprites));
-            }
+            Identifier id = Identifier.parse(def.fullId());
+            DeferredHolder<ParticleType<?>, SimpleParticleType> type = DeferredHolder.create(Registries.PARTICLE_TYPE, id);
+            ParticleResources.SpriteParticleRegistration<SimpleParticleType> factory = sprites -> new Provider(def, sprites);
+            registers.computeIfAbsent(id.getNamespace(), DependentDeferredRegister::createParticleProviders).registerSpriteRegistration(type, factory);
         }
+        registers.values().forEach(r -> r.register(modBus));
     }
 
     private static final class Provider implements ParticleProvider<SimpleParticleType> {

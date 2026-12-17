@@ -17,8 +17,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
-        java.srcDir '../mixins/neo26/java'
-        resources.srcDir '../mixins/neo26/resources'
+        // 26.4 has its own copy of this command probe (the game hides its dispatcher) and its own mixins
+        java.exclude { it.file == file('../common/src/main/java/com/itmecasey/modjs/probe/GameCollector.java') }
         resources.srcDir '../common/src/main/resources'
     }
     test {
@@ -73,8 +73,6 @@ repositories {
             content { excludeGroup 'org.lwjgl' }
         }
     }
-    maven { url = 'https://maven.shedaniel.me' }
-    maven { url = 'https://maven.architectury.dev' }
     maven { url = 'https://repo.sleeping.town' }
     maven {
         name = 'Cursemaven (Jade API, compile only)'
@@ -93,17 +91,12 @@ repositories {
 }
 
 dependencies {
-    compileOnly "mezz.jei:jei-26.3-common-api:31.17.0.109"
-    compileOnly "mezz.jei:jei-26.3-neoforge-api:31.17.0.109"
-    if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.3-neoforge:31.17.0.109" }
-    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:26.3.824"
-    if (project.hasProperty('reiTour')) {
-        runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:26.3.824"
-        runtimeOnly "dev.architectury:architectury-neoforge:22.0.4"
-    }
+    compileOnly "mezz.jei:jei-26.4-common-api:32.5.0.10"
+    compileOnly "mezz.jei:jei-26.4-neoforge-api:32.5.0.10"
+    if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.4-neoforge:32.5.0.10" }
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-26.3.jar')
-    compileOnly 'curse.maven:jade-324717:9042207'
+    compileOnly files('../libs/smwti-api-26.4.jar')
+    compileOnly 'curse.maven:jade-324717:10322690'
     implementation "org.mozilla:rhino:${rhino_version}"
     jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {
         version { prefer rhino_version }

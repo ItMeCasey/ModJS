@@ -33,6 +33,20 @@ public final class CommandRegistryEventJS extends CommandEditorEventJS<CommandSo
         }
 
         @Override
+        public java.util.function.Predicate<CommandSourceStack> levelRequirement(int level) {
+            // 26.4 only accepts permission checks as command requirements; these also hide the command from players without it
+            if (level <= 0) {
+                return null;
+            }
+            return net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(switch (level) {
+                case 1 -> net.minecraft.server.permissions.Permissions.COMMANDS_MODERATOR;
+                case 2 -> net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER;
+                case 3 -> net.minecraft.server.permissions.Permissions.COMMANDS_ADMIN;
+                default -> net.minecraft.server.permissions.Permissions.COMMANDS_OWNER;
+            }));
+        }
+
+        @Override
         public Object player(CommandSourceStack source) {
             return source.getPlayer();
         }

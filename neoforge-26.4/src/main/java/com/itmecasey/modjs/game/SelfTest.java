@@ -43,9 +43,11 @@ public final class SelfTest {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
     }
 
-    private static int runCommand(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher, String line, net.minecraft.commands.CommandSourceStack source) {
+    private static int runCommand(net.minecraft.commands.Commands commands, String line, net.minecraft.commands.CommandSourceStack source) {
+        // 26.4 parses with a converted copy of the command tree, so the commands run the way the game runs them
         try {
-            return dispatcher.execute(line, source);
+            return commands.parseBox().parse(line, net.minecraft.commands.ParseContext.of(source)).unpack().executeAll(source, (context, success, result) -> {
+            });
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             return -1;
         }
@@ -107,8 +109,11 @@ public final class SelfTest {
 
         check("registered fluid test_goo", net.minecraft.core.registries.BuiltInRegistries.FLUID.stream()
             .anyMatch(f -> net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f).toString().equals("modjs:test_goo")));
-        check("registered fluid test_goo_flowing", net.minecraft.core.registries.BuiltInRegistries.FLUID.stream()
-            .anyMatch(f -> net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f).toString().equals("modjs:test_goo_flowing")));
+// 26.4 has no separate flowing fluid: the source and flowing forms are states of the one fluid
+        check("registered fluid test_goo flows", net.minecraft.core.registries.BuiltInRegistries.FLUID.stream()
+            .filter(f -> net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f).toString().equals("modjs:test_goo"))
+            .anyMatch(f -> f instanceof net.minecraft.world.level.material.FlowingFluid flow
+                && flow.getSource().isSource() && !flow.getFlowing(4).isSource() && flow.getFlowing(4).getType() == f));
         check("registered bucket test_goo_bucket", net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
             .anyMatch(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).toString().equals("modjs:test_goo_bucket")));
 
@@ -556,22 +561,22 @@ public final class SelfTest {
         check("Unify samples a material color from the game's textures", copperColor != null);
 
 
-        com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
+        com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher = com.itmecasey.modjs.command.CommandCompat.tree();
         net.minecraft.commands.CommandSourceStack operator = server.createCommandSourceStack();
         net.minecraft.commands.CommandSourceStack anyone = server.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
-        check("commandRegistry add runs a script command with an argument", runCommand(dispatcher, "selftest_hello bob", operator) == 7);
-        check("commandRegistry add rejects a bad argument", runCommand(dispatcher, "selftest_hello", operator) == -1);
-        check("commandRegistry add with a number range", runCommand(dispatcher, "selftest_pick 5", operator) == 5 && runCommand(dispatcher, "selftest_pick 500", operator) == -1);
+        check("commandRegistry add runs a script command with an argument", runCommand(server.getCommands(), "selftest_hello bob", operator) == 7);
+        check("commandRegistry add rejects a bad argument", runCommand(server.getCommands(), "selftest_hello", operator) == -1);
+        check("commandRegistry add with a number range", runCommand(server.getCommands(), "selftest_pick 5", operator) == 5 && runCommand(server.getCommands(), "selftest_pick 500", operator) == -1);
         com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack> secret = dispatcher.getRoot().getChild("selftest_secret");
         check("commandRegistry add keeps a permission level", secret != null && secret.canUse(operator) && !secret.canUse(anyone));
-        check("commandRegistry alias runs the same command", runCommand(dispatcher, "selftest_hi alice", operator) == 7);
+        check("commandRegistry alias runs the same command", runCommand(server.getCommands(), "selftest_hi alice", operator) == 7);
         check("commandRegistry remove drops a vanilla command and its aliases", dispatcher.getRoot().getChild("seed") == null
             && dispatcher.getRoot().getChild("teleport") == null && dispatcher.getRoot().getChild("tp") == null);
         check("commandRegistry remove drops a sub-command", dispatcher.getRoot().getChild("time") != null && dispatcher.getRoot().getChild("time").getChild("query") == null
             && dispatcher.getRoot().getChild("time").getChild("set") != null);
         com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack> list = dispatcher.getRoot().getChild("list");
         check("commandRegistry edit changes who may use a command", list != null && list.canUse(operator) && !list.canUse(anyone));
-        check("commandRegistry edit replaces what a command does", runCommand(dispatcher, "help", operator) == 42);
+        check("commandRegistry edit replaces what a command does", runCommand(server.getCommands(), "help", operator) == 42);
         check("commandRegistry rename moves a command", dispatcher.getRoot().getChild("kill") == null && dispatcher.getRoot().getChild("selftest_kill") != null);
 
         ScoreboardBinding board = new ScoreboardBinding();

@@ -48,7 +48,7 @@ public class ModJS {
     public ModJS(IEventBus modBus, ModContainer container) {
         com.itmecasey.modjs.format.LoaderNames.use("neoforge");
         VersionFormat.use(new ModernFormat());
-        PlatformBinding.configure("26.3", FMLEnvironment.getDist() == Dist.CLIENT, id -> ModList.get().isLoaded(id));
+        PlatformBinding.configure("26.4", FMLEnvironment.getDist() == Dist.CLIENT, id -> ModList.get().isLoaded(id));
         ExtraBindings.register((type, cx, scope) -> {
             ScriptableObject.putProperty(scope, "Utils", Context.javaToJS(new UtilsBinding(), scope));
             ScriptableObject.putProperty(scope, "Text", Context.javaToJS(new TextBinding(), scope));
@@ -92,6 +92,7 @@ public class ModJS {
                 });
             ClientBridge.register();
             com.itmecasey.modjs.client.ScriptDebugEntries.register(modBus);
+            com.itmecasey.modjs.client.ScriptParticles.register(modBus);
         }
         modBus.addListener(ModJSPacks::onAddPackFinders);
         NeoForge.EVENT_BUS.addListener(RecipeReloadHook::onAddReloadListeners);
