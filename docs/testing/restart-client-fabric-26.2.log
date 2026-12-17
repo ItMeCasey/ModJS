@@ -1,0 +1,61 @@
+[04:04:48] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[04:04:50] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok init
+[04:04:57] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@3f91ca50
+[04:04:57] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK accepting backup prompt for copied test world
+[04:05:00] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedIn
+[04:05:00] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok tick
+[04:05:01] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok hud
+[04:05:02] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS exists-before-create-stage-1
+[04:05:02] [Server thread/INFO] (modjs) ModJS created dimension modjs:restart_probe
+[04:05:02] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS created
+[04:05:02] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS teleport-stage-1
+[04:05:04] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS block-stage-1
+[04:05:04] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK READY stage-1
+[04:05:04] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[04:05:04] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[04:05:04] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[04:05:06] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyPressed key=65 action=1
+[04:05:07] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindings
+[04:05:07] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[04:05:08] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok chat-sent
+[04:05:08] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[04:05:08] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[04:05:12] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK clean client exit
+[04:05:12] [Netty Local IO #2/INFO] (modjs) [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[04:05:12] [Netty Local IO #1/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedOut
+[04:05:13] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:05:13] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:05:13] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:05:13] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:05:13] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+
+[04:05:56] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[04:05:58] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok init
+[04:06:05] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@3138e851
+[04:06:05] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK accepting backup prompt for copied test world
+[04:06:06] [Server thread/INFO] (modjs) ModJS created dimension modjs:restart_probe
+[04:06:08] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedIn
+[04:06:08] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok tick
+[04:06:08] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok hud
+[04:06:09] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK respawned a dead test player
+[04:06:10] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS exists-before-create-stage-2
+[04:06:10] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS teleport-stage-2
+[04:06:12] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS block-stage-2
+[04:06:12] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK READY stage-2
+[04:06:12] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[04:06:12] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[04:06:12] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[04:06:14] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyPressed key=65 action=1
+[04:06:15] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindings
+[04:06:15] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[04:06:16] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok chat-sent
+[04:06:16] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[04:06:16] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[04:06:20] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK clean client exit
+[04:06:20] [Netty Local IO #1/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedOut
+[04:06:20] [Netty Local IO #2/INFO] (modjs) [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[04:06:22] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:06:22] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:06:22] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:06:22] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[04:06:22] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded

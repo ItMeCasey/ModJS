@@ -55,6 +55,14 @@ public abstract class CommandEditorEventJS<S> extends EventJS {
         /** True when the source has the given vanilla permission level (0 to 4). */
         boolean hasPermission(S source, int level);
 
+        /**
+         * The game's own requirement for a permission level, or null to check the level with {@link #hasPermission}. Used
+         * for commands that need only a level; 26.4 accepts nothing else as a requirement it can show to players.
+         */
+        default Predicate<S> levelRequirement(int level) {
+            return null;
+        }
+
         /** The player behind a source, or null for the console and command blocks. */
         Object player(S source);
 
@@ -229,6 +237,12 @@ public abstract class CommandEditorEventJS<S> extends EventJS {
             return null;
         }
         int needed = level instanceof Number number ? number.intValue() : 0;
+        if (requires == null) {
+            Predicate<S> plain = env.levelRequirement(needed);
+            if (plain != null) {
+                return plain;
+            }
+        }
         return source -> {
             if (level != null && !env.hasPermission(source, needed)) {
                 return false;

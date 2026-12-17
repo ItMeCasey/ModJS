@@ -1,0 +1,48 @@
+fabric-1.21.1: modjs-fabric-mc1.21.1-2026.12.13.jar, Minecraft 1.21.1, Fabric Loader 0.16.9, Fabric API 0.116.17+1.21.1, production client (KnotClient, intermediary names)
+[09:12:16] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.9
+[09:12:28] [Render thread/INFO]: [STARTUP] PROD-CHECK PASS startup scripts running
+[09:12:30] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.init
+[09:12:36] [Server thread/INFO]: [SERVER] PROD-CHECK PASS server PlayerEvents.loggedIn Dev
+[09:12:37] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.loggedIn
+[09:12:37] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.hud
+[09:12:37] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.tick
+[09:12:39] [Server thread/INFO]: [SERVER] PROD-CHECK PASS server official member names minecraft:overworld
+[09:12:39] [Server thread/INFO]: [SERVER] PROD-CHECK PASS server class global
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS the game is intermediary named net.minecraft.class_310
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client class by official name, static method
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client method chain
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client field read
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client bean getter
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client font
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client static call I18n.get Done
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client nested enum key.keyboard.a
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client options chain 70
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS client field write
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS overloaded Component factories Done
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS startup item registered
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS startup block registered
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS generated item model in the client resources
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS startup item name from the generated language file Prod Item
+[09:12:42] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS construct a client screen
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS tooltip events Diamond | PROD-TIP dynamic | PROD-TIP static
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.keyPressed through KeyboardHandlerMixin
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS key press driver
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS key binding registered and clicked
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.keyBindingPressed after rebinding
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.keyPressed seen
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS debug overlay on
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.leftDebugInfo through DebugScreenMixin
+[09:12:43] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.rightDebugInfo through DebugScreenMixin
+[09:12:45] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS F3 lines from both events
+[09:12:45] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS debug overlay off
+[09:12:45] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS toast request
+[09:12:46] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: toast event sees type, id, title and message system|periodic_notification|PROD show me|first message
+[09:12:47] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: toast edited by a script system|periodic_notification|PROD edited|PROD new message
+[09:12:49] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: toast hidden by a script
+[09:12:49] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: disableTutorial
+[09:12:49] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: experimental warning opened through ScreenMixin
+[09:12:49] [Render thread/INFO]: [CLIENT] PROD-CHECK PASS ClientTweaks: experimental warning answered with proceed
+[09:12:55] [Render thread/INFO]: [CLIENT] PROD-CHECK stopping
+[09:12:55] [Netty Local Client IO #0/INFO]: [CLIENT] PROD-CHECK PASS ClientEvents.loggedOut
+[09:12:55] [Render thread/INFO]: Stopping!
+process exit: clean (code 0)

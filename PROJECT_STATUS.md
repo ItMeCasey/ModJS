@@ -1,11 +1,12 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-13
+Updated: 2026-12-17
 Summary: ModJS 2026.12.7 adds mob effects, potions, sound events, particle types, damage types, enchantments, block states, custom recipe types, structure placement, sided item access, shape models, the dirt title background and `Platform.supports` / `/modjs features` to all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and one Forge jar for 1.20.1); built, unit-tested and headless self-tested in CI, not yet looked at in a real client except block states, shapes and the dirt background.
 Spend: none
 
 ## Fixes
+- [x] 1.20.1 login stall with a client without ModJS traced to a Forge client race, not ModJS; self test checks that the channel accepts both sides without ModJS (w:2)
 - [x] 2026.12.12 (all builds): a broken file in the ModJS data pack, or one naming something that does not exist, is left out with a log line and script error instead of stopping every world from loading; unit and headless self tests pass on all ten modules (w:3)
 - [x] 2026.12.12 released: GitHub pre-release and nine CurseForge beta files (2026-12-13) (w:1)
 - [ ] Start a 2026.12.12 release jar on an installed server or client (mixin wiring was checked in the jars only) (w:1)
@@ -90,6 +91,7 @@ Spend: none
 - [x] Script errors shown in chat when operators join (server and startup scripts) and to players for client scripts; no separate overlay screen (w:2)
 - [x] Item unification: canonical items, materials (ores, crushed, clumps, shards), fluids, recipe, loot and inventory unification, config file (both versions self-tested with fake mods, not real ones) (w:5)
 - [x] Six ports built and self-tested: Forge 26.1.2, 1.21.1 and 1.20.1; NeoForge 26.1.2, 1.21.1 and 1.20.1 (w:5)
+- [x] Minecraft 26.4 on Forge 67.0.4 and NeoForge 26.4.0.34-beta: both modules build, pass the 426 unit tests and the headless self test (same checks as 26.3, one fluid check adapted) and the real-client event tour, JEI checked on NeoForge; not released (w:4)
 - [x] Minecraft 26.2 and 26.3 on Forge and NeoForge: four modules build, pass unit tests and 81 self-test checks in a headless game-test server; real-client tours include scripted dimensions, screens and title menus (w:4)
 - [x] Release gate: a tag uploads only builds whose own mod_version equals the tag; others are skipped and logged, and the run fails only when none match (checked with a local dry run of the collect step; not yet run in CI) (w:2)
 - [x] Script info API (InfoEvents.block and entity: lines, bars, icons, hide for Jade) with unit tests, docs, wiki page and example (w:3)
@@ -133,3 +135,9 @@ Spend: none
 - [x] VS Code extension `vscode-modjs/`: completion for ids, tags, recipe ids, mod ids, game rules and language keys, hover, go to definition, diagnostics for unknown ids and event names, snippets, status bar item, refresh command, jsconfig setup; 16 unit tests; builds to a `.vsix` (w:5)
 - [x] Wiki: dump and extension reference in folder-layout and commands pages (not deployed) (w:1)
 - [x] Extension publishing preparation (local, branch vsix-publish): marketplace manifest with icon, license, README and changelog; package holds 15 files (20 KB); installs into a clean VS Code profile; `build.yml` job `extension` runs only for `vscode-modjs/` changes, `release.yml` job `vsix` attaches the .vsix to the tag release, `publish-extension.yml` publishes only by hand and only with secrets; plan_matrix tests (31) pass; publishing itself needs Casey's accounts (docs/VSCODE_EXTENSION.md) (w:3)
+
+## Fabric
+
+- [x] Fabric 26.3 module at parity with NeoForge 26.3: build, self test, client checks, JEI/REI/Jade adapters (on branch, not released) (w:5)
+- [x] Fabric 26.4, 26.2 and 26.1.2 modules: build, unit tests, self test, client event tour, JEI checked on all three and REI on 26.2 and 26.1.2, Jade adapters compiled (on branch, not released) (w:5)
+- [x] Fabric 1.21.1 and 1.20.1 release jars verified in real non-development clients (startup and client scripts, HUD, key bindings, client mixins, ClientTweaks, server event, clean exit; `scripts/fabric_production_client.py`) (on branch, not released) (w:2)

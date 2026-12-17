@@ -13,7 +13,7 @@ public final class JavaBinding {
         }
         Class<?> cls;
         try {
-            cls = Class.forName(name, true, JavaBinding.class.getClassLoader());
+            cls = com.itmecasey.modjs.script.names.NameMap.forName(name, true, JavaBinding.class.getClassLoader());
         } catch (ClassNotFoundException | LinkageError e) {
             throw Context.reportRuntimeError("Class " + name + " was not found");
         }
@@ -27,7 +27,7 @@ public final class JavaBinding {
             return false;
         }
         try {
-            Class.forName(name, false, JavaBinding.class.getClassLoader());
+            com.itmecasey.modjs.script.names.NameMap.forName(name, false, JavaBinding.class.getClassLoader());
             return true;
         } catch (ClassNotFoundException | LinkageError e) {
             return false;

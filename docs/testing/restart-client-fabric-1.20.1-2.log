@@ -1,0 +1,30 @@
+[05:18:34] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[05:18:36] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok init
+[05:18:44] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@4709fb80
+[05:18:50] [Server thread/INFO] (modjs) ModJS created dimension modjs:restart_probe
+[05:18:52] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedIn
+[05:18:52] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok hud
+[05:18:52] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok tick
+[05:18:53] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK respawned a dead test player
+[05:18:54] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS exists-before-create-stage-2
+[05:18:54] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS teleport-stage-2
+[05:18:56] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK driver tooltip-attempt InternalError: Class net.minecraft.world.item.Item$TooltipContext was not found (restart_probe.js#52)
+[05:18:56] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[05:18:56] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[05:18:56] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[05:18:56] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS block-stage-2
+[05:18:56] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK READY stage-2
+[05:18:58] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyPressed key=65 action=1
+[05:18:59] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindings
+[05:18:59] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[05:19:00] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok chat-sent
+[05:19:00] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[05:19:00] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[05:19:04] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK clean client exit
+[05:19:04] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[05:19:04] [Netty Local Client IO #0/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedOut
+[05:19:05] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:05] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:05] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:05] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:05] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded

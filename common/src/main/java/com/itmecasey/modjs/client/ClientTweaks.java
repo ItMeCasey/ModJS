@@ -59,7 +59,7 @@ public final class ClientTweaks {
     }
 
     private static Object minecraft() throws ReflectiveOperationException {
-        return NameMap.method(Class.forName("net.minecraft.client.Minecraft"), "getInstance").invoke(null);
+        return NameMap.method(NameMap.forName("net.minecraft.client.Minecraft"), "getInstance").invoke(null);
     }
 
     private static Field fieldOfType(Class<?> owner, String... simpleTypeNames) {
@@ -69,7 +69,7 @@ public final class ClientTweaks {
                     continue;
                 }
                 for (String name : simpleTypeNames) {
-                    if (field.getType().getSimpleName().equals(name)) {
+                    if (NameMap.simpleName(field.getType()).equals(name)) {
                         field.setAccessible(true);
                         return field;
                     }
@@ -103,7 +103,7 @@ public final class ClientTweaks {
     }
 
     private static Object literal(String text) throws ReflectiveOperationException {
-        return NameMap.method(Class.forName("net.minecraft.network.chat.Component"), "literal", String.class).invoke(null, text);
+        return NameMap.method(NameMap.forName("net.minecraft.network.chat.Component"), "literal", String.class).invoke(null, text);
     }
 
     private static String text(Object component) {
@@ -147,7 +147,7 @@ public final class ClientTweaks {
     }
 
     private static String kindOf(Object toast) {
-        String name = toast.getClass().getSimpleName();
+        String name = NameMap.simpleName(toast.getClass());
         if (name.endsWith("Toast")) {
             name = name.substring(0, name.length() - "Toast".length());
         }
@@ -157,7 +157,7 @@ public final class ClientTweaks {
     /** The name of a system toast's id constant, or an empty string. */
     private static String systemId(Object toast) {
         try {
-            Field idField = fieldOfType(toast.getClass(), "SystemToastId");
+            Field idField = fieldOfType(toast.getClass(), "SystemToastId", "SystemToastIds");
             if (idField == null) {
                 return "";
             }
@@ -166,7 +166,7 @@ public final class ClientTweaks {
                 if (Modifier.isStatic(constant.getModifiers()) && constant.getType() == idField.getType()) {
                     constant.setAccessible(true);
                     if (constant.get(null) == id) {
-                        return constant.getName().toLowerCase(Locale.ROOT);
+                        return NameMap.officialFieldName(constant.getDeclaringClass(), constant.getName()).toLowerCase(Locale.ROOT);
                     }
                 }
             }
@@ -181,14 +181,14 @@ public final class ClientTweaks {
             return null;
         }
         try {
-            Class<?> sinkClass = Class.forName("net.minecraft.util.FormattedCharSink");
+            Class<?> sinkClass = NameMap.forName("net.minecraft.util.FormattedCharSink");
             StringBuilder out = new StringBuilder();
             for (Object line : list) {
                 if (out.length() > 0) {
                     out.append(' ');
                 }
                 Object sink = Proxy.newProxyInstance(sinkClass.getClassLoader(), new Class<?>[] {sinkClass}, (proxy, method, args) -> {
-                    if (method.getName().equals("accept") && args != null && args.length == 3) {
+                    if (NameMap.sameMethodName(sinkClass, method.getName(), "accept") && args != null && args.length == 3) {
                         out.appendCodePoint((Integer) args[2]);
                         return true;
                     }
@@ -200,7 +200,8 @@ public final class ClientTweaks {
                     }
                     return method.getName().equals("toString") ? "sink" : null;
                 });
-                NameMap.method(line.getClass(), "accept", sinkClass).invoke(line, sink);
+                // through the interface: the lines are often lambdas, whose own class reflection may not call
+                NameMap.method(NameMap.forName("net.minecraft.util.FormattedCharSequence"), "accept", sinkClass).invoke(line, sink);
             }
             return out.toString();
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -250,15 +251,24 @@ public final class ClientTweaks {
         onMainThread(() -> {
             try {
                 Object component = toastComponent();
-                Class<?> system = Class.forName("net.minecraft.client.gui.components.toasts.SystemToast");
-                Class<?> idClass = Class.forName("net.minecraft.client.gui.components.toasts.SystemToast$SystemToastId");
-                Object id = idClass.getField("PERIODIC_NOTIFICATION").get(null);
+                Class<?> system = NameMap.forName("net.minecraft.client.gui.components.toasts.SystemToast");
+                Object id = fieldNamed(systemToastIdClass(), "PERIODIC_NOTIFICATION").get(null);
                 Method add = methodNamed(system, "addOrUpdate", 4);
                 add.invoke(null, component, id, literal(title), message == null ? null : literal(message));
             } catch (ReflectiveOperationException | RuntimeException e) {
                 warnOnce("toast-show", "showing toasts", e);
             }
         });
+    }
+
+    /** The type of a system toast's id: an enum called {@code SystemToastIds} on 1.20.1, a class called {@code SystemToastId} later. */
+    private static Class<?> systemToastIdClass() throws ClassNotFoundException {
+        String base = "net.minecraft.client.gui.components.toasts.SystemToast$SystemToastId";
+        try {
+            return NameMap.forName(base);
+        } catch (ClassNotFoundException e) {
+            return NameMap.forName(base + "s");
+        }
     }
 
     /** Removes every toast that is on screen or waiting. */
@@ -282,7 +292,7 @@ public final class ClientTweaks {
         hideToasts("tutorial");
         try {
             Object mc = minecraft();
-            Class<?> steps = Class.forName("net.minecraft.client.tutorial.TutorialSteps");
+            Class<?> steps = NameMap.forName("net.minecraft.client.tutorial.TutorialSteps");
             @SuppressWarnings({"unchecked", "rawtypes"})
             Object none = Enum.valueOf((Class<Enum>) steps, "NONE");
             Object options = fieldNamed(mc.getClass(), "options").get(mc);
@@ -314,12 +324,12 @@ public final class ClientTweaks {
             return false;
         }
         try {
-            String name = screen.getClass().getSimpleName();
+            String name = NameMap.simpleName(screen.getClass());
             boolean warning = name.equals("ConfirmExperimentalFeaturesScreen");
             if (!warning && name.equals("ConfirmScreen")) {
                 Object title = NameMap.method(screen.getClass(), "getTitle").invoke(screen);
                 Object contents = NameMap.method(title.getClass(), "getContents").invoke(title);
-                if (contents.getClass().getSimpleName().equals("TranslatableContents")) {
+                if (NameMap.simpleName(contents.getClass()).equals("TranslatableContents")) {
                     String key = (String) NameMap.method(contents.getClass(), "getKey").invoke(contents);
                     warning = key.equals("selectWorld.warning.experimental.title");
                 }
@@ -373,7 +383,7 @@ public final class ClientTweaks {
      */
     public static boolean selectCreativeTab(Object screen, String displayName) {
         try {
-            Class<?> tabs = Class.forName("net.minecraft.world.item.CreativeModeTabs");
+            Class<?> tabs = NameMap.forName("net.minecraft.world.item.CreativeModeTabs");
             Object list = NameMap.method(tabs, "allTabs").invoke(null);
             for (Object tab : (Iterable<?>) list) {
                 Object name = NameMap.method(tab.getClass(), "getDisplayName").invoke(tab);

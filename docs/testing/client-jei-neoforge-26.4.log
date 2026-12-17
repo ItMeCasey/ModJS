@@ -1,0 +1,35 @@
+[17Dec2026 03:48:28.773] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[17Dec2026 03:48:29.314] [modloading-worker-2/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok init
+[17Dec2026 03:48:34.493] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok loggedOut
+[17Dec2026 03:48:37.229] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok loggedIn
+[17Dec2026 03:48:38.943] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS exists-before-create-stage-1
+[17Dec2026 03:48:38.960] [Server thread/INFO] [modjs/]: ModJS created dimension modjs:restart_probe
+[17Dec2026 03:48:38.963] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS created
+[17Dec2026 03:48:39.078] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS teleport-stage-1
+[17Dec2026 03:48:39.821] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok tick
+[17Dec2026 03:48:40.308] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok hud
+[17Dec2026 03:48:40.950] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS block-stage-1
+[17Dec2026 03:48:40.951] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK READY stage-1
+[17Dec2026 03:48:43.485] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[17Dec2026 03:48:43.485] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[17Dec2026 03:48:43.485] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[17Dec2026 03:48:45.490] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyPressed key=297 action=1
+[17Dec2026 03:48:46.479] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindings
+[17Dec2026 03:48:46.977] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[17Dec2026 03:48:47.481] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok chat-sent
+[17Dec2026 03:48:47.486] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[17Dec2026 03:48:47.723] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[17Dec2026 03:48:48.482] [Render thread/INFO] [modjs/]: [CLIENT] JEI-CHECK registered item count 2045
+[17Dec2026 03:48:48.518] [Render thread/INFO] [modjs/]: [CLIENT] JEI-CHECK PASS stone hidden
+[17Dec2026 03:48:48.518] [Render thread/INFO] [modjs/]: [CLIENT] JEI-CHECK PASS diamond visible
+[17Dec2026 03:48:48.525] [Render thread/INFO] [modjs/]: [CLIENT] JEI-CHECK PASS smelting category hidden
+[17Dec2026 03:48:48.542] [Render thread/INFO] [modjs/]: [CLIENT] JEI-CHECK PASS information registered
+[17Dec2026 03:48:59.475] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK dimension ResourceKey[minecraft:dimension / modjs:restart_probe]
+[17Dec2026 03:49:00.478] [Render thread/INFO] [modjs/]: [CLIENT] RESTART-CHECK clean client exit
+[17Dec2026 03:49:00.545] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[17Dec2026 03:49:00.635] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:49:00.640] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:49:00.644] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:49:00.649] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:49:00.654] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:49:00.665] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded

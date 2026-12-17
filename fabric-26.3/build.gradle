@@ -1,0 +1,144 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-fabric-mc${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// The script engine, event system and data generators live in ../common and are compiled into this mod.
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/fabric26/java'
+        resources.srcDir '../mixins/fabric26/resources'
+        resources.srcDir '../common/src/main/resources'
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+        resources.srcDir '../common/src/test/resources'
+    }
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/modjs.accesswidener')
+    runs {
+        client {
+            runDir 'run'
+            programArgs '--username', 'Dev'
+            // `-PquickWorld=<folder>` opens that saved world on launch, for the screenshot tour in docs/frames.
+            if (project.hasProperty('quickWorld')) {
+                programArgs '--quickPlaySingleplayer', project.property('quickWorld')
+            }
+        }
+        server {
+            runDir 'run'
+            programArg '--nogui'
+        }
+        // The headless self test: a dedicated server that runs game/SelfTest and stops. CI calls this task by the same name on every loader.
+        gameTestServer {
+            server()
+            configName = 'Game Test Server'
+            runDir 'run'
+            programArg '--nogui'
+            property 'modjs.selftest', 'true'
+            ideConfigGenerated false
+        }
+    }
+}
+
+repositories {
+    // Our private Maven mirror first (CI hits public-repo rate limits); the public repositories below stay as the fallback.
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            // the mirror was filled on Windows, so it lacks the Linux native jars; these come from the public repositories
+            content { excludeGroup 'org.lwjgl' }
+        }
+    }
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven {
+        name = 'Cursemaven (Jade API, compile only)'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    mavenCentral()
+    maven {
+        name = 'BlameJared (JEI)'
+        url = 'https://maven.blamejared.com'
+    }
+    maven {
+        name = 'Minecraft libraries'
+        url = 'https://libraries.minecraft.net'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    // Optional recipe viewers and overlays. Compile-only: each viewer finds its ModJS plugin through an entrypoint in fabric.mod.json.
+    compileOnly "mezz.jei:jei-26.3-common-api:31.17.0.109"
+    compileOnly "mezz.jei:jei-26.3-fabric-api:31.17.0.109"
+    if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.3-fabric:31.17.0.109" }
+    compileOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.3.824"
+    compileOnly "dev.architectury:architectury-fabric:22.0.4"
+    if (project.hasProperty('reiTour')) {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.3.824"
+        runtimeOnly "dev.architectury:architectury-fabric:22.0.4"
+    }
+    compileOnly 'curse.maven:jade-324717:9042194'
+    if (project.hasProperty('jadeTour')) { runtimeOnly 'curse.maven:jade-324717:9042194' }
+
+    implementation "org.mozilla:rhino:${rhino_version}"
+    include "org.mozilla:rhino:${rhino_version}"
+
+    testImplementation "com.mojang:brigadier:1.3.10"
+    testImplementation "com.google.code.gson:gson:2.11.0"
+    testImplementation "org.slf4j:slf4j-api:2.0.16"
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+// The self test server needs an accepted EULA, a flat world (the block checks expect empty air above the ground) and its own port.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def runFolder = layout.projectDirectory.dir('run').asFile
+    doFirst {
+        runFolder.mkdirs()
+        new File(runFolder, 'eula.txt').text = 'eula=true\n'
+        new File(runFolder, 'server.properties').text = 'server-port=8632\nserver-ip=127.0.0.1\nonline-mode=false\nlevel-name=world\nlevel-type=minecraft\\:flat\n'
+    }
+}
+
+processResources {
+    var values = [Client: '$Client', Server: '$Server', version: mod_version, minecraft: minecraft_version, loader: loader_version, mod_id: mod_id, mod_name: mod_name,
+                  mod_license: mod_license, mod_authors: mod_authors, mod_description: mod_description]
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}

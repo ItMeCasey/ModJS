@@ -2,7 +2,8 @@
   "id": "modjs",
   "name": "ModJS",
   "curseforge": {
-    "project_id": 1783874
+    "project_id": 1783874,
+    "requires_by_loader": { "fabric": ["fabric-api"] }
   },
   "selftest": {
     "task": "runGameTestServer",

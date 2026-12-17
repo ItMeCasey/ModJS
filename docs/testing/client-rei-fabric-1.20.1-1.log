@@ -1,0 +1,35 @@
+[06:08:44] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[06:08:45] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok init
+[06:08:53] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@43a0c87b
+[06:08:59] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedIn
+[06:08:59] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok hud
+[06:08:59] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok tick
+[06:09:01] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS exists-before-create-stage-1
+[06:09:01] [Server thread/INFO] (modjs) ModJS created dimension modjs:restart_probe
+[06:09:01] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS created
+[06:09:01] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS teleport-stage-1
+[06:09:03] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK driver tooltip-attempt InternalError: Class net.minecraft.world.item.Item$TooltipContext was not found (restart_probe.js#52)
+[06:09:03] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[06:09:03] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[06:09:03] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[06:09:03] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS block-stage-1
+[06:09:03] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK READY stage-1
+[06:09:05] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyPressed key=65 action=1
+[06:09:06] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindings
+[06:09:06] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[06:09:07] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok chat-sent
+[06:09:07] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[06:09:07] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[06:09:14] [Render thread/INFO] (modjs) [CLIENT] REI-CHECK PASS stone hidden
+[06:09:14] [Render thread/INFO] (modjs) [CLIENT] REI-CHECK PASS diamond visible
+[06:09:14] [Render thread/INFO] (modjs) [CLIENT] REI-CHECK PASS smelting category hidden
+[06:09:14] [Render thread/INFO] (modjs) [CLIENT] REI-CHECK PASS information registered
+[06:09:19] [Render thread/INFO] (modjs) [CLIENT] CLIENT-CHECK dimension ResourceKey[minecraft:dimension / modjs:restart_probe]
+[06:09:20] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK clean client exit
+[06:09:20] [Netty Local Client IO #0/INFO] (modjs) [CLIENT] CLIENT-CHECK ok loggedOut
+[06:09:20] [Netty Server IO #1/INFO] (modjs) [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[06:09:20] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[06:09:20] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[06:09:20] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[06:09:20] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[06:09:20] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded

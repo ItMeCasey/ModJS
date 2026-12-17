@@ -57,11 +57,16 @@
     if (inWorld === 120) {
       // KeyboardHandler.keyPress is private on newer Minecraft versions. Use the loader's
       // own input hook to exercise its real event bridge without sending desktop input.
-      try {
+      if (Java.exists('com.itmecasey.modjs.fabric.client.FabricClientEvents')) {
+        try { J('com.itmecasey.modjs.fabric.client.FabricClientEvents').pressKeyForTests(65); } catch (e) { note('keyPressed', e); }
+      } else try {
         const hooks = J(Java.exists('net.neoforged.neoforge.client.ClientHooks')
           ? 'net.neoforged.neoforge.client.ClientHooks' : 'net.minecraftforge.client.ForgeHooksClient');
         if (Java.exists('net.minecraft.client.input.KeyEvent')) {
-          hooks.onKeyInput(new (J('net.minecraft.client.input.KeyEvent'))(65, 30, 0), 1);
+          const KeyEvent = J('net.minecraft.client.input.KeyEvent');
+          let press;
+          try { press = new KeyEvent(65, 30, 0); } catch (e) { press = new KeyEvent(65, 30, 0, false); } // 26.4 added a repeat flag
+          hooks.onKeyInput(press, 1);
         } else {
           hooks.onKeyInput(65, 30, 1, 0);
         }

@@ -14,7 +14,7 @@ public final class DumpCommands {
 
     /** Operators can run it; so can anyone in a single-player world, where the host has no operator level unless cheats are on. */
     public static void addTo(LiteralArgumentBuilder<CommandSourceStack> root, Predicate<CommandSourceStack> admin) {
-        Predicate<CommandSourceStack> allowed = source -> admin.test(source) || source.getServer().isSingleplayer();
+        Predicate<CommandSourceStack> allowed = source -> admin.test(source) || (source.getServer() != null && source.getServer().isSingleplayer());
         root.then(Commands.literal("dump").requires(allowed).executes(context -> {
             CommandSourceStack source = context.getSource();
             return DumpJob.start(source.getServer(), line -> source.sendSuccess(() -> Component.literal(line), false)) ? 1 : 0;

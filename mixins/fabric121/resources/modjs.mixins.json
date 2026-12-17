@@ -1,0 +1,35 @@
+{
+  "required": true,
+  "package": "com.itmecasey.modjs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "modjs-refmap.json",
+  "mixins": [
+    "BlockItemMixin",
+    "ChatMixin",
+    "CommandsMixin",
+    "EntityManagerMixin",
+    "ExplosionMixin",
+    "FarmlandMixin",
+    "FurnaceResultSlotMixin",
+    "ItemEntityMixin",
+    "LivingEntityMixin",
+    "LootTableMixin",
+    "NaturalSpawnerMixin",
+    "OreFeatureMixin",
+    "PackRepositoryMixin",
+    "PlayerAdvancementsMixin",
+    "PlayerMixin",
+    "RegistryDataLoaderMixin",
+    "ReloadableServerResourcesMixin",
+    "ResultSlotMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "DebugScreenMixin",
+    "KeyboardHandlerMixin",
+    "ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

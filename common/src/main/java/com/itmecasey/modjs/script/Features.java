@@ -76,7 +76,10 @@ public final class Features {
             build -> build.isForge()
                 ? "Removes every variant of an item from a tab, and there is no separate search tab removal, because Forge's tab event has one list for both"
                 : ""),
-        everywhere("dirt_background", "Title screen background 'dirt': a tiled dirt texture")
+        everywhere("dirt_background", "Title screen background 'dirt': a tiled dirt texture"),
+        new Feature("fluid_properties", "viscosity, temperature and density of a scripted fluid",
+            build -> !build.loader().equals("fabric"),
+            build -> build.loader().equals("fabric") ? "Fabric has no fluid type object, so these values change nothing in the game" : "")
     );
 
     private Features() {
