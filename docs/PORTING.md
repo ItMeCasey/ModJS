@@ -21,6 +21,8 @@ what a new port has to provide and every gap that exists because a version could
 | `neoforge-1.21.1` | 1.21.1 | NeoForge 21.1.265 | build, 87 unit tests and 91 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-26.1.2` | 26.1.2 | NeoForge 26.1.2.125 | build, 87 unit tests and 92 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `fabric-26.3` | 26.3 | Fabric Loader 0.20.1, Fabric API 0.165.2+26.3 | build, unit tests and 267 headless self-test checks pass; client events, restart, HUD, world overlays, outlines, F3 lines, title screen, scripted blocks, fluids, entities, JEI and REI seen in a hidden client (docs/frames/*-fabric-26.3*.png, docs/testing/*-fabric-26.3*.log) |
+| `fabric-1.21.1` | 1.21.1 | Fabric Loader 0.16.9, Fabric API 0.116.17+1.21.1 | build, 427 unit tests and 267 headless self-test checks pass; the released (intermediary) jar passes the same self test in a real Fabric server; client events, HUD and a restart seen in a hidden client (docs/frames/hud-fabric-1.21.1.png, docs/testing/*-fabric-1.21.1*.log) |
+| `fabric-1.20.1` | 1.20.1 | Fabric Loader 0.16.9, Fabric API 0.92.2+1.20.1 | build, 427 unit tests and 269 headless self-test checks pass; the released (intermediary) jar passes the same self test in a real Fabric server; client events, HUD and a restart seen in a hidden client (docs/frames/hud-fabric-1.20.1.png, docs/testing/*-fabric-1.20.1*.log) |
 
 The 1.20.1 module copies the Forge 1.21.1 one and adapts to the older game: plural data folders and `item`/string recipe results (`DataFolders`, `Legacy120Format`), `FriendlyByteBuf` messages on a `SimpleChannel`, the old `Tier` and `ArmorMaterial` interfaces, `RecipeManager.fromJson`, reflection for item stack size and durability, `Codec` instead of `MapCodec`, and Rhino through `minecraftLibrary`. Its self test needs a connected test player (an `EmbeddedChannel`) because Forge reacts to logins.
 
@@ -151,13 +153,31 @@ events and moves lines from server to client for Jade. The per-version files are
 | Worldgen | Biome modifiers are read from `data/<namespace>/fabric/biome_modifier/` and applied through Fabric API's biome modification API | Fabric has no data-driven biome modifiers. The files have NeoForge's shape with `fabric:` types (`add_features`, `remove_features`, `add_spawns`, `remove_spawns`); `WorldgenEvents` writes them. They apply when a server starts. |
 | Unification | Ore swapping in world generation is a mixin on the two ore features | Biome modifiers on Fabric can only add features by registry key, not replace them with new instances. |
 
+### Fabric 1.21.1 and 1.20.1
+
+Everything in the table above applies to these two as well (with `LivingEntity.hurt` where it says `hurtServer`). In addition:
+
+| Area | Gap or difference | Why |
+|---|---|---|
+| Names in a released game | Classes and members are intermediary (`net.minecraft.class_1792`, `method_7909`) | Both jars ship `modjs/names.txt.gz` with class and member names, made by `python scripts/gen_name_map.py fabric-<mc>` from Loom's mappings; regenerate it when the Minecraft version or the mappings change. Code that looks a game class or member up by a name in a string goes through `NameMap` (`forName`, `simpleName`, `declaredField`, `declaredMethod`). Checked by running the remapped jar with Fabric API in a real Fabric dedicated server with the smoke scripts and `-Dmodjs.selftest=true`: `failures=0` on both (the texture sampling check is skipped there, a server jar has no textures). |
+| Names in a released game | A released *client* has not been launched | The client tours run the development game, which has official names. Unverified there: client scripts that name client classes, the reflection in `ClientTweaks` (toasts, tutorial, confirmation screens) and the client mixins through their refmap. |
+| Names in a released game | `/modjs dump` and typings describe game classes with their intermediary names; a script object that implements a game interface with several methods by name is untested | The table translates lookups on objects and classes. It does not rename reflected output or proxy method names. |
+| Loader | Fabric Loader 0.16.9 or newer, also on 1.20.1 | The mixins use MixinExtras `WrapMethod`, which older loaders do not bundle. |
+| F3 lines | A mixin on `DebugScreenOverlay.getGameInformation` and `getSystemInformation` | These versions have no debug entry registry. |
+| Loot events and loot unification | A mixin on `LootTable.getRandomItems(LootContext, Consumer)` | Fabric API's loot v2 (and v3 in 0.116) has no event for finished drops. On 1.20.1 a loaded table does not know its id, so it is looked up in the loot data manager. |
+| Villager trades | Script changes rebuild `VillagerTrades.TRADES` and the wandering trader's lists when a server starts | Fabric has no trade events. |
+| Mob effects | On 1.20.1 `onApplied` is a mixin on `LivingEntity.onEffectAdded` | Forge has an event; 1.21.1 has a hook on the effect. |
+| Block info, recipe viewers | The Jade plugin compiles and has not been seen in a client | No tooltip tour was run. |
+| Self test on 1.20.1 | A watchdog ends the JVM 45 seconds after `SELFTEST DONE` if it is still alive | Seen once: the server waited forever while saving, on a point of interest task queued for a run-time dimension the checks had deleted. Not investigated further. |
+
 Unification needs from a port: the item tag folder name (`tags/item`), an item-exists check, the recipe reload hook calling
 `UnifyReload.prepare`, a loot modifier (`UnifyLootModifier`), an inventory sweep (`InventoryUnifier`) and the `/modjs unify` command.
 Ore swapping needs a biome modifier (`UnifyOreBiomeModifier`), `OreUnifier` and a chunk-load listener. Everything else (`common/unify`) is shared.
 
 ## Porting the Fabric module to another version
 
-`fabric-26.3` is the reference. Copy it to `fabric-<mc>`, then work down this list. Nothing in it is generated.
+`fabric-26.3` is the reference for the 26.x versions, `fabric-1.21.1` and `fabric-1.20.1` for obfuscated ones (mixins in `mixins/fabric121` and
+`mixins/fabric120`). Copy one to `fabric-<mc>`, then work down this list. Apart from the name table of the obfuscated versions, nothing in it is generated.
 
 ### Layout
 
