@@ -1,0 +1,146 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-neoforge-mc${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// The script engine, event system and data generators live in ../common and are compiled into this mod.
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../mixins/neo26/java'
+        resources.srcDir '../mixins/neo26/resources'
+        resources.srcDir '../common/src/main/resources'
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+        resources.srcDir '../common/src/test/resources'
+    }
+}
+
+neoForge {
+    version = neo_version
+
+    runs {
+        configureEach {
+            gameDirectory = layout.projectDirectory.dir('run')
+        }
+        client {
+            client()
+            // `-PquickWorld=<folder>` opens that saved world on launch, for the screenshot tour in docs/frames.
+            if (project.hasProperty('quickWorld')) {
+                programArgument '--quickPlaySingleplayer'
+                programArgument project.property('quickWorld')
+            }
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            server()
+            programArgument '--nogui'
+            systemProperty 'modjs.selftest', 'true'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    // Our private Maven mirror first (CI hits public-repo rate limits); the public repositories below stay as the fallback.
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            // the mirror was filled on Windows, so it lacks the Linux native jars; these come from the public repositories
+            content { excludeGroup 'org.lwjgl' }
+        }
+    }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://repo.sleeping.town' }
+    maven {
+        name = 'Cursemaven (Jade API, compile only)'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    mavenCentral()
+    maven {
+        name = 'BlameJared (JEI)'
+        url = 'https://maven.blamejared.com'
+    }
+    maven {
+        name = 'Minecraft libraries (Brigadier for the command tests)'
+        url = 'https://libraries.minecraft.net'
+    }
+}
+
+dependencies {
+    compileOnly "mezz.jei:jei-26.3-common-api:31.17.0.109"
+    compileOnly "mezz.jei:jei-26.3-neoforge-api:31.17.0.109"
+    if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.3-neoforge:31.17.0.109" }
+    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:26.3.824"
+    if (project.hasProperty('reiTour')) {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:26.3.824"
+        runtimeOnly "dev.architectury:architectury-neoforge:22.0.4"
+    }
+    // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
+    compileOnly files('../libs/smwti-api-26.3.jar')
+    compileOnly 'curse.maven:jade-324717:9042207'
+    implementation "org.mozilla:rhino:${rhino_version}"
+    jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {
+        version { prefer rhino_version }
+    }
+
+    testImplementation "com.mojang:brigadier:1.3.10"
+    testImplementation "com.google.code.gson:gson:2.11.0"
+    testImplementation "org.slf4j:slf4j-api:2.0.16"
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Some unit tests read the game's own data (loot tables, tags); it ships in the minecraft-resources artifact.
+    var gameData = layout.buildDirectory.file("moddev/artifacts/minecraft-patched-${neo_version}.jar")
+    classpath += files(gameData)
+    dependsOn tasks.matching { it.name == 'createMinecraftArtifacts' }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+// neoforge.mods.toml is a template: this fills in its ${} values from gradle.properties.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+        neo_version_range: neo_version_range, loader_version_range: loader_version_range,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
