@@ -1,6 +1,6 @@
 # Porting ModJS to more versions
 
-ModJS ships Forge and NeoForge for 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3. This file lists
+ModJS ships Forge and NeoForge for 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3, and has a Fabric module for 26.3 (not released yet). This file lists
 what a new port has to provide and every gap that exists because a version could not do something yet.
 
 ## Ports so far
@@ -17,6 +17,7 @@ what a new port has to provide and every gap that exists because a version could
 | `neoforge-1.20.1` | 1.20.1 | NeoForge 47.1.106 | build, 87 unit tests and 94 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-1.21.1` | 1.21.1 | NeoForge 21.1.265 | build, 87 unit tests and 91 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-26.1.2` | 26.1.2 | NeoForge 26.1.2.125 | build, 87 unit tests and 92 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
+| `fabric-26.3` | 26.3 | Fabric Loader 0.20.1, Fabric API 0.165.2+26.3 | build, unit tests and 267 headless self-test checks pass; client events, restart, HUD, world overlays, outlines, F3 lines, title screen, scripted blocks, fluids, entities, JEI and REI seen in a hidden client (docs/frames/*-fabric-26.3*.png, docs/testing/*-fabric-26.3*.log) |
 
 The 1.20.1 module copies the Forge 1.21.1 one and adapts to the older game: plural data folders and `item`/string recipe results (`DataFolders`, `Legacy120Format`), `FriendlyByteBuf` messages on a `SimpleChannel`, the old `Tier` and `ArmorMaterial` interfaces, `RecipeManager.fromJson`, reflection for item stack size and durability, `Codec` instead of `MapCodec`, and Rhino through `minecraftLibrary`. Its self test needs a connected test player (an `EmbeddedChannel`) because Forge reacts to logins.
 
@@ -110,9 +111,93 @@ events and moves lines from server to client for Jade. The per-version files are
 | Dimensions | Teleporting the self-test player is only checked on 1.20.1 | On 1.21.1 and 26.x the headless test player has no network connection and `teleportTo` throws a NullPointerException. A real-client tour now enters a run-time dimension on all ten builds (`docs/frames/dim-<build>.png`). |
 | Item modification | Applies on the server and single player, not to a remote client | Components are not synced. |
 
+### Fabric
+
+| Area | Gap or difference | Why |
+|---|---|---|
+| Config screen | No in-game settings screen; `config/modjs-common.toml` is the interface and edits are picked up while a server runs | Fabric has no config screen system of its own, and the screen on NeoForge is NeoForge's. |
+| Title screen | The `mods` button action works only with Mod Menu installed, and logs a warning otherwise | Vanilla and Fabric API have no mod list screen. |
+| Block info | No SMWTI plugin | SMWTI has no Fabric build (checked 2026-12-17). `InfoEvents` reaches Jade. |
+| Block info | The Jade plugin compiles and Jade 26.3.5 loads it in a client; no tooltip frame was taken | `scripts/info_tour.py` needs SMWTI's saved test world. |
+| Startup events | `StartupEvents.init` and `postInit` fire one after the other in the client or server entrypoint, after ModJS registered its content | Fabric has no common-setup or load-complete phase. |
+| Startup scripts | They run in the `client` or `server` entrypoint, so another mod's own `main` entrypoint cannot see ModJS-registered content | Running later than every `main` entrypoint is what lets other mods call `ExtraBindings.register` there and lets scripts refer to their blocks and items. |
+| Block events | `BlockEvents.placed` fires for blocks placed by a block item | Posted from `BlockItem.placeBlock`. NeoForge's event also sees a few non-item placements. |
+| Block events | `BlockEvents.leftClicked` fires once, when digging starts | Fabric's `AttackBlockCallback` on the server has no stop or abort phase. |
+| Entity events | `EntityEvents.checkSpawn` fires for natural spawning only | Posted from `NaturalSpawner.isValidPositionForMob`; spawner blocks are not hooked. |
+| Entity events | `EntityEvents.hurt` fires at the head of `LivingEntity.hurtServer`, before shields and armor, and also for hits the invulnerability window then drops | There is no loader damage pipeline; Fabric API's event can cancel damage but not change the amount. |
+| Fluids | `viscosity`, `temperature` and `density` change nothing in the game | They are NeoForge `FluidType` properties. A script fluid is a vanilla `FlowingFluid` (flow speed and distance as NeoForge's defaults); luminosity is the liquid block's light. |
+| Worldgen | Biome modifiers are read from `data/<namespace>/fabric/biome_modifier/` and applied through Fabric API's biome modification API | Fabric has no data-driven biome modifiers. The files have NeoForge's shape with `fabric:` types (`add_features`, `remove_features`, `add_spawns`, `remove_spawns`); `WorldgenEvents` writes them. They apply when a server starts. |
+| Unification | Ore swapping in world generation is a mixin on the two ore features | Biome modifiers on Fabric can only add features by registry key, not replace them with new instances. |
+
 Unification needs from a port: the item tag folder name (`tags/item`), an item-exists check, the recipe reload hook calling
 `UnifyReload.prepare`, a loot modifier (`UnifyLootModifier`), an inventory sweep (`InventoryUnifier`) and the `/modjs unify` command.
 Ore swapping needs a biome modifier (`UnifyOreBiomeModifier`), `OreUnifier` and a chunk-load listener. Everything else (`common/unify`) is shared.
+
+## Porting the Fabric module to another version
+
+`fabric-26.3` is the reference. Copy it to `fabric-<mc>`, then work down this list. Nothing in it is generated.
+
+### Layout
+
+- `fabric-<mc>/build.gradle`: Fabric Loom (pinned release, never a snapshot), Fabric API, Rhino as `implementation` plus `include` (Jar-in-Jar),
+  the `gameTestServer` run and the task hook that writes its `eula.txt` and `server.properties`. CI finds the module by its folder name.
+- `fabric-<mc>/src/main/java/com/itmecasey/modjs/fabric/`: everything that exists only because this is Fabric.
+  - `Bus` and `event/`: a small event bus with event classes named and shaped like NeoForge's. The bridges (`game/GameEvents`,
+    `game/ExtraGameEvents`, `worldcraft/WorldCraftHooks`, `client/ClientBridge`, the self test) listen here and are otherwise the NeoForge
+    code, so a diff against `neoforge-<mc>` stays readable. When a bridge needs a new loader event, add the class here and post it.
+  - `FabricEvents` and `client/FabricClientEvents`: the events Fabric API already has.
+  - `reg/DeferredRegister` and `DeferredHolder`: stand-ins for NeoForge's, so the registry classes keep their shape. `registerAllNow`
+    writes the entries in dependency order; a new kind of registry entry may need a place in its order list.
+  - `FabricBiomeModifiers`, `PersistentEntityData`: biome modifier files and the entity `persistentData` NeoForge patches in.
+- `mixins/fabric26/`: the mixins and their config, shared by all 26.x Fabric modules. A version whose targets differ gets its own
+  folder (`mixins/fabric121`, ...), the way `mixins/neo26` and `mixins/legacy` are split.
+- `src/main/resources/modjs.accesswidener`: what NeoForge's access transformer and patches open up. `./gradlew build` validates it.
+
+### What is hooked where
+
+| Script-facing feature | Hook |
+|---|---|
+| Startup scripts and content | `ModJS.Client` / `ModJS.Server` entrypoints (after every mod's `main`), before the registries freeze |
+| Generated data and resource packs | `PackRepositoryMixin` adds a `RepositorySource` to the repository that holds `ServerPacksSource` or `ClientPackSource` |
+| Recipe changes, unification, biome modifier files | `ReloadableServerResourcesMixin` appends a reload listener; `recipe/RecipeReloadHook` swaps `RecipeManager.recipes` |
+| Broken files in `modjs/data` | `RegistryDataLoaderMixin` (the `load` signature differs from NeoForge's) |
+| Loot events and loot unification | Fabric API `LootTableEvents.MODIFY_DROPS` |
+| Break, use, attack, interact, join/leave, ticks, death, respawn | Fabric API (`FabricEvents`) |
+| Place, craft, smelt, food finished, hurt, effect removed | `BlockItemMixin`, `ResultSlotMixin`, `FurnaceResultSlotMixin`, `LivingEntityMixin` |
+| Drop, container open/close, pickup, player tick, advancement, chat | `ServerPlayerMixin`, `ItemEntityMixin`, `PlayerMixin`, `PlayerAdvancementsMixin`, `ChatMixin` |
+| Entity spawn (cancellable), spawn check, commands, explosions, trampling | `EntityManagerMixin`, `NaturalSpawnerMixin`, `CommandsMixin`, `ServerExplosionMixin`, `FarmlandMixin` |
+| Item modification | Fabric API `DefaultItemComponentEvents.MODIFY` |
+| Creative tabs | Fabric API `CreativeModeTabEvents.MODIFY_OUTPUT_ALL`, in a phase after the default one |
+| `/modjs` and script commands | Fabric API `CommandRegistrationCallback`, in a phase after the default one |
+| Script networking | Fabric API networking, one payload type in both directions |
+| Scripted block item transfer | nothing: Fabric's transfer API wraps a `WorldlyContainer` block entity by itself |
+| HUD, keys, entity renderers, particles, fluid models, world overlays and outlines | Fabric API client registries and `LevelRenderEvents.COLLECT_SUBMITS` |
+| Title screen swap, `ClientEvents.keyPressed` | `GuiScreenMixin` (`Gui.setScreen`; before 26.2 the method is on `Minecraft`), `KeyboardHandlerMixin` |
+| F3 lines | a vanilla `DebugScreenEntries` entry (26.x); older versions need a mixin on the debug overlay's line lists |
+| JEI, REI, Jade | entrypoints `jei_mod_plugin`, `rei_client`, `jade` in `fabric.mod.json` (no annotations) |
+
+### Order of work
+
+1. Get `compileJava` green. Take version differences (renames, rendering, recipe and pack APIs) from the diff between `neoforge-26.3` and
+   `neoforge-<mc>`; take loader differences from the diff between `neoforge-26.3` and `fabric-26.3`.
+2. Check every mixin target and Fabric API signature with `javap` against that version's merged jar (`~/.gradle/caches/fabric-loom/<mc>/`).
+   A wrong target only fails when the class loads, so compiling proves nothing about them.
+3. Run `runGameTestServer` (CI copies `smoke-test/*_scripts` into `run/modjs` first; do the same locally) until `SELFTEST DONE failures=0`.
+   `game/FabricSelfTest` is the part that runs the game's own code and checks that each mixin posts its event; extend it with any hook you add.
+4. Read the dev client's log on the first world join. Vanilla evaluates command requirements with a source that has no server, which no
+   headless check sees.
+5. Run `scripts/client_tour.py fabric-<mc> --restart` (and `--jei`, `--rei`), `scripts/world_overlay_tour.py fabric-<mc>` and
+   `scripts/outline_tour.py fabric-<mc>`. They copy `run/saves/modjs_info` as their world: copy `run/world` of a self-test server that ran
+   with no scripts to `run/saves/modjs_info` once. They also expect a `run/options.txt` to exist.
+
+### Traps already met
+
+- In `fabric.mod.json`, `$` in an entrypoint class name is expanded by Gradle; `build.gradle` passes `Client` and `Server` as template values.
+- `RecipeMap` has no list factory in vanilla 26.3 (NeoForge adds one); the access widener opens its constructor.
+- `ServerPlayer.tick` does not call `Player.tick`; `ServerPlayer.doTick` does.
+- Older versions: 1.21.1 and 1.20.1 are obfuscated on Fabric, so Loom remaps to intermediary. Rhino scripts and ModJS's reflection use official
+  names, so they need a name table like the one the Forge 1.20.1 build uses (`script/names/`, `scripts/gen_name_map.py`), mixin targets need a refmap,
+  and the access widener namespace changes. Data folder names and JSON formats follow the Forge module of the same version.
 
 ## Version-specific pitfalls already met
 

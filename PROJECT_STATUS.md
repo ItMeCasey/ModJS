@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-13
+Updated: 2026-12-17
 Summary: ModJS 2026.12.7 adds mob effects, potions, sound events, particle types, damage types, enchantments, block states, custom recipe types, structure placement, sided item access, shape models, the dirt title background and `Platform.supports` / `/modjs features` to all nine builds (Forge and NeoForge on 26.3, 26.2, 26.1.2 and 1.21.1, and one Forge jar for 1.20.1); built, unit-tested and headless self-tested in CI, not yet looked at in a real client except block states, shapes and the dirt background.
 Spend: none
 
@@ -133,3 +133,7 @@ Spend: none
 - [x] VS Code extension `vscode-modjs/`: completion for ids, tags, recipe ids, mod ids, game rules and language keys, hover, go to definition, diagnostics for unknown ids and event names, snippets, status bar item, refresh command, jsconfig setup; 16 unit tests; builds to a `.vsix` (w:5)
 - [x] Wiki: dump and extension reference in folder-layout and commands pages (not deployed) (w:1)
 - [x] Extension publishing preparation (local, branch vsix-publish): marketplace manifest with icon, license, README and changelog; package holds 15 files (20 KB); installs into a clean VS Code profile; `build.yml` job `extension` runs only for `vscode-modjs/` changes, `release.yml` job `vsix` attaches the .vsix to the tag release, `publish-extension.yml` publishes only by hand and only with secrets; plan_matrix tests (31) pass; publishing itself needs Casey's accounts (docs/VSCODE_EXTENSION.md) (w:3)
+
+## Fabric
+
+- [x] Fabric 26.3 module at parity with NeoForge 26.3: build, self test, client checks, JEI/REI/Jade adapters (on branch, not released) (w:5)
