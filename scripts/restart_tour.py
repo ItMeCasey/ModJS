@@ -3,6 +3,7 @@
 Run from ModJS/scripts. Uses a fresh copy of each module's existing tour world,
 preserves all scripts and optional mods, and restores them even on failure.
 """
+import os
 import subprocess
 import time
 import shutil
@@ -111,7 +112,7 @@ def tour(module, stages=(1, 2), extra_client='', flags=''):
     fresh_player(world)
     backups = []
     generated = []
-    desktop = 'ModJSRestart'
+    desktop = os.environ.get('MODJS_TOUR_DESKTOP', 'ModJSRestart')  # parallel sessions each pass their own
     try:
         for pattern in ('modjs/**/*.js', 'mods/*.jar'):
             for original in run.glob(pattern):
