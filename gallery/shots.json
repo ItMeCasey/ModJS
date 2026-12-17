@@ -1,0 +1,67 @@
+{
+  "name": "ModJS",
+  "jar": "neoforge-1.21.1/build/libs/modjs-neoforge-mc1.21.1-2026.12.*[0-9].jar",
+  "preset": "homestead",
+  "files": {
+    "modjs/client_scripts/demo.js": "ClientEvents.hud(event => {\n  const t = (Date.now() % 4000) / 4000;\n  event.fill(8, 8, 188, 110, 0xE0101420);\n  event.fill(8, 8, 188, 3, 0xFF2EC4D6);\n  event.text('hud.js', 16, 20, 0xFF8890A8);\n  event.text(\"ClientEvents.hud(event => {\", 16, 38, 0xFFC792EA);\n  event.text(\"  event.text('Ore rush!')\", 16, 51, 0xFFC3E88D);\n  event.text(\"})\", 16, 64, 0xFFC792EA);\n  event.text('Ore rush!', 16, 85, 0xFFFFCC44);\n  event.fill(16, 99, 172, 8, 0xFF2A3048);\n  event.fill(16, 99, Math.floor(172 * t), 8, 0xFFFFCC44);\n});\n"
+  },
+  "setup": [
+    {
+      "cmd": "gamerule doDaylightCycle false"
+    },
+    {
+      "cmd": "gamerule doWeatherCycle false"
+    },
+    {
+      "cmd": "gamerule doMobSpawning false"
+    },
+    {
+      "cmd": "gamerule announceAdvancements false"
+    },
+    {
+      "cmd": "time set 4200"
+    },
+    {
+      "cmd": "weather clear"
+    },
+    {
+      "cmd": "kill @e[type=!player]"
+    },
+    {
+      "cmd": "clear @s"
+    },
+    {
+      "hud": true
+    },
+    {
+      "cmd": "tp @s 0.5 -60 -9 0 4"
+    },
+    {
+      "wait": 80
+    }
+  ],
+  "shots": [
+    {
+      "file": "modjs_hud.gif",
+      "record": "demo",
+      "title": "A HUD from a text file",
+      "description": "Save a .js file and it draws on your screen. No Java, no build step.",
+      "zoom": 1.45,
+      "focus": [
+        0.72,
+        1
+      ],
+      "steps": [
+        {
+          "record": "demo"
+        },
+        {
+          "wait": 80
+        },
+        {
+          "record": null
+        }
+      ]
+    }
+  ]
+}
