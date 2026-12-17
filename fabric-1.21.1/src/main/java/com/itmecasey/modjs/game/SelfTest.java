@@ -227,7 +227,7 @@ public final class SelfTest {
         level.setBlockAndUpdate(stonePos, Blocks.STONE.defaultBlockState());
         net.minecraft.world.level.block.state.BlockState stoneState = level.getBlockState(stonePos);
         ServerLevel genLevel = level;
-        if (level.getChunkSource().getGenerator().getClass().getSimpleName().equals("FlatLevelSource")) {
+        if (com.itmecasey.modjs.script.names.NameMap.simpleName(level.getChunkSource().getGenerator().getClass()).equals("FlatLevelSource")) {
             // The game-test overworld is flat and places no features, so generate in a run-time dimension that copies the overworld.
             org.mozilla.javascript.NativeObject genSpec = new org.mozilla.javascript.NativeObject();
             genSpec.put("generator", genSpec, "overworld");
@@ -262,7 +262,7 @@ public final class SelfTest {
             }
         }
         LOGGER.info("SELFTEST worldgen: {} script-added ore blocks and {} vanilla iron ore blocks in 16 generated chunks ({})", generatedOre, vanillaOre, genLevel.getChunkSource().getGenerator().getClass().getSimpleName());
-        if (genLevel.getChunkSource().getGenerator().getClass().getSimpleName().equals("FlatLevelSource")) {
+        if (com.itmecasey.modjs.script.names.NameMap.simpleName(genLevel.getChunkSource().getGenerator().getClass()).equals("FlatLevelSource")) {
             LOGGER.info("SELFTEST worldgen check skipped: the game-test overworld is a flat world, which places no features");
         } else {
             check("WorldgenEvents.addOre ore appears in generated chunks", generatedOre > 0 && vanillaOre > 0);
@@ -551,7 +551,10 @@ public final class SelfTest {
 
         Integer copperColor = com.itmecasey.modjs.unify.ColorSampler.sample("copper");
         LOGGER.info("SELFTEST sampled copper color {}", copperColor == null ? "none" : Integer.toHexString(copperColor));
-        check("Unify samples a material color from the game's textures", copperColor != null);
+        // a released dedicated server has no texture files to sample
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) {
+            check("Unify samples a material color from the game's textures", copperColor != null);
+        }
 
 
         com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
