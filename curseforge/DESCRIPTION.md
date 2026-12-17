@@ -1,5 +1,7 @@
 ![ModJS](https://raw.githubusercontent.com/ItMeCasey/ModJS/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHU4EbpvNU) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/modjs/)
+
 **Script Minecraft in JavaScript. Add items, blocks with real inventories, recipes and whole dimensions, draw on the screen and in the world, react to gameplay and rebuild the main menu, all from plain text files.**
 
 ModJS is a scripting mod for Forge and NeoForge, built on the Rhino JavaScript engine. Drop `.js` files in a `modjs/` folder and the game runs them. There is no Java, no build step and no mod project. If you know KubeJS, you already know the layout.
