@@ -24,7 +24,9 @@ import java.util.zip.GZIPInputStream;
  * translation do not ship it, and then {@link #enabled()} is false and nothing here costs anything.
  *
  * <p>Format, one entry per line: {@code #binary.class.Name} starts a class, then {@code m<TAB>official<TAB>srg} for a method and
- * {@code f<TAB>official<TAB>srg} for a field. Overloaded methods have several lines.
+ * {@code f<TAB>official<TAB>srg} for a field. Overloaded methods have several lines. A real Fabric game renames the classes too
+ * (intermediary names such as {@code net.minecraft.class_1792}): there the class line carries the runtime name and is followed by
+ * {@code c<TAB>official.Name<TAB>}.
  */
 public final class NameMap {
     public static final String RESOURCE = "modjs/names.txt.gz";
@@ -32,6 +34,8 @@ public final class NameMap {
     private static volatile NameMap instance;
     private static volatile boolean loaded;
 
+    private final Map<String, String> runtimeClasses = new HashMap<>();
+    private final Map<String, String> officialClasses = new HashMap<>();
     private final Map<String, Map<String, List<String>>> methods = new HashMap<>();
     private final Map<String, Map<String, List<String>>> fields = new HashMap<>();
     private final Map<Class<?>, List<Class<?>>> hierarchies = new ConcurrentHashMap<>();
@@ -92,6 +96,7 @@ public final class NameMap {
     private void parse(BufferedReader reader) throws java.io.IOException {
         Map<String, List<String>> classMethods = null;
         Map<String, List<String>> classFields = null;
+        String current = null;
         String line;
         while ((line = reader.readLine()) != null) {
             if (line.isEmpty()) {
@@ -99,6 +104,7 @@ public final class NameMap {
             }
             if (line.charAt(0) == '#') {
                 String name = line.substring(1);
+                current = name;
                 classMethods = methods.computeIfAbsent(name, k -> new HashMap<>());
                 classFields = fields.computeIfAbsent(name, k -> new HashMap<>());
                 continue;
@@ -109,6 +115,11 @@ public final class NameMap {
                 continue;
             }
             String official = line.substring(2, second);
+            if (line.charAt(0) == 'c') {
+                runtimeClasses.put(official, current);
+                officialClasses.put(current, official);
+                continue;
+            }
             String srg = line.substring(second + 1);
             Map<String, List<String>> target = line.charAt(0) == 'm' ? classMethods : classFields;
             List<String> list = target.computeIfAbsent(official, k -> new ArrayList<>(1));
@@ -173,6 +184,55 @@ public final class NameMap {
         return found == null ? Collections.emptyList() : found;
     }
 
+    // -- classes, for games that rename them too ----------------------------------------------------------------------------
+
+    /** Loads a class by its official name, or by the name the real game has for it. */
+    public static Class<?> forName(String official, boolean initialize, ClassLoader loader) throws ClassNotFoundException {
+        try {
+            return Class.forName(official, initialize, loader);
+        } catch (ClassNotFoundException first) {
+            NameMap map = get();
+            String runtime = map == null ? null : map.runtimeClasses.get(official);
+            if (runtime == null) {
+                throw first;
+            }
+            return Class.forName(runtime, initialize, loader);
+        }
+    }
+
+    /** The name the running game has for a class this table renames, or null. */
+    String runtimeClassName(String official) {
+        return runtimeClasses.get(official);
+    }
+
+    public static Class<?> forName(String official) throws ClassNotFoundException {
+        return forName(official, true, NameMap.class.getClassLoader());
+    }
+
+    /** {@link Class#getSimpleName()} in official names. */
+    public static String simpleName(Class<?> type) {
+        NameMap map = get();
+        String official = map == null ? null : map.officialClasses.get(type.getName());
+        if (official == null) {
+            return type.getSimpleName();
+        }
+        return official.substring(Math.max(official.lastIndexOf('.'), official.lastIndexOf('$')) + 1);
+    }
+
+    /** The official name of a field of exactly this class, given the name the running game has for it. */
+    public static String officialFieldName(Class<?> owner, String actual) {
+        NameMap map = get();
+        Map<String, List<String>> inClass = map == null ? null : map.fields.get(owner.getName());
+        if (inClass != null) {
+            for (Map.Entry<String, List<String>> entry : inClass.entrySet()) {
+                if (entry.getValue().contains(actual)) {
+                    return entry.getKey();
+                }
+            }
+        }
+        return actual;
+    }
+
     // -- for code that looks members up by name with reflection --------------------------------------------------------------
 
     /** A public method by its official name, or by its real-game name when the game only has that. */
@@ -210,6 +270,25 @@ public final class NameMap {
                 }
             }
             return null;
+        }
+    }
+
+    /** A declared method of exactly this class by its official or real-game name. */
+    public static java.lang.reflect.Method declaredMethod(Class<?> type, String official, Class<?>... parameters) throws NoSuchMethodException {
+        try {
+            return type.getDeclaredMethod(official, parameters);
+        } catch (NoSuchMethodException first) {
+            NameMap map = get();
+            if (map != null) {
+                for (String actual : map.methodNames(type, official)) {
+                    try {
+                        return type.getDeclaredMethod(actual, parameters);
+                    } catch (NoSuchMethodException ignored) {
+                        // try the next name
+                    }
+                }
+            }
+            throw first;
         }
     }
 

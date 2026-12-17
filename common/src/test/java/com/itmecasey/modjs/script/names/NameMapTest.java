@@ -119,6 +119,14 @@ class NameMapTest {
     }
 
     @Test
+    void classLinesAreReadBesideTheMembers() {
+        NameMap map = NameMap.parse("#a.class_1\nc\tnet.example.Thing\t\nf\tcount\tfield_1\n");
+        assertEquals(1, map.classCount());
+        assertEquals("a.class_1", map.runtimeClassName("net.example.Thing"));
+        assertEquals(null, map.runtimeClassName("net.example.Other"));
+    }
+
+    @Test
     void parseIgnoresBrokenLinesAndTheResourceIsAbsentWhenABuildShipsNone() {
         NameMap small = NameMap.parse("garbage\n#a.B\nm\tx\ty\nbroken line\nf\tq\tr\n");
         assertEquals(1, small.classCount());
