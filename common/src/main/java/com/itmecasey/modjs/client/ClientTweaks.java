@@ -157,7 +157,7 @@ public final class ClientTweaks {
     /** The name of a system toast's id constant, or an empty string. */
     private static String systemId(Object toast) {
         try {
-            Field idField = fieldOfType(toast.getClass(), "SystemToastId");
+            Field idField = fieldOfType(toast.getClass(), "SystemToastId", "SystemToastIds");
             if (idField == null) {
                 return "";
             }
@@ -200,7 +200,8 @@ public final class ClientTweaks {
                     }
                     return method.getName().equals("toString") ? "sink" : null;
                 });
-                NameMap.method(line.getClass(), "accept", sinkClass).invoke(line, sink);
+                // through the interface: the lines are often lambdas, whose own class reflection may not call
+                NameMap.method(NameMap.forName("net.minecraft.util.FormattedCharSequence"), "accept", sinkClass).invoke(line, sink);
             }
             return out.toString();
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -251,14 +252,23 @@ public final class ClientTweaks {
             try {
                 Object component = toastComponent();
                 Class<?> system = NameMap.forName("net.minecraft.client.gui.components.toasts.SystemToast");
-                Class<?> idClass = NameMap.forName("net.minecraft.client.gui.components.toasts.SystemToast$SystemToastId");
-                Object id = idClass.getField("PERIODIC_NOTIFICATION").get(null);
+                Object id = fieldNamed(systemToastIdClass(), "PERIODIC_NOTIFICATION").get(null);
                 Method add = methodNamed(system, "addOrUpdate", 4);
                 add.invoke(null, component, id, literal(title), message == null ? null : literal(message));
             } catch (ReflectiveOperationException | RuntimeException e) {
                 warnOnce("toast-show", "showing toasts", e);
             }
         });
+    }
+
+    /** The type of a system toast's id: an enum called {@code SystemToastIds} on 1.20.1, a class called {@code SystemToastId} later. */
+    private static Class<?> systemToastIdClass() throws ClassNotFoundException {
+        String base = "net.minecraft.client.gui.components.toasts.SystemToast$SystemToastId";
+        try {
+            return NameMap.forName(base);
+        } catch (ClassNotFoundException e) {
+            return NameMap.forName(base + "s");
+        }
     }
 
     /** Removes every toast that is on screen or waiting. */
