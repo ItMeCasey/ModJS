@@ -25,8 +25,16 @@ public final class ScriptScreens {
         for (BlockBuilderJS block : RegistryManager.blocks()) {
             if (block.containerRows() == 0 && block.hasScriptInventory() && ScriptBlocks.menu(block.fullId()) != null) {
                 event.register(ClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ScriptBlocks.menu(block.fullId())),
-                    () -> (MenuScreens.ScreenConstructor<ScriptBlocks.ScriptMenu, ScriptContainerScreen>) ScriptContainerScreen::new);
+                    () -> constructor(block.fullId()));
             }
         }
+    }
+
+    /** A constructor of its own for each block: the screen registry refuses the same object under two ids. */
+    private static MenuScreens.ScreenConstructor<ScriptBlocks.ScriptMenu, ScriptContainerScreen> constructor(String block) {
+        return (menu, inventory, title) -> {
+            java.util.Objects.requireNonNull(block);
+            return new ScriptContainerScreen(menu, inventory, title);
+        };
     }
 }

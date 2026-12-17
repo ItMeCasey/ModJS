@@ -52,7 +52,10 @@ public final class WorldOverlayHook {
             var key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
             if (key != null && key.getNamespace().equals("modjs")) {
                 event.register(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER, key,
-                    () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<BlockEntity, BlockEntityRenderState>) context -> new OverlayRenderer());
+                    () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<BlockEntity, BlockEntityRenderState>) context -> {
+                        java.util.Objects.requireNonNull(key); // one provider object per type: the registry refuses duplicates
+                        return new OverlayRenderer();
+                    });
             }
         }
     }
