@@ -1,0 +1,15 @@
+[05:19:32] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@4b881b83
+[05:19:32] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK accepting backup prompt for copied test world
+[05:19:37] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS exists-before-create-stage-1
+[05:19:37] [Server thread/INFO] (modjs) ModJS created dimension modjs:restart_probe
+[05:19:37] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS created
+[05:19:37] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS teleport-stage-1
+[05:19:39] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK PASS block-stage-1
+[05:19:39] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK READY stage-1
+[05:19:47] [Render thread/INFO] (modjs) [CLIENT] RESTART-CHECK clean client exit
+[05:19:47] [Netty Local IO #2/INFO] (modjs) [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[05:19:48] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:48] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:48] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:48] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded
+[05:19:48] [Server thread/INFO] (modjs) [SERVER] RESTART-CHECK EVENT unloaded

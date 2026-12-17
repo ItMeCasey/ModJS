@@ -138,3 +138,4 @@ Spend: none
 ## Fabric
 
 - [x] Fabric 26.3 module at parity with NeoForge 26.3: build, self test, client checks, JEI/REI/Jade adapters (on branch, not released) (w:5)
+- [x] Fabric 26.4, 26.2 and 26.1.2 modules: build, unit tests, self test, client event tour, JEI checked on all three and REI on 26.2 and 26.1.2, Jade adapters compiled (on branch, not released) (w:5)

@@ -1,7 +1,7 @@
 # Porting ModJS to more versions
 
-ModJS ships Forge and NeoForge for 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3, and has a Fabric module for 26.3 (not released yet). This file lists
-ModJS has Forge and NeoForge modules for 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4. This file lists
+ModJS has Forge and NeoForge modules for 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4, and Fabric modules for 26.1.2, 26.2, 26.3 and 26.4
+(the Fabric modules and the 26.4 modules are not released yet). This file lists
 what a new port has to provide and every gap that exists because a version could not do something yet.
 
 ## Ports so far
@@ -20,6 +20,9 @@ what a new port has to provide and every gap that exists because a version could
 | `neoforge-1.20.1` | 1.20.1 | NeoForge 47.1.106 | build, 87 unit tests and 94 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-1.21.1` | 1.21.1 | NeoForge 21.1.265 | build, 87 unit tests and 91 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-26.1.2` | 26.1.2 | NeoForge 26.1.2.125 | build, 87 unit tests and 92 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
+| `fabric-26.4` | 26.4 | Fabric Loader 0.20.1, Fabric API 0.169.4+26.4 | build, 426 unit tests and 267 headless self-test checks pass; client events, restart, HUD and JEI seen in a hidden client (docs/frames/*-fabric-26.4.png, docs/testing/*-fabric-26.4*.log) |
+| `fabric-26.2` | 26.2 | Fabric Loader 0.20.1, Fabric API 0.161.0+26.2 | build, 426 unit tests and 270 headless self-test checks pass; client events, restart, HUD, JEI and REI seen in a hidden client (docs/frames/*-fabric-26.2.png, docs/testing/*-fabric-26.2*.log) |
+| `fabric-26.1.2` | 26.1.2 | Fabric Loader 0.20.1, Fabric API 0.155.3+26.1.2 | build, 426 unit tests and 267 headless self-test checks pass; client events, restart, HUD, JEI and REI seen in a hidden client (docs/frames/*-fabric-26.1.2.png, docs/testing/*-fabric-26.1.2*.log) |
 | `fabric-26.3` | 26.3 | Fabric Loader 0.20.1, Fabric API 0.165.2+26.3 | build, unit tests and 267 headless self-test checks pass; client events, restart, HUD, world overlays, outlines, F3 lines, title screen, scripted blocks, fluids, entities, JEI and REI seen in a hidden client (docs/frames/*-fabric-26.3*.png, docs/testing/*-fabric-26.3*.log) |
 | `fabric-1.21.1` | 1.21.1 | Fabric Loader 0.16.9, Fabric API 0.116.17+1.21.1 | build, 427 unit tests and 267 headless self-test checks pass; the released (intermediary) jar passes the same self test in a real Fabric server; client events, HUD, a restart, JEI, REI and EMI seen in a hidden client (docs/frames/hud-fabric-1.21.1.png, docs/testing/*-fabric-1.21.1*.log) |
 | `fabric-1.20.1` | 1.20.1 | Fabric Loader 0.16.9, Fabric API 0.92.2+1.20.1 | build, 427 unit tests and 269 headless self-test checks pass; the released (intermediary) jar passes the same self test in a real Fabric server; client events, HUD, a restart, JEI, REI and EMI seen in a hidden client (docs/frames/hud-fabric-1.20.1.png, docs/testing/*-fabric-1.20.1*.log) |
@@ -152,6 +155,10 @@ events and moves lines from server to client for Jade. The per-version files are
 | Fluids | `viscosity`, `temperature` and `density` change nothing in the game | They are NeoForge `FluidType` properties. A script fluid is a vanilla `FlowingFluid` (flow speed and distance as NeoForge's defaults); luminosity is the liquid block's light. |
 | Worldgen | Biome modifiers are read from `data/<namespace>/fabric/biome_modifier/` and applied through Fabric API's biome modification API | Fabric has no data-driven biome modifiers. The files have NeoForge's shape with `fabric:` types (`add_features`, `remove_features`, `add_spawns`, `remove_spawns`); `WorldgenEvents` writes them. They apply when a server starts. |
 | Unification | Ore swapping in world generation is a mixin on the two ore features | Biome modifiers on Fabric can only add features by registry key, not replace them with new instances. |
+| Recipe viewers | Fabric 26.4 has the JEI and Jade adapters only | REI has no 26.4 build (checked 2026-12-17 on maven.shedaniel.me). Copy `compat/rei/` from the 26.3 module when one appears. |
+| Block info | The Jade plugins on Fabric 26.1.2, 26.2 and 26.4 compile; none has run in a client | Same as Fabric 26.3's missing tooltip frame: `scripts/info_tour.py` needs SMWTI's saved test world. |
+| 26.4 fluids | No `<namespace>:<id>_flowing` fluid is registered on Fabric 26.4 | 26.4 has one fluid per liquid, with source and flowing as its states. |
+| 26.4 commands | A script command with a `requires` function (and `/modjs dump`) shows in suggestions for players who may not run it, and is refused when they run it. A script that calls `requires(fn)` itself on a builder from the game's `Commands.literal` or `Commands.argument` fails | 26.4 only allows permission checks as node requirements. `command/CommandCompat` moves other requirements to execution, as on NeoForge and Forge, but Fabric API 26.4 also rejects them inside `requires` on the game's own builders, before ModJS sees the tree. Builders from Brigadier's `LiteralArgumentBuilder.literal` are not checked there. |
 
 ### Fabric 1.21.1 and 1.20.1
 
@@ -177,7 +184,9 @@ Ore swapping needs a biome modifier (`UnifyOreBiomeModifier`), `OreUnifier` and 
 ## Porting the Fabric module to another version
 
 `fabric-26.3` is the reference for the 26.x versions, `fabric-1.21.1` and `fabric-1.20.1` for obfuscated ones (mixins in `mixins/fabric121` and
-`mixins/fabric120`). Copy one to `fabric-<mc>`, then work down this list. Apart from the name table of the obfuscated versions, nothing in it is generated.
+`mixins/fabric120`). Copy one to `fabric-<mc>`, then work down this list. Apart from the name table of the obfuscated versions, nothing in it is
+generated. The files that differed between the NeoForge modules of two versions differ the same way here, so `git merge-file` with the NeoForge
+file of the reference version as the base and the NeoForge file of the new version as theirs does most of the work.
 
 ### Layout
 
@@ -192,7 +201,9 @@ Ore swapping needs a biome modifier (`UnifyOreBiomeModifier`), `OreUnifier` and 
     writes the entries in dependency order; a new kind of registry entry may need a place in its order list.
   - `FabricBiomeModifiers`, `PersistentEntityData`: biome modifier files and the entity `persistentData` NeoForge patches in.
 - `mixins/fabric26/`: the mixins and their config, shared by all 26.x Fabric modules. A version whose targets differ gets its own
-  folder (`mixins/fabric121`, ...), the way `mixins/neo26` and `mixins/legacy` are split.
+  folder (`mixins/fabric121`, ...), the way `mixins/neo26` and `mixins/legacy` are split. When only a few differ, the module excludes those
+  files from the shared folder and adds a folder with its own versions: `mixins/fabric262` (farmland, ore features, item drops; 26.2 and
+  26.1.2), `mixins/fabric2612` (the screen mixin; 26.1.2), `mixins/fabric264` (the command mixin; 26.4).
 - `src/main/resources/modjs.accesswidener`: what NeoForge's access transformer and patches open up. `./gradlew build` validates it.
 
 ### What is hooked where
@@ -237,6 +248,10 @@ Ore swapping needs a biome modifier (`UnifyOreBiomeModifier`), `OreUnifier` and 
 - In `fabric.mod.json`, `$` in an entrypoint class name is expanded by Gradle; `build.gradle` passes `Client` and `Server` as template values.
 - `RecipeMap` has no list factory in vanilla 26.3 (NeoForge adds one); the access widener opens its constructor.
 - `ServerPlayer.tick` does not call `Player.tick`; `ServerPlayer.doTick` does.
+- 26.4 keeps entity renderers, menu screens and F3 entries in `BuiltInClientRegistries`; Fabric API freezes them after the client entrypoints,
+  so ModJS registers into them directly.
+- Fabric API for 26.2 and older has no registry access on `BiomeSelectionContext`; `FabricBiomeModifiers` takes the registries from the reload.
+- Loom 1.20 (26.4) needs Gradle 9.9.
 - Older versions: 1.21.1 and 1.20.1 are obfuscated on Fabric, so Loom remaps to intermediary. Rhino scripts and ModJS's reflection use official
   names, so they need a name table like the one the Forge 1.20.1 build uses (`script/names/`, `scripts/gen_name_map.py`), mixin targets need a refmap,
   and the access widener namespace changes. Data folder names and JSON formats follow the Forge module of the same version.
