@@ -90,6 +90,7 @@ Spend: none
 - [x] Script errors shown in chat when operators join (server and startup scripts) and to players for client scripts; no separate overlay screen (w:2)
 - [x] Item unification: canonical items, materials (ores, crushed, clumps, shards), fluids, recipe, loot and inventory unification, config file (both versions self-tested with fake mods, not real ones) (w:5)
 - [x] Six ports built and self-tested: Forge 26.1.2, 1.21.1 and 1.20.1; NeoForge 26.1.2, 1.21.1 and 1.20.1 (w:5)
+- [x] Minecraft 26.4 on Forge 67.0.4 and NeoForge 26.4.0.34-beta: both modules build, pass the 426 unit tests and the headless self test (same checks as 26.3, one fluid check adapted) and the real-client event tour, JEI checked on NeoForge; not released (w:4)
 - [x] Minecraft 26.2 and 26.3 on Forge and NeoForge: four modules build, pass unit tests and 81 self-test checks in a headless game-test server; real-client tours include scripted dimensions, screens and title menus (w:4)
 - [x] Release gate: a tag uploads only builds whose own mod_version equals the tag; others are skipped and logged, and the run fails only when none match (checked with a local dry run of the collect step; not yet run in CI) (w:2)
 - [x] Script info API (InfoEvents.block and entity: lines, bars, icons, hide for Jade) with unit tests, docs, wiki page and example (w:3)

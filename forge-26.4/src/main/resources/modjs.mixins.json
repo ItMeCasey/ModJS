@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.itmecasey.modjs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "RegistryDataLoaderMixin"
+  ],
+  "client": [
+    "LevelRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
