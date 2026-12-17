@@ -10,7 +10,10 @@
   "entrypoints": {
     "main": ["com.itmecasey.modjs.ModJS"],
     "client": ["com.itmecasey.modjs.ModJS$Client"],
-    "server": ["com.itmecasey.modjs.ModJS$Server"]
+    "server": ["com.itmecasey.modjs.ModJS$Server"],
+    "jei_mod_plugin": ["com.itmecasey.modjs.compat.jei.ModJSJeiPlugin"],
+    "rei_client": ["com.itmecasey.modjs.compat.rei.ModJSReiPlugin"],
+    "jade": ["com.itmecasey.modjs.compat.jade.ModJSJadePlugin"]
   },
   "accessWidener": "modjs.accesswidener",
   "mixins": ["modjs.mixins.json"],

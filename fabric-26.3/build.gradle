@@ -68,7 +68,18 @@ repositories {
         }
     }
     maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven {
+        name = 'Cursemaven (Jade API, compile only)'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
     mavenCentral()
+    maven {
+        name = 'BlameJared (JEI)'
+        url = 'https://maven.blamejared.com'
+    }
     maven {
         name = 'Minecraft libraries'
         url = 'https://libraries.minecraft.net'
@@ -79,6 +90,19 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    // Optional recipe viewers and overlays. Compile-only: each viewer finds its ModJS plugin through an entrypoint in fabric.mod.json.
+    compileOnly "mezz.jei:jei-26.3-common-api:31.17.0.109"
+    compileOnly "mezz.jei:jei-26.3-fabric-api:31.17.0.109"
+    if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.3-fabric:31.17.0.109" }
+    compileOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.3.824"
+    compileOnly "dev.architectury:architectury-fabric:22.0.4"
+    if (project.hasProperty('reiTour')) {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.3.824"
+        runtimeOnly "dev.architectury:architectury-fabric:22.0.4"
+    }
+    compileOnly 'curse.maven:jade-324717:9042194'
+    if (project.hasProperty('jadeTour')) { runtimeOnly 'curse.maven:jade-324717:9042194' }
 
     implementation "org.mozilla:rhino:${rhino_version}"
     include "org.mozilla:rhino:${rhino_version}"
