@@ -273,7 +273,7 @@ public final class ScriptBlocks {
         }
 
         @Override
-        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
             CompoundTag tag = new CompoundTag();
             tag.putString("ModJSData", data.toJson());
             tag.putIntArray("ModJSValues", values);
@@ -647,7 +647,7 @@ public final class ScriptBlocks {
             for (int i = 0; i < blockSlots; i++) {
                 int[] position = def.slotPositions().get(i);
                 int slotIndex = i;
-                addSlot(new Slot(container, i, position[0], position[1]) {
+                addSlot(new Slot(container, i, position[0], position[1], Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return def.slotAccepts(slotIndex, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -659,11 +659,11 @@ public final class ScriptBlocks {
             int top = screen.panelHeight() - 82;
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 9; column++) {
-                    addSlot(new Slot(inventory, column + row * 9 + 9, left + column * 18, top + row * 18));
+                    addSlot(new Slot(inventory, column + row * 9 + 9, left + column * 18, top + row * 18, Slot.Section.INVENTORY));
                 }
             }
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, column, left + column * 18, top + 58));
+                addSlot(new Slot(inventory, column, left + column * 18, top + 58, Slot.Section.HOTBAR));
             }
             addDataSlots(values);
         }

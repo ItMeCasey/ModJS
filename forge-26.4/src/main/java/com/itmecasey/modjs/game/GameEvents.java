@@ -331,15 +331,15 @@ public final class GameEvents {
 
         net.minecraftforge.event.CommandEvent.BUS.addListener((net.minecraftforge.event.CommandEvent e) -> {
             if (wants(EventGroups.SERVER, "basicCommand")
-                && fire(EventGroups.SERVER, "basicCommand", null, new GameEventJS().message(e.getParseResults().getReader().getString()))) {
+                && fire(EventGroups.SERVER, "basicCommand", null, new GameEventJS().message(e.getParseResults().commandString()))) {
                 return true;
             }
             if (!wants(EventGroups.SERVER, "command")) {
                 return false;
             }
-            String line = e.getParseResults().getReader().getString();
+            String line = e.getParseResults().commandString();
             GameEventJS js = new GameEventJS().message(line);
-            if (e.getParseResults().getContext().getSource().getEntity() instanceof Player p) {
+            if (e.getContext().getEntity() instanceof Player p) {
                 js.player(p);
             }
             String name = line.startsWith("/") ? line.substring(1) : line;

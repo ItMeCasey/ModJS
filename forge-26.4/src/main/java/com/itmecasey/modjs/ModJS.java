@@ -45,7 +45,7 @@ public class ModJS {
 
     public ModJS(FMLJavaModLoadingContext context) {
         VersionFormat.use(new ModernFormat());
-        PlatformBinding.configure("26.3", FMLEnvironment.dist == Dist.CLIENT, ModList::isLoaded);
+        PlatformBinding.configure("26.4", FMLEnvironment.dist == Dist.CLIENT, ModList::isLoaded);
         ExtraBindings.register((type, cx, scope) -> {
             ScriptableObject.putProperty(scope, "Utils", Context.javaToJS(new UtilsBinding(), scope));
             ScriptableObject.putProperty(scope, "Text", Context.javaToJS(new TextBinding(), scope));

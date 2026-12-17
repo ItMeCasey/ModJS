@@ -22,7 +22,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
@@ -44,11 +44,15 @@ public final class WorldOverlayHook {
 
     @SubscribeEvent
     @SuppressWarnings("unchecked")
-    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    public static void registerRenderers(RegisterEvent event) {
+        if (!event.getRegistryKey().equals(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER)) {
+            return;
+        }
         for (net.minecraft.world.level.block.entity.BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
             var key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
             if (key != null && key.getNamespace().equals("modjs")) {
-                event.registerBlockEntityRenderer((net.minecraft.world.level.block.entity.BlockEntityType<BlockEntity>) type, context -> new OverlayRenderer());
+                event.register(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER, key,
+                    () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<BlockEntity, BlockEntityRenderState>) context -> new OverlayRenderer());
             }
         }
     }

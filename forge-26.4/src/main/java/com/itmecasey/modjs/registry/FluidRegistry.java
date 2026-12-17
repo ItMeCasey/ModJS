@@ -80,16 +80,14 @@ final class FluidRegistry {
                     .craftRemainder(Items.BUCKET).stacksTo(1)));
                 tabEntries.add(new ContentRegistry.TabEntry("minecraft:tools_and_utilities", bucket));
             }
-            RegistryObject<Item> bucketRef = bucket;
-            ForgeFlowingFluid.Properties[] props = new ForgeFlowingFluid.Properties[1];
-            RegistryObject<FlowingFluid> source = FLUIDS.register(b.namespace(), b.id(), () -> new ForgeFlowingFluid.Source(props[0]));
-            RegistryObject<FlowingFluid> flowing = FLUIDS.register(b.namespace(), b.id() + "_flowing", () -> new ForgeFlowingFluid.Flowing(props[0]));
-            holder[0] = source;
-            MODELS.add(new FluidModels.Entry(source, flowing, b.color()));
-            props[0] = new ForgeFlowingFluid.Properties(type, source, flowing).block(() -> (LiquidBlock) block.get());
-            if (bucketRef != null) {
-                props[0].bucket(bucketRef);
-            }
+            holder[0] = FLUIDS.register(b.namespace(), b.id(), () -> {
+                Fluid.Properties fluidProperties = Fluid.Properties.of();
+                if (!b.isNoBucket()) {
+                    fluidProperties.bucketItem(items.key(b.namespace(), b.id() + "_bucket"));
+                }
+                return new ForgeFlowingFluid(fluidProperties, new ForgeFlowingFluid.Properties(type).explosionResistance(100.0f).block(() -> (LiquidBlock) block.get()));
+            });
+            MODELS.add(new FluidModels.Entry(holder[0], b.color()));
         }
         TYPES.registerAll(r -> r.register(modBus));
         FLUIDS.registerAll(r -> r.register(modBus));

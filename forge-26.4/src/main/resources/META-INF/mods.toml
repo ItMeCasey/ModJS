@@ -17,13 +17,13 @@ KubeJS-style scripting for Forge, powered by Rhino.
 [[dependencies.${mod_id}]]
 modId = "forge"
 mandatory = true
-versionRange = "[66,)"
+versionRange = "[67,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[26.3,26.4)"
+versionRange = "[26.4,26.5)"
 ordering = "NONE"
 side = "BOTH"

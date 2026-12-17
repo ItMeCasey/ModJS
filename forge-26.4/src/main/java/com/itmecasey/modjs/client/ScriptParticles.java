@@ -15,7 +15,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.particle.ParticleResources;
+import net.minecraft.core.WritableRegistry;
+import net.minecraftforge.registries.RegisterEvent;
 
 /** Draws the particle types scripts registered, with the game's sprite sets (the frames listed in {@code particles/<id>.json}). */
 @Mod.EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
@@ -24,11 +27,18 @@ public final class ScriptParticles {
     }
 
     @SubscribeEvent
-    public static void register(RegisterParticleProvidersEvent event) {
+    @SuppressWarnings("unchecked")
+    public static void register(RegisterEvent event) {
+        if (!event.getRegistryKey().equals(ClientRegistries.PARTICLE_PROVIDER)) {
+            return;
+        }
+        WritableRegistry<ParticleProvider<?>> registry = (WritableRegistry<ParticleProvider<?>>) (Object) event.getVanillaRegistry();
         for (ParticleTypeBuilderJS def : RegistryManager.particleTypes()) {
             ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.parse(def.fullId()));
             if (type instanceof SimpleParticleType simple) {
-                event.registerSpriteSet(simple, sprites -> new Provider(def, sprites));
+                // opened by the access transformer: the game creates the sprite set and fills it on each resource reload
+                ParticleResources.SpriteParticleRegistration<SimpleParticleType> factory = sprites -> new Provider(def, sprites);
+                ParticleResources.register(registry, simple, factory);
             }
         }
     }

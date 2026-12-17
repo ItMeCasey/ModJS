@@ -18,7 +18,7 @@ import java.util.List;
  * loaded on a client.
  */
 final class FluidModels {
-    record Entry(RegistryObject<? extends Fluid> source, RegistryObject<? extends Fluid> flowing, int color) {
+    record Entry(RegistryObject<? extends Fluid> fluid, int color) {
     }
 
     private FluidModels() {
@@ -43,8 +43,7 @@ final class FluidModels {
                     new Material(Identifier.withDefaultNamespace("block/water_overlay")),
                     tint);
                 FluidModel baked = model.bake(event.materials(), () -> "modjs fluid");
-                event.register(entry.source().get(), baked);
-                event.register(entry.flowing().get(), baked);
+                event.register(entry.fluid().get(), baked);
             }
         });
     }

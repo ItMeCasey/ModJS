@@ -35,7 +35,7 @@ final class EntityRegistry {
                 RegistryObject<Item> egg = items.register(def.namespace(), def.eggPath(),
                     () -> new SpawnEggItem(new Item.Properties()
                         .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(def.namespace(), def.eggPath())))
-                        .spawnEgg(holder.get())));
+                        .spawns(holder.get())));
                 tabs.add(new ContentRegistry.TabEntry("minecraft:spawn_eggs", egg));
             }
         }

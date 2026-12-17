@@ -17,7 +17,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -29,12 +30,15 @@ public final class ScriptEntityRenderers {
 
     @SuppressWarnings("unchecked")
     @SubscribeEvent
-    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+    public static void register(RegisterEvent event) {
+        if (!event.getRegistryKey().equals(ClientRegistries.ENTITY_RENDERER)) {
+            return;
+        }
         for (EntityBuilderJS def : RegistryManager.entities()) {
             EntityType<Mob> type = (EntityType<Mob>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(def.fullId()));
             Identifier texture = Identifier.parse(def.textureId());
             // the renderer is built after each resource reload, when the custom model files have been read
-            event.registerEntityRenderer(type, context -> {
+            event.register(ClientRegistries.ENTITY_RENDERER, Identifier.parse(def.fullId()), () -> (EntityRendererProvider<Mob>) context -> {
                 com.itmecasey.modjs.model.EntityModels.Bundle bundle = com.itmecasey.modjs.model.EntityModels.get(def.fullId());
                 if (bundle != null) {
                     return new Custom(context, texture, bundle, def.width());

@@ -34,8 +34,13 @@ final class SelfTestExtras {
     }
 
     private static boolean parses(MinecraftServer server, CommandSourceStack source, String command) {
-        var parse = server.getCommands().getDispatcher().parse(command, source);
-        return !parse.getReader().canRead() && parse.getExceptions().isEmpty();
+        try {
+            server.getCommands().parseBox().parse(command, net.minecraft.commands.ParseContext.of(source)).unpack();
+            return true;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            LOGGER.info("SELFTEST command does not parse: {} ({})", command, e.getMessage());
+            return false;
+        }
     }
 
     private static Object script(String source) {
@@ -569,8 +574,8 @@ final class SelfTestExtras {
         level.setBlock(new BlockPos(ox, 104, oz + 3), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
         level.setBlock(new BlockPos(ox + 1, 105, oz + 1), Blocks.GLASS.defaultBlockState(), 3);
         Identifier id = Identifier.parse("modjs_test:ruins");
-        var template = server.getStructureTemplateManager().getOrCreate(id);
-        template.fillFromWorld(level, new BlockPos(ox, 104, oz), new net.minecraft.core.Vec3i(3, 2, 4), false, java.util.List.of());
+        var template = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.createFromWorld(level, new BlockPos(ox, 104, oz), new net.minecraft.core.Vec3i(3, 2, 4), "modjs", false, java.util.List.of());
+        server.getStructureTemplateManager().store(id, template);
         for (int dx = 0; dx < 3; dx++) {
             for (int dy = 0; dy < 2; dy++) {
                 for (int dz = 0; dz < 4; dz++) {

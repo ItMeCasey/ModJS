@@ -4,7 +4,6 @@ import com.itmecasey.modjs.client.overlay.OverlayCanvas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -66,7 +65,7 @@ final class GuiOverlayCanvas implements OverlayCanvas {
         if (id == null) {
             return;
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, argb);
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, id, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, argb);
     }
 
     @Override
@@ -119,7 +118,7 @@ final class GuiOverlayCanvas implements OverlayCanvas {
         });
         if (flat != NO_FLAT) {
             int size = Math.round(16 * scale);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, flat, x, y, 0.0f, 0.0f, size, size, 16, 16, 16, 16, 0xFFFFFFFF);
+            graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, flat, x, y, 0.0f, 0.0f, size, size, 16, 16, 16, 16, 0xFFFFFFFF);
         }
     }
 }

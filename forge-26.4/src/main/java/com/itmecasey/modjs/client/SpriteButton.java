@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -32,13 +31,13 @@ public final class SpriteButton extends AbstractWidget {
 
     /** The state being drawn: 0 idle, 1 hover (or keyboard focus), 2 pressed. */
     public int state() {
-        return !active ? 0 : down ? 2 : isHoveredOrFocused() ? 1 : 0;
+        return !active ? 0 : down ? 2 : (isHovered() || isFocused()) ? 1 : 0;
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         int state = state();
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, state == 2 ? pressed : state == 1 ? hover : idle, getX(), getY(), getWidth(), getHeight());
+        graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, state == 2 ? pressed : state == 1 ? hover : idle, getX(), getY(), getWidth(), getHeight());
         int color = !active ? 0xFF707080 : state == 2 ? 0xFFB4BCCE : state == 1 ? 0xFFFFFFFF : 0xFFE0E6F0;
         int textY = getY() + (getHeight() - 8) / 2 + (state == 2 ? 1 : 0);
         graphics.centeredText(Minecraft.getInstance().font, getMessage(), getX() + getWidth() / 2, textY, color);
