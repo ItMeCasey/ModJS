@@ -1,0 +1,49 @@
+folder: ModJS
+name: ModJS
+discord: https://discord.gg/zHU4EbpvNU
+summary: 'Script Minecraft in JavaScript: items, blocks, recipes, dimensions, HUDs and menus from plain text files.'
+intro: 'Drop `.js` files in a `modjs/` folder and the game runs them. No Java, no build step. If you know KubeJS, you already know the
+  layout.
+
+
+  ```js
+
+  StartupEvents.registry(''item'', event => event.create(''ruby'').displayName(''Ruby''));
+
+  ServerEvents.recipes(event => event.shaped(''modjs:ruby'', [''DD'', ''DD''], { D: ''minecraft:diamond'' }));
+
+  ```'
+sections:
+- header: features
+  title: Features
+  text: '- **Content:** items, fluids and blocks with real inventories and screens.
+
+    - **Recipes, tags, loot and world generation.**
+
+    - **Gameplay events** you can react to, cancel or rewrite.
+
+    - **Dimensions,** including ones created while the server runs.
+
+    - **HUDs, world overlays and custom menus,** up to the title screen.
+
+    - **Script Library:** turn ready-made features on and off in game, such as a vein miner or waypoints.
+
+    - **Unify:** one tin ingot instead of three.'
+- header: compat
+  title: Compatibility
+  text: '- Show Me What This Is and Jade
+
+    - JEI, EMI, REI and BEI'
+faq:
+- - Is it KubeJS?
+  - No. It shares KubeJS's structure, so scripts translate with few changes, but it is its own mod.
+- - Can I add a new mob?
+  - Not yet.
+- - Can I use it in my modpack?
+  - Yes.
+series: ItMeCasey
+related:
+- BEI
+- SMWTI
+- VoidFactoryIdle
+wiki: https://itmecasey.com/wiki/modjs/
