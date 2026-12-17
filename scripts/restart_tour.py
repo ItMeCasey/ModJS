@@ -66,6 +66,7 @@ CLIENT = r'''
           Java.loadClass('com.itmecasey.modjs.client.ClientTweaks').autoConfirmExperimental(screen);
           const children = screen.children();
           const buttons = [];
+          let pressed = false;
           for (let i = 0; i < children.size(); i++) {
             let button = children.get(i);
             if (String(button).indexOf('Button') >= 0) buttons.push(button);
@@ -73,11 +74,12 @@ CLIENT = r'''
               let text = String(button.getMessage().getString());
               if (text === 'Proceed' || text === 'I know what I\'m doing!' || (String(screen).indexOf('LoadingErrorScreen') >= 0 && text === 'Proceed to main menu')) {
                 try { button.onPress(); } catch (err) { button.onPress(null); }
+                pressed = true;
                 break;
               }
             } catch (err) {}
           }
-          if (String(screen).indexOf('BackupConfirmScreen') >= 0 && buttons.length > 1) {
+          if (!pressed && String(screen).indexOf('BackupConfirmScreen') >= 0 && buttons.length > 1) {
             console.log('RESTART-CHECK accepting backup prompt for copied test world');
             try { buttons[1].onPress(); } catch (err) { buttons[1].onPress(null); }
           }
