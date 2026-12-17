@@ -7,7 +7,7 @@ Spend: none
 
 ## Fixes
 - [x] 2026.12.14 released (2026-12-17): Fabric and Minecraft 26.4, GitHub pre-release, 18 CurseForge beta files (file ids 10390658 to 10390686), 18 jars on our Maven (w:2)
-- [ ] mod-ci applies `jar_from` only at the CurseForge step, so the GitHub release asset and our Maven get NeoForge 1.20.1's development-named jar (the 2026.12.14 GitHub asset was replaced by hand; `com.itmecasey:modjs:1.20.1-neoforge-2026.12.14` on the Maven is still that jar) (w:1)
+- [x] mod-ci v2026.12.15 applies `jar_from` before the GitHub release, our Maven and CurseForge; the 2026.12.14 NeoForge 1.20.1 GitHub asset and `com.itmecasey:modjs:1.20.1-neoforge-2026.12.14` were replaced with the Forge 1.20.1 jar (w:1)
 - [x] 1.20.1 login stall with a client without ModJS traced to a Forge client race, not ModJS; self test checks that the channel accepts both sides without ModJS (w:2)
 - [x] 2026.12.12 (all builds): a broken file in the ModJS data pack, or one naming something that does not exist, is left out with a log line and script error instead of stopping every world from loading; unit and headless self tests pass on all ten modules (w:3)
 - [x] 2026.12.12 released: GitHub pre-release and nine CurseForge beta files (2026-12-13) (w:1)
