@@ -1,12 +1,14 @@
 # Porting ModJS to more versions
 
-ModJS ships Forge and NeoForge for 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3. This file lists
+ModJS has Forge and NeoForge modules for 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4. This file lists
 what a new port has to provide and every gap that exists because a version could not do something yet.
 
 ## Ports so far
 
 | Module | Minecraft | Loader | Status |
 |---|---|---|---|
+| `forge-26.4` | 26.4 | Forge 67.0.4 | build, 426 unit tests and the headless self test (251 passing checks, same set as `forge-26.3`) pass; client evidence in docs/testing/client-forge-26.4.log |
+| `neoforge-26.4` | 26.4 | NeoForge 26.4.0.34-beta | build, 426 unit tests and the headless self test (252 passing checks, same set as `neoforge-26.3`) pass; client evidence in docs/testing/client-neoforge-26.4.log |
 | `forge-26.3` | 26.3 | Forge 66.1.5 | build, 87 unit tests and 91 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `neoforge-26.3` | 26.3 | NeoForge 26.3.0.101 | build, 87 unit tests and 92 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
 | `forge-26.2` | 26.2 | Forge 65.1.6 | build, 87 unit tests and 91 headless self-test checks pass; client evidence in docs/testing/2026.11.30.md |
@@ -23,6 +25,21 @@ The 1.20.1 module copies the Forge 1.21.1 one and adapts to the older game: plur
 NeoForge 1.20.1 (47.1) still uses the `net.minecraftforge` packages and the `forge` ids, so its sources are the Forge 1.20.1 ones unchanged; only the build differs (NeoGradle 7, Rhino through a `library` configuration added to each run, the `-all` jar from Jar-in-Jar).
 
 The 26.2 modules copy the 26.1.2 ones and the 26.3 modules copy the 26.2 ones. 26.2 moved screen handling to `Minecraft.gui`, replaced `ChatFormatting` colors with `TextColor` and `TeamColor`, and (NeoForge) renamed `ModListScreen` and dropped `EntityInteractSpecific`. 26.3 turned ore generation into the new `Feature` model (one `worldgen/feature` registry, ores read through `AbstractOreFeature`), made composter chances an item component (`ServerEvents.compostableRecipes` snaps a chance to the nearest vanilla one: 0.3, 0.5, 0.65, 0.85 or always one layer), changed the recipe registry, pack supplier and loot and biome modifier signatures, and renamed `Name` to `id` in block states and `minCount`/`maxCount` to `count` in spawner entries (the shared code writes the right format for the running version). Forge 26.3 ships its own `modjs:remove_spawns` because the stock `forge:remove_spawns` crashes on biomes without spawns in a category.
+
+The 26.4 modules copy the 26.3 ones. What 26.4 changed for ModJS:
+
+- The game copies the finished command tree into a parsing tree and a suggestion tree, and the copy only accepts its own
+  permission checks, argument types and suggestion providers, and no redirects to nodes outside the tree. `command/CommandCompat`
+  adapts the nodes ModJS and scripts register, right after `ServerEvents.commandRegistry`. `Commands.getDispatcher()` is gone, so
+  `/modjs dump` reads `CommandCompat.tree()` (each module has its own copy of `probe/GameCollector` and excludes the shared one).
+- NeoForge's command event no longer carries the sender; a mixin on `Commands.performCommand` notes it. Forge's event still has it.
+- Source and flowing fluid are states of one registered fluid. NeoForge removed `FluidType`; Forge kept it.
+- Menu screens, entity renderers, block entity renderers, particle providers and F3 entries are client registries filled through
+  `RegisterEvent` (or a dependent deferred register). They refuse the same object under two ids, so a shared method reference
+  crashes startup: make one instance per id. The headless self test cannot see this; run a client with scripted content.
+- GUI pipelines moved to `GuiPipeline`, screens and widgets lost their mouse and partial tick parameters (`GuiGraphicsExtractor.mouseX()`),
+  `Slot` takes a section, and `StructureTemplate` is captured with `StructureTemplate.createFromWorld`.
+- The mixins the older 26.x modules share from `mixins/` are copied into each 26.4 module.
 
 The NeoForge 1.21.1 and 26.1.2 modules copy the Forge 1.21.1 one and changes only loader API names: events on `NeoForge.EVENT_BUS` with `net.neoforged` packages, `PlayerTickEvent.Post` and friends for ticks, `LivingIncomingDamageEvent` for hurt,
 `ItemEntityPickupEvent.Pre`, `ModifyDefaultComponentsEvent` for item changes, payload handlers instead of a channel for networking, `DeferredHolder` instead of `RegistryObject`, `BaseFlowingFluid`,
@@ -109,6 +126,10 @@ events and moves lines from server to client for Jade. The per-version files are
 | Worldgen | The chunk-generation self-test check runs in a run-time dimension that copies the overworld on builds whose game-test overworld is flat (Forge 1.21.1, 26.x and NeoForge 1.21.1) | A flat world places no features. The test world is saved between runs, so the check uses random far-away chunks. NeoForge 1.21.1's headless self test also fails if `run/mods` holds Jade (NPE in Jade's player join handler); move the jar away first (do not rename the whole `mods` folder: Gradle recreates it and a later move nests it). |
 | Dimensions | Teleporting the self-test player is only checked on 1.20.1 | On 1.21.1 and 26.x the headless test player has no network connection and `teleportTo` throws a NullPointerException. A real-client tour now enters a run-time dimension on all ten builds (`docs/frames/dim-<build>.png`). |
 | Item modification | Applies on the server and single player, not to a remote client | Components are not synced. |
+| 26.4 fluids | No `<namespace>:<id>_flowing` fluid is registered; the self-test check `registered fluid test_goo_flowing` is `registered fluid test_goo flows` there | 26.4 has one fluid per liquid, with source and flowing as its states (vanilla has no `flowing_water` any more). |
+| 26.4 fluids | `density`, `viscosity` and `temperature` of a script fluid do nothing on NeoForge 26.4 | NeoForge 26.4 removed `FluidType` and its replacement (`ExtendedFluidProperties`) has no such values. Forge 26.4 still applies them. |
+| 26.4 commands | A script command with a `requires` function (and `/modjs dump`) shows in command suggestions for players who may not run it; it is refused when they run it | 26.4 only allows permission checks as node requirements, so any other requirement is checked at execution. Commands restricted only by `permission` level stay hidden as before. |
+| Recipe viewers | NeoForge 26.4 has the JEI adapter only | REI has no 26.4 build (checked 2026-12-17 on CurseForge and maven.shedaniel.me). Copy `compat/rei/` from the 26.3 module when one appears. |
 
 Unification needs from a port: the item tag folder name (`tags/item`), an item-exists check, the recipe reload hook calling
 `UnifyReload.prepare`, a loot modifier (`UnifyLootModifier`), an inventory sweep (`InventoryUnifier`) and the `/modjs unify` command.

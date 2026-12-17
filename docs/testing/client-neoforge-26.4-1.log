@@ -1,0 +1,29 @@
+[17Dec2026 03:36:34.105] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok highPriorityAssets
+[17Dec2026 03:36:34.558] [modloading-worker-0/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok init
+[17Dec2026 03:36:38.178] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok loggedOut
+[17Dec2026 03:36:40.537] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok loggedIn
+[17Dec2026 03:36:40.583] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok tick
+[17Dec2026 03:36:41.273] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok hud
+[17Dec2026 03:36:42.337] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS exists-before-create-stage-1
+[17Dec2026 03:36:42.345] [Server thread/INFO] [modjs/]: ModJS created dimension modjs:restart_probe
+[17Dec2026 03:36:42.348] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS created
+[17Dec2026 03:36:42.385] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS teleport-stage-1
+[17Dec2026 03:36:44.346] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK PASS block-stage-1
+[17Dec2026 03:36:44.346] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK READY stage-1
+[17Dec2026 03:36:44.456] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK tooltip lines: Diamond | CHECK-TIP dynamic | CHECK-TIP static
+[17Dec2026 03:36:44.456] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok ItemEvents.tooltip
+[17Dec2026 03:36:44.456] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok ItemEvents.dynamicTooltips
+[17Dec2026 03:36:46.484] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyPressed key=297 action=1
+[17Dec2026 03:36:47.444] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindings
+[17Dec2026 03:36:47.940] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindingRebound
+[17Dec2026 03:36:48.442] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok chat-sent
+[17Dec2026 03:36:48.445] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT chat chat check from the client
+[17Dec2026 03:36:48.690] [Render thread/INFO] [modjs/]: [CLIENT] CLIENT-CHECK ok keyBindingPressed
+[17Dec2026 03:36:52.444] [Render thread/INFO] [modjs/]: [CLIENT] RESTART-CHECK clean client exit
+[17Dec2026 03:36:52.497] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT loggedOut Dev
+[17Dec2026 03:36:53.776] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:36:53.781] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:36:53.786] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:36:53.792] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:36:53.818] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
+[17Dec2026 03:36:53.828] [Server thread/INFO] [modjs/]: [SERVER] RESTART-CHECK EVENT unloaded
