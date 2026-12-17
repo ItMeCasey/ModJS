@@ -1,0 +1,9 @@
+[03:37:34] [Render thread/INFO] (modjs) [CLIENT] WO-CHECK waiting screen net.minecraft.client.gui.screens.BackupConfirmScreen@5dda1c87
+[03:37:38] [Render thread/INFO] (modjs) [CLIENT] WO-CHECK overlay positions 1
+[03:37:41] [Server thread/INFO] (modjs) [SERVER] WO-TOUR READY world
+[03:37:51] [Render thread/INFO] (modjs) [CLIENT] WO-CHECK ok world frame, positions=2
+[03:37:57] [Server thread/INFO] (modjs) [SERVER] WO-TOUR OPENED screen
+[03:38:00] [Render thread/INFO] (modjs) [CLIENT] WO-CHECK screen is com.itmecasey.modjs.client.ScriptContainerScreen@65e0fc24
+[03:38:03] [Render thread/INFO] (modjs) [CLIENT] WO-CHECK ok screen frame
+[03:38:04] [Server thread/INFO] (modjs) [SERVER] WO-CHECK PASS smelter made ingots: 4
+[03:38:08] [Render thread/INFO] (modjs) [CLIENT] WO-TOUR clean client exit
