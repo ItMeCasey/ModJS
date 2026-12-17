@@ -5,13 +5,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.IEventBus;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.SpawnEggItem;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import com.itmecasey.modjs.fabric.reg.DeferredHolder;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,7 +25,7 @@ final class EntityRegistry {
     private EntityRegistry() {
     }
 
-    static void register(IEventBus bus, NsRegisters<Item> items, List<ContentRegistry.TabEntry> tabs) {
+    static void register(NsRegisters<Item> items, List<ContentRegistry.TabEntry> tabs) {
         for (EntityBuilderJS entity : RegistryManager.entities()) {
             EntityBuilderJS def = entity;
             DeferredHolder<EntityType<?>, ? extends EntityType<?>> holder = TYPES.register(def.namespace(), def.id(), () -> create(def));
@@ -40,9 +39,7 @@ final class EntityRegistry {
             }
         }
         if (!HOLDERS.isEmpty()) {
-            TYPES.registerAll(r -> r.register(bus));
-            bus.addListener(EntityRegistry::attributes);
-            bus.addListener(EntityRegistry::placements);
+            TYPES.registerAll(r -> r.register());
         }
     }
 
@@ -63,18 +60,13 @@ final class EntityRegistry {
         return builder.build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(def.namespace(), def.id())));
     }
 
+    /** Attributes and spawn placements need the entity types, so they are added once the types are in the registry. */
     @SuppressWarnings("unchecked")
-    private static void attributes(EntityAttributeCreationEvent event) {
+    static void afterRegistration() {
         for (Map.Entry<String, DeferredHolder<EntityType<?>, ? extends EntityType<?>>> entry : HOLDERS.entrySet()) {
             EntityBuilderJS def = RegistryManager.entity(entry.getKey());
-            event.put((EntityType<? extends LivingEntity>) entry.getValue().get(), ScriptEntities.attributes(def));
-        }
-    }
-
-    private static void placements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
-        for (Map.Entry<String, ? extends Object> entry : HOLDERS.entrySet()) {
-            EntityBuilderJS def = RegistryManager.entity(entry.getKey());
-            EntitySpawns.place(event, HOLDERS.get(entry.getKey()).get(), def);
+            FabricDefaultAttributeRegistry.register((EntityType<? extends LivingEntity>) entry.getValue().get(), ScriptEntities.attributes(def));
+            EntitySpawns.place(entry.getValue().get(), def);
         }
     }
 }

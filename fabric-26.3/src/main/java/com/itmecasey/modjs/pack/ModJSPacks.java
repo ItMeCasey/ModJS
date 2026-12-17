@@ -7,7 +7,7 @@ import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.minecraft.server.packs.repository.RepositorySource;
 
 import java.util.function.Consumer;
 
@@ -22,19 +22,18 @@ public final class ModJSPacks {
     private ModJSPacks() {
     }
 
-    public static void onAddPackFinders(AddPackFindersEvent event) {
-        PackType type = event.getPackType();
+    /** The source that adds ModJS's generated pack of the given type; the pack repository mixin attaches it. */
+    public static RepositorySource source(PackType type) {
         if (type == PackType.SERVER_DATA) {
-            event.addRepositorySource(consumer -> {
+            return consumer -> {
                 DataBuilder.buildServerData(GeneratedData.SERVER);
                 consumer.accept(create(type, GeneratedData.SERVER, SERVER_PACK_ID, "ModJS data"));
-            });
-        } else if (type == PackType.CLIENT_RESOURCES) {
-            event.addRepositorySource(consumer -> {
-                DataBuilder.buildClientAssets(GeneratedData.CLIENT);
-                consumer.accept(create(type, GeneratedData.CLIENT, CLIENT_PACK_ID, "ModJS assets"));
-            });
+            };
         }
+        return consumer -> {
+            DataBuilder.buildClientAssets(GeneratedData.CLIENT);
+            consumer.accept(create(type, GeneratedData.CLIENT, CLIENT_PACK_ID, "ModJS assets"));
+        };
     }
 
     private static Pack create(PackType type, GeneratedData data, String id, String title) {

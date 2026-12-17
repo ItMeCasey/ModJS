@@ -25,7 +25,7 @@ public final class ScriptLoot {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    public static ObjectArrayList<ItemStack> apply(ObjectArrayList<ItemStack> loot, LootContext context) {
+    public static ObjectArrayList<ItemStack> apply(ObjectArrayList<ItemStack> loot, LootContext context, String tableId) {
         if (!LootDropsEventJS.wanted()) {
             return loot;
         }
@@ -38,7 +38,7 @@ public final class ScriptLoot {
             for (ItemStack stack : loot) {
                 drops.add(new LootDropsEventJS.Drop(id(stack), stack.getCount(), stack));
             }
-            LootDropsEventJS event = LootDropsEventJS.run(context.getQueriedLootTableId().toString(),
+            LootDropsEventJS event = LootDropsEventJS.run(tableId,
                 state == null ? "" : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
                 entity == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(), toolId, drops);
             if (!event.changed()) {

@@ -7,11 +7,10 @@ import com.itmecasey.modjs.registry.RegistryManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import com.itmecasey.modjs.fabric.event.ClientPlayerNetworkEvent;
+import com.itmecasey.modjs.fabric.event.ClientTickEvent;
+import com.itmecasey.modjs.fabric.event.InputEvent;
+import com.itmecasey.modjs.fabric.event.ItemTooltipEvent;
 
 /** Client-only bridges. Only loaded on the physical client. */
 public final class ClientBridge {
@@ -47,6 +46,17 @@ public final class ClientBridge {
 
     public static void register() {
         ClientQueriesImpl.install();
+        com.itmecasey.modjs.fabric.client.FabricClientEvents.register();
+        ScriptDebugEntries.register();
+        ScriptedHud.register();
+        ScriptedKeys.register();
+        ScriptEntityRenderers.register();
+        ScriptParticles.register();
+        ScriptScreens.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            installToasts();
+            EventGroups.CLIENT.post("init", new EventJS());
+        });
         com.itmecasey.modjs.client.ScriptedScreens.setScreenshotHook(name -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             mc.execute(() -> net.minecraft.client.Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, message -> {
@@ -64,13 +74,13 @@ public final class ClientBridge {
             mc.execute(() -> mc.gui.setScreen(null));
         });
 
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ClientPlayerNetworkEvent.LoggingIn.class, e -> {
             for (String line : com.itmecasey.modjs.script.ErrorNotice.lines(com.itmecasey.modjs.script.ScriptType.CLIENT)) {
                 e.getPlayer().sendSystemMessage(Component.literal(line).withStyle(net.minecraft.ChatFormatting.RED));
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(com.itmecasey.modjs.fabric.event.ScreenEvent.Opening.class, e -> {
             if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(e.getNewScreen())) {
                 e.setCanceled(true);
                 return;
@@ -81,7 +91,7 @@ public final class ClientBridge {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ItemTooltipEvent e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ItemTooltipEvent.class, e -> {
             ItemStack stack = e.getItemStack();
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             for (ItemBuilderJS builder : RegistryManager.items()) {
@@ -97,20 +107,20 @@ public final class ClientBridge {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ClientPlayerNetworkEvent.LoggingIn.class, e -> {
             if (EventGroups.CLIENT.hasHandlers("loggedIn")) {
                 EventGroups.CLIENT.post("loggedIn", new ClientEventJS(0, 0));
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             com.itmecasey.modjs.client.overlay.WorldOverlay.forgetBlocks();
             if (EventGroups.CLIENT.hasHandlers("loggedOut")) {
                 EventGroups.CLIENT.post("loggedOut", new ClientEventJS(0, 0));
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ClientTickEvent.Post.class, e -> {
             ScriptedKeys.tick();
             com.itmecasey.modjs.config.ConfigManager.tickClient();
             if (EventGroups.CLIENT.hasHandlers("tick")) {
@@ -118,7 +128,7 @@ public final class ClientBridge {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((InputEvent.Key e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(InputEvent.Key.class, e -> {
             KeyDispatch.fire(KeyCodes.scancodeToGlfw(e.getKey()), e.getAction());
         });
     }

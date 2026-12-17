@@ -18,7 +18,6 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.gui.modlist.ModListScreen;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.RhinoException;
 import org.slf4j.Logger;
@@ -177,10 +176,20 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
                 case "multiplayer" -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this));
                 case "options" -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options));
                 case "languages" -> minecraft.gui.setScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()));
-                case "mods" -> minecraft.gui.setScreen(ModListScreen.create(this));
+                case "mods" -> openModList();
                 case "quit" -> minecraft.stop();
                 default -> LOGGER.warn("Unknown title screen action '{}'", action);
             }
+        }
+    }
+
+    /** Fabric has no mod list of its own: the button opens Mod Menu's screen when that mod is installed. */
+    private void openModList() {
+        try {
+            Object screen = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi").getMethod("createModsScreen", Screen.class).invoke(null, this);
+            minecraft.gui.setScreen((Screen) screen);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("The 'mods' title screen action needs Mod Menu on Fabric");
         }
     }
 

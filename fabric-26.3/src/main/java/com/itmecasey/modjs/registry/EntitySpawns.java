@@ -12,7 +12,6 @@ import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 
 /** Registers where a scripted entity may spawn naturally: the game's own spawn rules for monsters, animals, water animals or any ground. */
 final class EntitySpawns {
@@ -20,16 +19,15 @@ final class EntitySpawns {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static void place(RegisterSpawnPlacementsEvent event, EntityType<?> type, EntityBuilderJS def) {
+    static void place(EntityType<?> type, EntityBuilderJS def) {
         if (def.spawns().isEmpty()) {
             return;
         }
         String rule = def.spawnRule();
         boolean water = rule.equals("water");
-        event.register((EntityType) type, water ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
+        SpawnPlacements.register((EntityType) type, water ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
             water ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-            (SpawnPlacements.SpawnPredicate) (t, level, reason, pos, random) -> check(rule, (EntityType) t, (ServerLevelAccessor) level, (EntitySpawnReason) reason, (BlockPos) pos, (RandomSource) random),
-            RegisterSpawnPlacementsEvent.Operation.REPLACE);
+            (SpawnPlacements.SpawnPredicate) (t, level, reason, pos, random) -> check(rule, (EntityType) t, (ServerLevelAccessor) level, (EntitySpawnReason) reason, (BlockPos) pos, (RandomSource) random));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

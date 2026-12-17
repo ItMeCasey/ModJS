@@ -13,12 +13,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ComposterBlock;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import com.itmecasey.modjs.fabric.event.PlayerTickEvent;
+import com.itmecasey.modjs.fabric.event.ItemEntityPickupEvent;
+import com.itmecasey.modjs.fabric.event.PlayerEvent;
+import com.itmecasey.modjs.fabric.event.PlayerInteractEvent;
+import com.itmecasey.modjs.fabric.event.ServerStartedEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -82,7 +81,7 @@ public final class ExtraGameEvents {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(PlayerInteractEvent.RightClickItem.class, e -> {
             if (e.getLevel().isClientSide() || !wants(EventGroups.ITEM, "firstRightClicked")) {
                 return;
             }
@@ -96,7 +95,7 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(PlayerInteractEvent.LeftClickBlock.class, e -> {
             if (e.getLevel().isClientSide() || e.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START
                 || !wants(EventGroups.ITEM, "firstLeftClicked")) {
                 return;
@@ -107,7 +106,7 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ItemEntityPickupEvent.Pre e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ItemEntityPickupEvent.Pre.class, e -> {
             if (e.getPlayer().level().isClientSide() || !wants(EventGroups.ITEM, "canPickUp")) {
                 return;
             }
@@ -118,7 +117,7 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(PlayerTickEvent.Post.class, e -> {
             if (e.getEntity().level().isClientSide() || !wants(EventGroups.PLAYER, "inventoryChanged")) {
                 return;
             }
@@ -146,12 +145,12 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(PlayerEvent.PlayerLoggedOutEvent.class, e -> {
             LAST_RIGHT.remove(e.getEntity().getUUID());
             SNAPSHOTS.remove(e.getEntity().getUUID());
         });
 
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer player && player.createCommandSourceStack().permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) {
                 for (String line : ErrorNotice.lines(ScriptType.STARTUP, ScriptType.SERVER)) {
                     player.sendSystemMessage(Component.literal(line).withStyle(net.minecraft.ChatFormatting.RED));
@@ -159,7 +158,7 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
+        com.itmecasey.modjs.fabric.Bus.on(ServerStartedEvent.class, e -> {
             if (wants(EventGroups.SERVER, "compostableRecipes")) {
                 EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
             }

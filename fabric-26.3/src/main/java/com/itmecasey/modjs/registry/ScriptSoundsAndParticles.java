@@ -5,8 +5,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 
 /**
  * Registers the sound events and particle types scripts declared. Runs from {@link ContentRegistry#register}. The audio and the pictures
@@ -19,7 +18,7 @@ final class ScriptSoundsAndParticles {
     private ScriptSoundsAndParticles() {
     }
 
-    static void register(IEventBus bus) {
+    static void register() {
         for (SoundEventBuilderJS sound : RegistryManager.soundEvents()) {
             SoundEventBuilderJS def = sound;
             SOUNDS.register(def.namespace(), def.id(), () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(def.namespace(), def.id())));
@@ -28,7 +27,7 @@ final class ScriptSoundsAndParticles {
             ParticleTypeBuilderJS def = particle;
             PARTICLES.register(def.namespace(), def.id(), () -> new SimpleParticleType(def.isAlwaysShow()));
         }
-        SOUNDS.registerAll(r -> r.register(bus));
-        PARTICLES.registerAll(r -> r.register(bus));
+        SOUNDS.registerAll(r -> r.register());
+        PARTICLES.registerAll(r -> r.register());
     }
 }

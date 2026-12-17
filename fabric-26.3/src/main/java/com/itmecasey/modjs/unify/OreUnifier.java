@@ -50,30 +50,27 @@ public final class OreUnifier {
 
     // -- world generation ---------------------------------------------------------------------------------------------
 
-    /** A copy of the placed feature with its ore targets swapped, or the same holder when nothing matches. */
-    public static Holder<PlacedFeature> swap(Holder<PlacedFeature> holder, Map<Block, Block> map) {
-        PlacedFeature placed = holder.value();
-        if (!(placed.feature().value() instanceof AbstractOreFeature ore)) {
-            return holder;
+    /** The targets an ore feature places: the same list, or a copy with non-canonical ore blocks replaced. Called while chunks generate. */
+    public static List<BlockReplacement> swapTargets(List<BlockReplacement> original) {
+        if (!UnifyConfig.oreWorldgen()) {
+            return original;
         }
-        boolean changed = false;
-        List<BlockReplacement> targets = new ArrayList<>();
-        for (BlockReplacement target : ore.targetStates()) {
+        Map<Block, Block> map = blockMap();
+        if (map.isEmpty()) {
+            return original;
+        }
+        List<BlockReplacement> targets = null;
+        for (int i = 0; i < original.size(); i++) {
+            BlockReplacement target = original.get(i);
             Block replacement = map.get(target.state().getBlock());
             if (replacement != null) {
-                targets.add(BlockReplacement.replace(target.target(), replacement.defaultBlockState()));
-                changed = true;
-            } else {
-                targets.add(target);
+                if (targets == null) {
+                    targets = new ArrayList<>(original);
+                }
+                targets.set(i, BlockReplacement.replace(target.target(), replacement.defaultBlockState()));
             }
         }
-        if (!changed) {
-            return holder;
-        }
-        Feature feature = ore instanceof ScatteredOreFeature
-            ? new ScatteredOreFeature(targets, ore.size(), ore.discardChanceOnAirExposure())
-            : new OreFeature(targets, ore.size(), ore.discardChanceOnAirExposure());
-        return Holder.direct(new PlacedFeature(Holder.direct(feature), placed.placement()));
+        return targets == null ? original : targets;
     }
 
     // -- chunks ------------------------------------------------------------------------------------------------------

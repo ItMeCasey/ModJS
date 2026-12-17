@@ -12,23 +12,18 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 
 /** Draws the particle types scripts registered, with the game's sprite sets (the frames listed in {@code particles/<id>.json}). */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptParticles {
     private ScriptParticles() {
     }
 
-    @SubscribeEvent
-    public static void register(RegisterParticleProvidersEvent event) {
+    public static void register() {
         for (ParticleTypeBuilderJS def : RegistryManager.particleTypes()) {
             ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.parse(def.fullId()));
             if (type instanceof SimpleParticleType simple) {
-                event.registerSpriteSet(simple, sprites -> new Provider(def, sprites));
+                ParticleProviderRegistry.getInstance().register(simple, sprites -> new Provider(def, sprites));
             }
         }
     }

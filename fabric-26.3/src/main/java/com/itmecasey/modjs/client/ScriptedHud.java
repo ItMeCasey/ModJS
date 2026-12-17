@@ -4,19 +4,14 @@ import com.itmecasey.modjs.event.EventGroups;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 /** Client-only adapter for ClientEvents.hud; absent handlers cost no script calls. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptedHud {
     private ScriptedHud() {}
 
-    @SubscribeEvent
-    public static void register(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(Identifier.fromNamespaceAndPath("modjs", "script_hud"), (graphics, delta) -> draw(graphics));
+    public static void register() {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("modjs", "script_hud"), (graphics, delta) -> draw(graphics));
     }
 
     private static void draw(GuiGraphicsExtractor graphics) {

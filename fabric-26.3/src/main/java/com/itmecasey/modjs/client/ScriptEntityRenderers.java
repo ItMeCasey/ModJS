@@ -16,25 +16,20 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 /** Draws scripted entities with one of the game's models and the script's texture. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptEntityRenderers {
     private ScriptEntityRenderers() {
     }
 
     @SuppressWarnings("unchecked")
-    @SubscribeEvent
-    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+    public static void register() {
         for (EntityBuilderJS def : RegistryManager.entities()) {
             EntityType<Mob> type = (EntityType<Mob>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(def.fullId()));
             Identifier texture = Identifier.parse(def.textureId());
             // the renderer is built after each resource reload, when the custom model files have been read
-            event.registerEntityRenderer(type, context -> {
+            EntityRendererRegistry.register(type, context -> {
                 com.itmecasey.modjs.model.EntityModels.Bundle bundle = com.itmecasey.modjs.model.EntityModels.get(def.fullId());
                 if (bundle != null) {
                     return new Custom(context, texture, bundle, def.width());

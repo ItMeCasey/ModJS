@@ -1,7 +1,7 @@
 package com.itmecasey.modjs.registry;
 
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.itmecasey.modjs.fabric.reg.DeferredHolder;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,7 +22,7 @@ final class NsRegisters<T> {
         return registers.computeIfAbsent(namespace, factory).register(name, supplier);
     }
 
-    /** Registers every namespace's register on the mod bus, as {@code registerAll(r -> r.register(modBus))}. */
+    /** Registers every namespace's register on the mod bus, as {@code registerAll(r -> r.register())}. */
     void registerAll(Consumer<DeferredRegister<T>> onBus) {
         registers.values().forEach(onBus);
     }

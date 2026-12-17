@@ -1,9 +1,8 @@
 package com.itmecasey.modjs.registry;
 
 import com.google.common.collect.ImmutableSet;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.IEventBus;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -32,19 +31,30 @@ final class ProfessionRegistry {
     private ProfessionRegistry() {
     }
 
-    static void register(IEventBus bus) {
+    static void register() {
         for (ProfessionBuilderJS profession : RegistryManager.professions()) {
             ProfessionBuilderJS p = profession;
             ResourceKey<PoiType> poiKey = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, Identifier.fromNamespaceAndPath(p.namespace(), p.id()));
             POIS.register(p.namespace(), p.id(), () -> new PoiType(states(p.jobSites(), p), 1, 1));
             PROFESSIONS.register(p.namespace(), p.id(), () -> profession(p, poiKey));
         }
-        POIS.registerAll(r -> r.register(bus));
-        PROFESSIONS.registerAll(r -> r.register(bus));
+        POIS.registerAll(r -> r.register());
+        PROFESSIONS.registerAll(r -> r.register());
     }
 
     private static Identifier id(String text) {
         return Identifier.tryParse(text);
+    }
+
+    /** Vanilla maps block states to their job site type when it registers its own; scripted ones are mapped here. */
+    static void afterRegistration() {
+        for (ProfessionBuilderJS p : RegistryManager.professions()) {
+            BuiltInRegistries.POINT_OF_INTEREST_TYPE.get(Identifier.fromNamespaceAndPath(p.namespace(), p.id())).ifPresent(holder -> {
+                Set<BlockState> unclaimed = new java.util.HashSet<>(holder.value().matchingStates());
+                unclaimed.removeIf(state -> net.minecraft.world.entity.ai.village.poi.PoiTypes.hasPoi(state));
+                net.minecraft.world.entity.ai.village.poi.PoiTypes.registerBlockStates(holder, unclaimed);
+            });
+        }
     }
 
     private static Set<BlockState> states(List<String> blocks, ProfessionBuilderJS p) {

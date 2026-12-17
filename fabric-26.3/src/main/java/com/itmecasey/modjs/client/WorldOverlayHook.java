@@ -17,14 +17,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import org.joml.Quaternionf;
 
 /** Draws {@code Overlay.at(pos)} elements in the world from the level renderer's submit collector. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class WorldOverlayHook {
     private static final Identifier WHITE = Identifier.fromNamespaceAndPath("modjs", "textures/misc/white.png");
     private static final int FULL_BRIGHT = 15728880;
@@ -34,16 +30,15 @@ public final class WorldOverlayHook {
     private WorldOverlayHook() {
     }
 
-    @SubscribeEvent
-    public static void render(SubmitCustomGeometryEvent event) {
+    public static void render(LevelRenderContext event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !WorldOverlay.any()) {
             return;
         }
-        Vec3 position = event.getLevelRenderState().cameraRenderState.pos;
-        Quaternionf orientation = event.getLevelRenderState().cameraRenderState.orientation;
+        Vec3 position = event.levelState().cameraRenderState.pos;
+        Quaternionf orientation = event.levelState().cameraRenderState.orientation;
         WorldOverlay.refreshTemplates(position.x, position.y, position.z, System.currentTimeMillis());
-        Canvas canvas = new Canvas(event.getPoseStack(), event.getSubmitNodeCollector(), position, orientation);
+        Canvas canvas = new Canvas(event.poseStack(), event.submitNodeCollector(), position, orientation);
         WorldOverlay.draw(canvas, position.x, position.y, position.z,
             key -> mc.level.hasChunkAt(new BlockPos(WorldOverlay.keyX(key), WorldOverlay.keyY(key), WorldOverlay.keyZ(key))));
     }

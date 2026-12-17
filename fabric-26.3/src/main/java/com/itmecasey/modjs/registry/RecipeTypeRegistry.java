@@ -3,8 +3,7 @@ package com.itmecasey.modjs.registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 
 /** Registers the recipe types scripts declared, each with a data-driven serializer under the same id. Runs from {@link ContentRegistry#register}. */
 final class RecipeTypeRegistry {
@@ -14,14 +13,14 @@ final class RecipeTypeRegistry {
     private RecipeTypeRegistry() {
     }
 
-    static void register(IEventBus bus) {
+    static void register() {
         MachineRecipeSource.install();
         for (RecipeTypeBuilderJS builder : RegistryManager.recipeTypes()) {
             ScriptMachineRecipe.Kind kind = new ScriptMachineRecipe.Kind(builder);
             TYPES.register(builder.namespace(), builder.id(), kind::type);
             SERIALIZERS.register(builder.namespace(), builder.id(), kind::serializer);
         }
-        TYPES.registerAll(r -> r.register(bus));
-        SERIALIZERS.registerAll(r -> r.register(bus));
+        TYPES.registerAll(r -> r.register());
+        SERIALIZERS.registerAll(r -> r.register());
     }
 }

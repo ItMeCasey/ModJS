@@ -2,22 +2,24 @@ package com.itmecasey.modjs.network;
 
 import com.google.gson.JsonElement;
 import com.itmecasey.modjs.event.EventGroups;
+import com.itmecasey.modjs.fabric.client.FabricClientNetwork;
+import com.itmecasey.modjs.game.ServerState;
 import com.itmecasey.modjs.json.JsonUtil;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * One payload type that carries script data in both directions: a script channel name plus a JSON string.
- * The channel is optional, so players without ModJS can still join servers that use it.
+ * Messages are only sent to sides that know the channel, so players without ModJS can still join servers that use it.
  */
 public final class ModJSNetwork {
     /** A message from a script. */
@@ -37,21 +39,23 @@ public final class ModJSNetwork {
     private ModJSNetwork() {
     }
 
-    public static void init(IEventBus modBus) {
-        // 26.3 splits the handlers: the one given here runs on the server, the client one is registered on its own event.
-        modBus.addListener((RegisterPayloadHandlersEvent event) ->
-            event.registrar("1").optional().playBidirectional(DataMessage.TYPE, DataMessage.CODEC, ModJSNetwork::handle));
-        modBus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) ->
-            event.register(DataMessage.TYPE, ModJSNetwork::handle));
+    public static void init() {
+        PayloadTypeRegistry.serverboundPlay().register(DataMessage.TYPE, DataMessage.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(DataMessage.TYPE, DataMessage.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DataMessage.TYPE, (message, context) ->
+            EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), context.player())));
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+            FabricClientNetwork.init();
+        }
     }
 
-    private static void handle(DataMessage message, IPayloadContext context) {
-        ServerPlayer sender = context.player() instanceof ServerPlayer player ? player : null;
-        if ("modjs:open_library".equals(message.channel()) && sender == null) {
-            context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::openLibraryScreen);
+    /** Handles a message that reached the client. */
+    public static void receivedOnClient(DataMessage message) {
+        if ("modjs:open_library".equals(message.channel())) {
+            com.itmecasey.modjs.client.ClientBridge.openLibraryScreen();
             return;
         }
-        EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
+        EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), null));
     }
 
     private static String encode(Object data) {
@@ -60,14 +64,21 @@ public final class ModJSNetwork {
     }
 
     public static void sendToServer(String name, Object data) {
-        ClientPacketDistributor.sendToServer(new DataMessage(name, encode(data)));
+        FabricClientNetwork.send(new DataMessage(name, encode(data)));
     }
 
     public static void sendToPlayer(ServerPlayer player, String name, Object data) {
-        PacketDistributor.sendToPlayer(player, new DataMessage(name, encode(data)));
+        if (player.connection != null && ServerPlayNetworking.canSend(player, DataMessage.TYPE)) {
+            ServerPlayNetworking.send(player, new DataMessage(name, encode(data)));
+        }
     }
 
     public static void sendToAll(String name, Object data) {
-        PacketDistributor.sendToAllPlayers(new DataMessage(name, encode(data)));
+        MinecraftServer server = ServerState.get();
+        if (server != null) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                sendToPlayer(player, name, data);
+            }
+        }
     }
 }

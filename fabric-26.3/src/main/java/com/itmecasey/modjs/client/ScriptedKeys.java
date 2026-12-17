@@ -5,33 +5,26 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Client-only platform registration and click delivery for script key bindings. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptedKeys {
     private static final KeyMapping.Category CATEGORY =
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath("modjs", KeyBindingEventJS.CATEGORY_PATH));
     private static final Map<String, KeyMapping> KEYS = new LinkedHashMap<>();
     private ScriptedKeys() {}
 
-    @SubscribeEvent
-    public static void register(RegisterKeyMappingsEvent event) {
+    public static void register() {
         var scripts = com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.CLIENT);
         if (scripts.scope() == null) scripts.reload();
         KeyBindingEventJS.rebuild();
         for (KeyBindingEventJS.Spec spec : KeyBindingEventJS.current()) {
-            KeyMapping mapping = new KeyMapping(spec.translationKey(), KeyConflictContext.IN_GAME, KeyModifier.NONE,
+            KeyMapping mapping = new KeyMapping(spec.translationKey(),
                 InputConstants.Type.KEYBOARD, KeyCodes.glfwToScancode(spec.defaultKey()), CATEGORY);
             KEYS.put(spec.id(), mapping);
-            event.register(mapping);
+            KeyMappingHelper.registerKeyMapping(mapping);
         }
     }
 

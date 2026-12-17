@@ -21,7 +21,7 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import com.itmecasey.modjs.fabric.event.LevelEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -153,7 +153,7 @@ public final class DimensionManager {
                 var spawn = server.getRespawnData().pos();
                 player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, java.util.Set.of(), 0.0f, 0.0f, true);
             }
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
+            com.itmecasey.modjs.fabric.Bus.post(new LevelEvent.Unload(level));
             levels(server).remove(key);
             try {
                 level.close();
@@ -188,7 +188,7 @@ public final class DimensionManager {
         ServerLevel level = new ServerLevel(server, Util.backgroundExecutor(), storage(server), data, key, stem,
             false, BiomeManager.obfuscateSeed(seed), ImmutableList.of(), false);
         levels(server).put(key, level);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+        com.itmecasey.modjs.fabric.Bus.post(new LevelEvent.Load(level));
         LOGGER.info("ModJS created dimension {}", key.identifier());
     }
 

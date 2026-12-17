@@ -291,9 +291,8 @@ public final class ScriptBlocks {
                 worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), syncedJson());
         }
 
-        @Override
+        /** Called when the block entity has been added to a client level (Fabric's block entity load event). */
         public void onLoad() {
-            super.onLoad();
             if (level != null && level.isClientSide()) {
                 clientUpdated();
             }

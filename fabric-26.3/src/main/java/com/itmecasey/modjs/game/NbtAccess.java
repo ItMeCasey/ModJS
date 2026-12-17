@@ -81,7 +81,7 @@ final class NbtAccess {
 
     private static CompoundTag persistent(Object target) {
         if (target instanceof Entity entity) {
-            return entity.getPersistentData();
+            return com.itmecasey.modjs.fabric.PersistentEntityData.of(entity);
         }
         throw new IllegalArgumentException("Expected an entity or a player, got " + describe(target));
     }

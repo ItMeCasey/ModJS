@@ -19,7 +19,6 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeMap;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -30,8 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Applies {@link RecipeChanges} to the recipes the game just loaded. Listeners added through
- * {@link AddServerReloadListenersEvent} apply after the vanilla {@link RecipeManager}, and the derived recipe data
+ * Applies {@link RecipeChanges} to the recipes the game just loaded. The listener is appended to the server's reload listeners, so it applies after the vanilla {@link RecipeManager}, and the derived recipe data
  * (stonecutter lists, recipe book) is built after every listener finished, so swapping the map here is safe.
  * <p>
  * Filters run on each recipe's source JSON, read from the resource manager. Re-encoding loaded recipes is not
@@ -44,8 +42,19 @@ public final class RecipeReloadHook {
     private RecipeReloadHook() {
     }
 
-    public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("modjs", "recipes"), new Listener(event.getServerResources().getRecipeManager(), event.getServerResources().fullRegistries().lookup()));
+    /** The listener that runs after vanilla's own; the reloadable resources mixin appends it. */
+    public static net.minecraft.server.packs.resources.PreparableReloadListener listener(net.minecraft.server.ReloadableServerResources resources) {
+        return new Listener(resources.getRecipeManager(), resources.fullRegistries().lookup());
+    }
+
+    private static RecipeMap mapOf(List<RecipeHolder<?>> recipes) {
+        com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.item.crafting.RecipeType<?>, RecipeHolder<?>> byType = com.google.common.collect.ImmutableMultimap.builder();
+        com.google.common.collect.ImmutableMap.Builder<net.minecraft.resources.ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey = com.google.common.collect.ImmutableMap.builder();
+        for (RecipeHolder<?> holder : recipes) {
+            byType.put(holder.value().getType(), holder);
+            byKey.put(holder.id(), holder);
+        }
+        return new RecipeMap(byType.build(), byKey.buildKeepingLast());
     }
 
     private static Map<Identifier, JsonObject> readSources(ResourceManager resources) {
@@ -80,6 +89,8 @@ public final class RecipeReloadHook {
 
         @Override
         protected void apply(Void prepared, ResourceManager resources, ProfilerFiller profiler) {
+            com.itmecasey.modjs.fabric.FabricBiomeModifiers.capture(resources);
+            com.itmecasey.modjs.fabric.FabricBiomeModifiers.capture(resources);
             RecipeChanges changes = RecipeChanges.current();
             com.itmecasey.modjs.unify.Unifier unifier = com.itmecasey.modjs.unify.UnifyReload.prepare(resources);
             if (changes.isEmpty() && !unifier.active()) {
@@ -129,7 +140,7 @@ public final class RecipeReloadHook {
                     LOGGER.error("ModJS could not build conversion recipe {}", conversion.getKey());
                 }
             }
-            manager.recipes = RecipeMap.createClient(result);
+            manager.recipes = mapOf(result);
             EventGroups.SERVER.post("afterRecipes", new EventJS());
             LOGGER.info("ModJS recipes: {} loaded, {} removed, {} rewritten, {} without a source file; unify rewrote {} outputs and {} inputs, added {} conversions",
                 before, changes.removedCount(), changes.replacedCount(), withoutSource, unifier.outputsRewritten(), unifier.inputsRewritten(),

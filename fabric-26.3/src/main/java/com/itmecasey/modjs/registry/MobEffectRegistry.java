@@ -11,11 +11,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.alchemy.Potion;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.itmecasey.modjs.fabric.event.MobEffectEvent;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,7 +35,7 @@ final class MobEffectRegistry {
     private MobEffectRegistry() {
     }
 
-    static void register(IEventBus bus) {
+    static void register() {
         for (MobEffectBuilderJS effect : RegistryManager.mobEffects()) {
             MobEffectBuilderJS def = effect;
             EFFECTS.register(def.namespace(), def.id(), () -> new ScriptMobEffect(def));
@@ -47,13 +44,10 @@ final class MobEffectRegistry {
             PotionBuilderJS def = potion;
             POTIONS.register(def.namespace(), def.id(), () -> create(def));
         }
-        EFFECTS.registerAll(r -> r.register(bus));
-        POTIONS.registerAll(r -> r.register(bus));
+        EFFECTS.registerAll(r -> r.register());
+        POTIONS.registerAll(r -> r.register());
         if (!RegistryManager.mobEffects().isEmpty()) {
-            // after every other listener, and only for removals nobody cancelled
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, MobEffectEvent.Remove.class,
-                event -> ScriptMobEffect.removed(event.getEntity(), event.getEffectInstance()));
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, MobEffectEvent.Expired.class,
+            com.itmecasey.modjs.fabric.Bus.on(com.itmecasey.modjs.fabric.event.MobEffectEvent.Remove.class,
                 event -> ScriptMobEffect.removed(event.getEntity(), event.getEffectInstance()));
         }
         if (RegistryManager.potions().stream().anyMatch(p -> !p.brews().isEmpty())) {

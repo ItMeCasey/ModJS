@@ -12,12 +12,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.ServerChatEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import com.itmecasey.modjs.fabric.event.ServerChatEvent;
+import com.itmecasey.modjs.fabric.event.LivingIncomingDamageEvent;
+import com.itmecasey.modjs.fabric.event.PlayerEvent;
+import com.itmecasey.modjs.fabric.event.BreakBlockEvent;
+import com.itmecasey.modjs.fabric.event.ServerStartedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,7 +39,7 @@ public final class SelfTest {
             return;
         }
         BrokenDataSelfTest.register();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
+        com.itmecasey.modjs.fabric.Bus.on(ServerStartedEvent.class, e -> run(e.getServer()));
     }
 
     private static int runCommand(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher, String line, net.minecraft.commands.CommandSourceStack source) {
@@ -64,31 +63,31 @@ public final class SelfTest {
         BlockPos pos = new BlockPos(0, 100, 0);
 
         BreakBlockEvent brokenStone = new BreakBlockEvent(level, pos, Blocks.STONE.defaultBlockState(), player);
-        NeoForge.EVENT_BUS.post(brokenStone);
+        com.itmecasey.modjs.fabric.Bus.post(brokenStone);
         boolean stoneCancelled = brokenStone.isCanceled();
         check("BlockEvents.broken cancel", stoneCancelled);
 
         BreakBlockEvent brokenDirt = new BreakBlockEvent(level, pos, Blocks.DIRT.defaultBlockState(), player);
-        NeoForge.EVENT_BUS.post(brokenDirt);
+        com.itmecasey.modjs.fabric.Bus.post(brokenDirt);
         boolean dirtCancelled = brokenDirt.isCanceled();
         check("BlockEvents.broken id filter leaves other blocks alone", !dirtCancelled);
 
         ServerChatEvent chat = new ServerChatEvent(player, "hello there", Component.literal("hello there"));
-        NeoForge.EVENT_BUS.post(chat);
+        com.itmecasey.modjs.fabric.Bus.post(chat);
         check("PlayerEvents.chat rewrites the message", chat.getMessage().getString().equals("HELLO THERE?"));
 
         java.util.List<String> traced = new java.util.ArrayList<>();
         com.itmecasey.modjs.event.EventTrace.start(traced::add, false);
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+        com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.PlayerLoggedInEvent(player));
         com.itmecasey.modjs.event.EventTrace.stop();
         check("trace reports events with details", traced.stream().anyMatch(l -> l.startsWith("PlayerEvents.loggedIn") && l.contains("player=ModJSTester")));
 
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
-        NeoForge.EVENT_BUS.post(new PlayerEvent.ItemCraftedEvent(player, new ItemStack(Items.STICK, 4), new SimpleContainer(1)));
+        com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.PlayerLoggedInEvent(player));
+        com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.ItemCraftedEvent(player, new ItemStack(Items.STICK, 4), new SimpleContainer(1)));
 
         DamageSource source = level.damageSources().generic();
         LivingIncomingDamageEvent hurt = new LivingIncomingDamageEvent(player, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, 3.0f));
-        NeoForge.EVENT_BUS.post(hurt);
+        com.itmecasey.modjs.fabric.Bus.post(hurt);
         check("EntityEvents.hurt changes the amount", hurt.getAmount() == 6.0f);
 
         for (String shaped : new String[] {"test_slab", "test_stairs", "test_wall", "test_fence"}) {
@@ -218,9 +217,9 @@ public final class SelfTest {
         level.setBlockAndUpdate(orePos, Blocks.AIR.defaultBlockState());
 
         player.getInventory().setItem(7, ItemStack.EMPTY);
-        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+        com.itmecasey.modjs.fabric.Bus.post(new com.itmecasey.modjs.fabric.event.PlayerTickEvent.Post(player));
         player.getInventory().setItem(7, new ItemStack(Items.APPLE, 3));
-        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+        com.itmecasey.modjs.fabric.Bus.post(new com.itmecasey.modjs.fabric.event.PlayerTickEvent.Post(player));
         check("ServerEvents.compostableRecipes sets a chance", Items.STONE.components().get(net.minecraft.core.component.DataComponents.COMPOSTABLE) instanceof net.minecraft.world.item.component.Compostable stoneCompost
             && stoneCompost.layers().equals(net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.fromKey(net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH)));
         player.getInventory().setItem(7, ItemStack.EMPTY);
@@ -432,7 +431,7 @@ public final class SelfTest {
         org.mozilla.javascript.NativeObject waProps = (org.mozilla.javascript.NativeObject) ((org.mozilla.javascript.NativeObject) waLevel.getBlock(46, 100, 40)).get("properties", waBefore);
         check("world access: bone meal grows a crop and the new state reads back", waGrew && Integer.parseInt(String.valueOf(waProps.get("age", waProps))) > 0);
         BreakBlockEvent waBroken = new BreakBlockEvent(level, new net.minecraft.core.BlockPos(40, 100, 40), Blocks.OAK_LOG.defaultBlockState(), player);
-        NeoForge.EVENT_BUS.post(waBroken);
+        com.itmecasey.modjs.fabric.Bus.post(waBroken);
         check("BlockEvents.broken takes block tags", waBroken.isCanceled());
         for (net.minecraft.core.BlockPos waClean : new net.minecraft.core.BlockPos[] {new net.minecraft.core.BlockPos(40, 100, 40), new net.minecraft.core.BlockPos(40, 101, 40), new net.minecraft.core.BlockPos(40, 102, 40),
             new net.minecraft.core.BlockPos(40, 103, 40), new net.minecraft.core.BlockPos(41, 104, 41), waFarm, waFarm.above()}) {

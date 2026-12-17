@@ -14,10 +14,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput;
+import com.itmecasey.modjs.fabric.reg.DeferredRegister;
+import com.itmecasey.modjs.fabric.reg.DeferredHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +44,8 @@ public final class ContentRegistry {
     }
 
     /** Turns the collected builders into registry entries; call from the mod constructor after {@link RegistryManager#collect()}. */
-    public static void register(IEventBus modIEventBus) {
-        FluidRegistry.register(modIEventBus, BLOCKS, ITEMS, TAB_ENTRIES);
+    public static void register() {
+        FluidRegistry.register(BLOCKS, ITEMS, TAB_ENTRIES);
         for (BlockBuilderJS builder : RegistryManager.blocks()) {
             BlockBuilderJS b = builder;
             DeferredHolder<Block, ? extends Block> block = BLOCKS.register(b.namespace(), b.id(), () -> {
@@ -172,7 +172,7 @@ public final class ContentRegistry {
         }
         for (CreativeTabBuilderJS builder : RegistryManager.tabs()) {
             CreativeTabBuilderJS t = builder;
-            TABS.register(t.namespace(), t.id(), () -> CreativeModeTab.builder()
+            TABS.register(t.namespace(), t.id(), () -> net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + t.namespace() + "." + t.id()))
                 .icon(() -> iconFor(t.icon()))
                 // The items of this tab are added by fillTabs, which also runs for ModJS tabs; adding them here too listed each twice.
@@ -198,24 +198,27 @@ public final class ContentRegistry {
             });
         }
         if (!CONTAINER_BLOCKS.isEmpty() || !SCRIPT_BLOCKS.isEmpty()) {
-            BLOCK_ENTITIES.register(modIEventBus);
+            BLOCK_ENTITIES.register();
         }
-        if (!SCRIPT_BLOCKS.isEmpty()) {
-            // Pipes and other mods' item transfer reach a scripted block's slots through the same sided container that hoppers use.
-            modIEventBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
-                event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, ScriptBlocks.type(),
-                    net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper::new));
-        }
-        ProfessionRegistry.register(modIEventBus);
-        MobEffectRegistry.register(modIEventBus);
-        RecipeTypeRegistry.register(modIEventBus);
-        ScriptSoundsAndParticles.register(modIEventBus);
-        EntityRegistry.register(modIEventBus, ITEMS, TAB_ENTRIES);
-        MENUS.registerAll(r -> r.register(modIEventBus));
-        TABS.registerAll(r -> r.register(modIEventBus));
-        BLOCKS.registerAll(r -> r.register(modIEventBus));
-        ITEMS.registerAll(r -> r.register(modIEventBus));
-        modIEventBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ContentRegistry::fillTabs);
+        ProfessionRegistry.register();
+        MobEffectRegistry.register();
+        RecipeTypeRegistry.register();
+        ScriptSoundsAndParticles.register();
+        EntityRegistry.register(ITEMS, TAB_ENTRIES);
+        MENUS.registerAll(r -> r.register());
+        TABS.registerAll(r -> r.register());
+        BLOCKS.registerAll(r -> r.register());
+        ITEMS.registerAll(r -> r.register());
+    }
+
+    /** What needs the registered objects: fluid models, entity attributes and spawn placements, job sites, and the creative tab contents. */
+    public static void afterRegistration() {
+        FluidRegistry.afterRegistration();
+        EntityRegistry.afterRegistration();
+        ProfessionRegistry.afterRegistration();
+        Identifier late = Identifier.fromNamespaceAndPath("modjs", "late");
+        CreativeModeTabEvents.MODIFY_OUTPUT_ALL.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
+        CreativeModeTabEvents.MODIFY_OUTPUT_ALL.register(late, ContentRegistry::fillTabs);
     }
 
     private static ItemStack iconFor(String itemId) {
@@ -282,33 +285,34 @@ public final class ContentRegistry {
         };
     }
 
-    private static void fillTabs(BuildCreativeModeTabContentsEvent event) {
-        ResourceKey<CreativeModeTab> key = event.getTabKey();
+    private static void fillTabs(CreativeModeTab tab, FabricCreativeModeTabOutput output) {
+        ResourceKey<CreativeModeTab> key = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab).orElse(null);
+        if (key == null || tab.getType() == CreativeModeTab.Type.SEARCH) {
+            return;
+        }
         String tabId = key.identifier().toString();
         ModifyTabEventJS script = null;
         if (com.itmecasey.modjs.event.EventGroups.STARTUP.hasHandlers("modifyCreativeTab")) {
             script = new ModifyTabEventJS(tabId);
             com.itmecasey.modjs.event.EventGroups.STARTUP.post("modifyCreativeTab", tabId, script);
             if (script.isRemoveAll()) {
-                for (ItemStack stack : new ArrayList<>(event.getParentEntries())) {
-                    event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-                }
-                for (ItemStack stack : new ArrayList<>(event.getSearchEntries())) {
-                    event.remove(stack, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
-                }
+                output.getDisplayStacks().clear();
+                output.getSearchTabStacks().clear();
             }
             for (String itemId : script.removed()) {
-                event.remove(iconFor(itemId), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+                Item removed = iconFor(itemId).getItem();
+                output.getDisplayStacks().removeIf(stack -> stack.is(removed));
+                output.getSearchTabStacks().removeIf(stack -> stack.is(removed));
             }
         }
         for (TabEntry entry : TAB_ENTRIES) {
             if (entry.tab().equals(tabId)) {
-                event.accept(entry.item().get());
+                output.accept(entry.item().get());
             }
         }
         if (script != null) {
             for (String itemId : script.added()) {
-                event.accept(iconFor(itemId).getItem());
+                output.accept(iconFor(itemId).getItem());
             }
         }
     }
