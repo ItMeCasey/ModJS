@@ -181,12 +181,8 @@ const ASSETS = {
     r.append(iconImg(104));
     r.append(el("div", {style: "display:flex;flex-direction:column;align-items:flex-start;gap:11px;flex:1"},
       half(pixelText("ModJS", 9)),
-      el("div", {class: "tag", style: "font-size:16px"}, "Script Minecraft in JavaScript. ", el("b", {}, "No Java needed.")),
-      el("div", {class: "meta", style: "gap:6px"},
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "Forge + NeoForge"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "1.20.1, 1.21.1, 26.1.2"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "KubeJS style"))));
-    const p = CODE.recipes(); p.style.cssText += ";zoom:.46;transform:rotate(-2deg);min-width:430px"; r.append(p);
+      el("div", {class: "tag", style: "font-size:21px"}, "Script Minecraft in JavaScript. ", el("b", {}, "No Java needed."))));
+    const p = CODE.recipes(); p.style.cssText += ";zoom:.5;transform:rotate(-2deg);min-width:430px"; r.append(p);
   }],
   social: [1280, 640, (r) => {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center";
