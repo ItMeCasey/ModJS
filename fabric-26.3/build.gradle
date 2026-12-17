@@ -100,8 +100,18 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << '-parameters'
 }
 
+// The self test server needs an accepted EULA, a flat world (the block checks expect empty air above the ground) and its own port.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def runFolder = layout.projectDirectory.dir('run').asFile
+    doFirst {
+        runFolder.mkdirs()
+        new File(runFolder, 'eula.txt').text = 'eula=true\n'
+        new File(runFolder, 'server.properties').text = 'server-port=8632\nserver-ip=127.0.0.1\nonline-mode=false\nlevel-name=world\nlevel-type=minecraft\\:flat\n'
+    }
+}
+
 processResources {
-    var values = [version: mod_version, minecraft: minecraft_version, loader: loader_version, mod_id: mod_id, mod_name: mod_name,
+    var values = [Client: '$Client', Server: '$Server', version: mod_version, minecraft: minecraft_version, loader: loader_version, mod_id: mod_id, mod_name: mod_name,
                   mod_license: mod_license, mod_authors: mod_authors, mod_description: mod_description]
     inputs.properties values
     filesMatching('fabric.mod.json') {

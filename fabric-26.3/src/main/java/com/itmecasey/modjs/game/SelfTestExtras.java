@@ -375,18 +375,18 @@ final class SelfTestExtras {
         boolean handlerSizesMatch = true;
         for (var entry : expected.entrySet()) {
             slotsMatch &= java.util.Arrays.equals(sided.getSlotsForFace(entry.getKey()), entry.getValue());
-            var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, entry.getKey());
-            handlerSizesMatch &= handler != null && handler.size() == entry.getValue().length;
+            var handler = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, pos, entry.getKey());
+            handlerSizesMatch &= slotCount(handler) == entry.getValue().length;
         }
         check("sided access: every face of the container exposes the configured slots", slotsMatch);
         check("sided access: the item handler of every face has the configured number of slots", handlerSizesMatch);
 
-        var cobble = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.COBBLESTONE);
-        var dirt = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.DIRT);
-        var east = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, net.minecraft.core.Direction.EAST);
-        var west = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, net.minecraft.core.Direction.WEST);
-        var south = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, net.minecraft.core.Direction.SOUTH);
-        var up = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, net.minecraft.core.Direction.UP);
+        var cobble = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.COBBLESTONE);
+        var dirt = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.DIRT);
+        var east = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, pos, net.minecraft.core.Direction.EAST);
+        var west = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, pos, net.minecraft.core.Direction.WEST);
+        var south = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, pos, net.minecraft.core.Direction.SOUTH);
+        var up = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(level, pos, net.minecraft.core.Direction.UP);
         check("sided access: a handler takes an accepted item into its listed slot", handlerInsert(east, cobble, 3) == 3
             && sided.getItem(0).is(Items.COBBLESTONE) && sided.getItem(0).getCount() == 3);
         check("sided access: a handler refuses an item the slot does not accept", handlerInsert(east, dirt, 1) == 0 && sided.getItem(2).isEmpty());
@@ -436,19 +436,30 @@ final class SelfTestExtras {
         }
     }
 
-    private static int handlerInsert(net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler,
-                                     net.neoforged.neoforge.transfer.item.ItemResource resource, int amount) {
-        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-            int inserted = handler.insert(resource, amount, tx);
+    private static int slotCount(net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> storage) {
+        if (storage == null) {
+            return 0;
+        }
+        int count = 0;
+        for (var view : storage) {
+            count++;
+        }
+        return storage instanceof net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage<?> slotted ? slotted.getSlotCount() : count;
+    }
+
+    private static int handlerInsert(net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> handler,
+                                     net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, int amount) {
+        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            int inserted = handler == null ? 0 : (int) handler.insert(resource, amount, tx);
             tx.commit();
             return inserted;
         }
     }
 
-    private static int handlerExtract(net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler,
-                                      net.neoforged.neoforge.transfer.item.ItemResource resource, int amount) {
-        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-            int extracted = handler.extract(resource, amount, tx);
+    private static int handlerExtract(net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> handler,
+                                      net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, int amount) {
+        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            int extracted = handler == null ? 0 : (int) handler.extract(resource, amount, tx);
             tx.commit();
             return extracted;
         }
@@ -456,9 +467,9 @@ final class SelfTestExtras {
 
     /** Fills the output slot as a script would and takes it out through the west face. */
     private static int extractFromOutput(net.minecraft.world.WorldlyContainer sided,
-                                         net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> west) {
+                                         net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> west) {
         sided.setItem(1, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 2));
-        int taken = handlerExtract(west, net.neoforged.neoforge.transfer.item.ItemResource.of(Items.DIAMOND), 2);
+        int taken = handlerExtract(west, net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.DIAMOND), 2);
         return taken;
     }
 

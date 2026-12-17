@@ -7,7 +7,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,7 +22,7 @@ import org.slf4j.LoggerFactory;
 import java.util.UUID;
 
 /**
- * Development check, enabled with {@code -Dmodjs.selftest=true}. Once the server has started it posts real Forge
+ * Development check, enabled with {@code -Dmodjs.selftest=true}. Once the server has started it posts the bridged
  * events for a player and checks that scripts saw them and that cancelling and changing values works.
  * Pair it with {@code run/modjs/server_scripts/selftest.js}.
  */
@@ -83,10 +82,10 @@ public final class SelfTest {
         check("trace reports events with details", traced.stream().anyMatch(l -> l.startsWith("PlayerEvents.loggedIn") && l.contains("player=ModJSTester")));
 
         com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.PlayerLoggedInEvent(player));
-        com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.ItemCraftedEvent(player, new ItemStack(Items.STICK, 4), new SimpleContainer(1)));
+        com.itmecasey.modjs.fabric.Bus.post(new PlayerEvent.ItemCraftedEvent(player, new ItemStack(Items.STICK, 4)));
 
         DamageSource source = level.damageSources().generic();
-        LivingIncomingDamageEvent hurt = new LivingIncomingDamageEvent(player, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, 3.0f));
+        LivingIncomingDamageEvent hurt = new LivingIncomingDamageEvent(player, source, 3.0f);
         com.itmecasey.modjs.fabric.Bus.post(hurt);
         check("EntityEvents.hurt changes the amount", hurt.getAmount() == 6.0f);
 
@@ -161,19 +160,20 @@ public final class SelfTest {
         check("Unify added a conversion recipe", unifier.conversionRecipes().containsKey("modjs:unify/modjs_tin_ingot_from_minecraft_iron_ingot")
             && server.getRecipeManager().getRecipes().stream().anyMatch(r -> r.id().identifier().toString().equals("modjs:unify/modjs_tin_ingot_from_minecraft_iron_ingot")));
 
-        var lootModifiers = server.getServerResources().managers()
-            .getListener(net.neoforged.neoforge.resource.NeoForgeReloadListeners.LOOT_MODIFIERS_KEY);
-        check("Unify loot modifier loads through the resource manager", lootModifiers.getModifier(
-            net.minecraft.resources.Identifier.fromNamespaceAndPath("modjs", "unify")) != null);
+        java.util.List<ItemStack> rolled = net.minecraft.world.level.storage.loot.LootTable.lootTable()
+            .withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool().add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(Items.IRON_INGOT)))
+            .build().getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.EMPTY));
+        check("Unify loot hook runs when the game rolls a loot table", rolled.size() == 1
+            && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(rolled.get(0).getItem()).toString().equals("modjs:tin_ingot"));
 
-        var modifier = new com.itmecasey.modjs.unify.UnifyLootModifier(java.util.Optional.empty());
-        it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
+        java.util.List<ItemStack> drops = new java.util.ArrayList<>();
         drops.add(new ItemStack(Items.IRON_INGOT, 3));
         drops.add(new ItemStack(Items.STICK, 2));
-        var replaced = modifier.apply(drops, null);
-        check("Unify replaces non-canonical drops", replaced.size() == 2 && replaced.get(0).getCount() == 3
-            && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(replaced.get(0).getItem()).toString().equals("modjs:tin_ingot")
-            && replaced.get(1).is(Items.STICK));
+        com.itmecasey.modjs.unify.UnifyLootModifier.apply(drops, null, "minecraft:empty");
+        check("Unify replaces non-canonical drops", drops.size() == 2 && drops.get(0).getCount() == 3
+            && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drops.get(0).getItem()).toString().equals("modjs:tin_ingot")
+            && drops.get(1).is(Items.STICK));
 
         player.getInventory().setItem(5, new ItemStack(Items.IRON_INGOT, 7));
         int swapped = com.itmecasey.modjs.unify.InventoryUnifier.swap(player);
@@ -201,7 +201,7 @@ public final class SelfTest {
             for (var step : biome.getGenerationSettings().features()) {
                 for (var placed : step) {
                     if (placed.value().feature().value() instanceof net.minecraft.world.level.levelgen.feature.AbstractOreFeature ore) {
-                        for (var target : ore.targetStates()) {
+                        for (var target : com.itmecasey.modjs.unify.OreUnifier.swapTargets(ore.targetStates())) {
                             zincInWorldgen |= target.state().is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("modjs:zinc_ore")));
                             coalInWorldgen |= target.state().is(Blocks.COAL_ORE) || target.state().is(Blocks.DEEPSLATE_COAL_ORE);
                         }
@@ -209,7 +209,7 @@ public final class SelfTest {
                 }
             }
         }
-        check("Unify swaps ore features in biomes", zincInWorldgen && !coalInWorldgen);
+        check("Unify swaps the targets of every biome's ore features", zincInWorldgen && !coalInWorldgen);
         BlockPos orePos = new BlockPos(4, 100, 4);
         level.setBlockAndUpdate(orePos, Blocks.COAL_ORE.defaultBlockState());
         int converted = com.itmecasey.modjs.unify.OreUnifier.convertChunk(level.getChunkAt(orePos), oreBlocks);
@@ -623,6 +623,7 @@ public final class SelfTest {
 
         failures += SelfTestExtras.run(server);
         failures += BrokenDataSelfTest.run();
+        failures += FabricSelfTest.run(server, player);
         LOGGER.info("SELFTEST DONE failures={}", failures);
         server.halt(false);
     }
