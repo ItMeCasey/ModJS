@@ -1,0 +1,131 @@
+package com.itmecasey.modjs.client;
+
+import com.itmecasey.modjs.event.EventGroups;
+import com.itmecasey.modjs.event.EventJS;
+import com.itmecasey.modjs.registry.ItemBuilderJS;
+import com.itmecasey.modjs.registry.RegistryManager;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+
+/** Client-only bridges. Only loaded on the physical client. */
+public final class ClientBridge {
+    private ClientBridge() {
+    }
+
+    /** What a script sees for simple client events such as ticks and key presses. */
+    public static final class ClientEventJS extends EventJS {
+        private final int key;
+        private final int action;
+
+        ClientEventJS(int key, int action) {
+            this.key = key;
+            this.action = action;
+        }
+
+        /** GLFW key code, for example 65 for A. */
+        public int getKey() {
+            return key;
+        }
+
+        /** 0 = release, 1 = press, 2 = repeat. */
+        public int getAction() {
+            return action;
+        }
+    }
+
+    /** Swaps in the scripted toast manager. Called from client setup: the game instance does not exist yet while mods construct. */
+    public static void installToasts() {
+        net.minecraft.client.Minecraft toastHost = net.minecraft.client.Minecraft.getInstance();
+        toastHost.execute(() -> ClientTweaks.installToastComponent(new ScriptedToasts(toastHost)));
+    }
+
+    public static void register() {
+        ClientQueriesImpl.install();
+        com.itmecasey.modjs.client.ScriptedScreens.setScreenshotHook(name -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            mc.execute(() -> net.minecraft.client.Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, message -> {
+            }));
+        });
+
+        com.itmecasey.modjs.client.ScriptedScreens.setHooks(name -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            com.itmecasey.modjs.client.TitleScreenConfig config = com.itmecasey.modjs.client.ScriptedScreens.get(name);
+            if (config != null) {
+                mc.execute(() -> mc.gui.setScreen(new ScriptedTitleScreen(config, mc.gui.screen())));
+            }
+        }, () -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            mc.execute(() -> mc.gui.setScreen(null));
+        });
+
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> {
+            for (String line : com.itmecasey.modjs.script.ErrorNotice.lines(com.itmecasey.modjs.script.ScriptType.CLIENT)) {
+                e.getPlayer().sendSystemMessage(Component.literal(line).withStyle(net.minecraft.ChatFormatting.RED));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> {
+            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(e.getNewScreen())) {
+                e.setCanceled(true);
+                return;
+            }
+            com.itmecasey.modjs.client.TitleScreenConfig config = com.itmecasey.modjs.client.TitleScreenConfig.current();
+            if (config != null && e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
+                e.setNewScreen(new ScriptedTitleScreen(config));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((ItemTooltipEvent e) -> {
+            ItemStack stack = e.getItemStack();
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            for (ItemBuilderJS builder : RegistryManager.items()) {
+                if (builder.fullId().equals(id)) {
+                    builder.tooltips().forEach(line -> e.getToolTip().add(Component.literal(line)));
+                }
+            }
+            if (EventGroups.ITEM.hasHandlers("dynamicTooltips")) {
+                EventGroups.ITEM.post("dynamicTooltips", id, new TooltipEventJS(stack, e.getToolTip()));
+            }
+            if (EventGroups.ITEM.hasHandlers("tooltip")) {
+                EventGroups.ITEM.post("tooltip", new TooltipEventJS(stack, e.getToolTip()));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> {
+            if (EventGroups.CLIENT.hasHandlers("loggedIn")) {
+                EventGroups.CLIENT.post("loggedIn", new ClientEventJS(0, 0));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            com.itmecasey.modjs.client.overlay.WorldOverlay.forgetBlocks();
+            if (EventGroups.CLIENT.hasHandlers("loggedOut")) {
+                EventGroups.CLIENT.post("loggedOut", new ClientEventJS(0, 0));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            ScriptedKeys.tick();
+            com.itmecasey.modjs.config.ConfigManager.tickClient();
+            if (EventGroups.CLIENT.hasHandlers("tick")) {
+                EventGroups.CLIENT.post("tick", new ClientEventJS(0, 0));
+            }
+        });
+
+        NeoForge.EVENT_BUS.addListener((InputEvent.Key e) -> {
+            KeyDispatch.fire(KeyCodes.scancodeToGlfw(e.getKey()), e.getAction());
+        });
+    }
+
+    /** Opens the ModJS Script Library screen on the client thread. */
+    public static void openLibraryScreen() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> mc.gui.setScreen(new ScriptLibraryScreen(mc.gui.screen())));
+    }
+}

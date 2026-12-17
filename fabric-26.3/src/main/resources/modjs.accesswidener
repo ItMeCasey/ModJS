@@ -1,0 +1,10 @@
+classTweaker v1 official
+# Lets ModJS swap the recipe map after scripts remove or rewrite recipes.
+accessible field net/minecraft/world/item/crafting/RecipeManager recipes Lnet/minecraft/world/item/crafting/RecipeMap;
+mutable field net/minecraft/world/item/crafting/RecipeManager recipes Lnet/minecraft/world/item/crafting/RecipeMap;
+accessible field net/minecraft/world/item/crafting/RecipeManager registries Lnet/minecraft/core/HolderLookup$Provider;
+# Lets ModJS drop an item's cached components so item modifications apply to items built before mods loaded.
+accessible field net/minecraft/world/item/Item builtComponents Lnet/minecraft/core/component/DataComponentMap;
+# Lets ModJS patch the default components bound to item registry entries.
+accessible field net/minecraft/core/Holder$Reference components Lnet/minecraft/core/component/DataComponentMap;
+mutable field net/minecraft/core/Holder$Reference components Lnet/minecraft/core/component/DataComponentMap;
