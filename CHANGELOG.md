@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.14
+
+- **Fabric support.** ModJS now runs on Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1. Fabric API is required. A few things work differently there: there is no in-game settings screen (edit `config/modjs-common.toml`), and `viscosity`, `temperature` and `density` of a script fluid have no effect.
+- **Minecraft 26.4 support** on NeoForge, Forge and Fabric. On 26.4 a script command with a `requires` function shows in command suggestions for players who may not run it (running it is still refused), and `density`, `viscosity` and `temperature` of a script fluid have no effect on NeoForge.
+- Fixed: `ClientEvents.toast` could get an empty message for a toast's text, and `Client.showToast` now finds the game's toast type on every supported version.
+- `/modjs features` and `Platform.supports('fluid_properties')` say whether this build applies `viscosity`, `temperature` and `density` to script fluids.
+
 ## 2026.12.12 (all builds)
 
 - Fixed: one broken file in `modjs/data` (or one written by a script) could stop every world from loading, for example an advancement naming an item from a mod that is not installed, or a worldgen file naming something that does not exist. The game now loads the world without that file. The log and the server script errors name each file left out and why. Files that depend on it are left out too (advancement children, and anything that refers to it). If the broken file replaced one of the game's or another pack's, that one is used instead. Other packs are not touched.

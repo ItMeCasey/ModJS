@@ -33,6 +33,14 @@ Releases are uploaded to CurseForge as **beta**. Run the workflow by hand (Actio
 
 | File | Minecraft | Loader |
 |---|---|---|
+| `modjs-forge-mc26.4-<version>.jar` | 26.4 | Forge |
+| `modjs-neoforge-mc26.4-<version>.jar` | 26.4 | NeoForge |
+| `modjs-fabric-mc26.4-<version>.jar` | 26.4 | Fabric (requires Fabric API) |
+| `modjs-fabric-mc26.3-<version>.jar` | 26.3 | Fabric (requires Fabric API) |
+| `modjs-fabric-mc26.2-<version>.jar` | 26.2 | Fabric (requires Fabric API) |
+| `modjs-fabric-mc26.1.2-<version>.jar` | 26.1.2 | Fabric (requires Fabric API) |
+| `modjs-fabric-mc1.21.1-<version>.jar` | 1.21.1 | Fabric (requires Fabric API) |
+| `modjs-fabric-mc1.20.1-<version>.jar` | 1.20.1 | Fabric (requires Fabric API) |
 | `modjs-forge-mc26.3-<version>.jar` | 26.3 | Forge |
 | `modjs-neoforge-mc26.3-<version>.jar` | 26.3 | NeoForge |
 | `modjs-forge-mc26.2-<version>.jar` | 26.2 | Forge |

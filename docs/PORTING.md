@@ -1,8 +1,6 @@
 # Porting ModJS to more versions
 
-ModJS has Forge and NeoForge modules for 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4, and Fabric modules for 26.1.2, 26.2, 26.3 and 26.4
-(the Fabric modules and the 26.4 modules are not released yet). This file lists
-what a new port has to provide and every gap that exists because a version could not do something yet.
+ModJS has Forge, NeoForge and Fabric modules for 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 and 26.4. This file lists what a new port has to provide and every gap that exists because a version could not do something yet.
 
 ## Ports so far
 
