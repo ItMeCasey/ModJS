@@ -63,6 +63,9 @@ public final class SelfTest {
         net.minecraft.network.Connection fakeConnection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(fakeConnection);
         player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server, fakeConnection, player);
+        // A server with ModJS must let in players who do not have it: the channel has to accept a missing or vanilla other side.
+        check("modjs:data accepts a client without ModJS", !net.minecraftforge.network.NetworkRegistry.getServerNonVanillaNetworkMods().contains("modjs:data"));
+        check("modjs:data accepts a server without ModJS", !net.minecraftforge.network.NetworkRegistry.getClientNonVanillaNetworkMods().contains("modjs:data"));
         BlockPos pos = new BlockPos(0, 100, 0);
 
         java.util.List<String> traced = new java.util.ArrayList<>();

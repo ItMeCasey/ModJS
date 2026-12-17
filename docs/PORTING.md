@@ -31,6 +31,21 @@ The 1.20.1 module copies the Forge 1.21.1 one and adapts to the older game: plur
 
 NeoForge 1.20.1 (47.1) still uses the `net.minecraftforge` packages and the `forge` ids, so its sources are the Forge 1.20.1 ones unchanged; only the build differs (NeoGradle 7, Rhino through a `library` configuration added to each run, the `-all` jar from Jar-in-Jar).
 
+### Clients without ModJS, and the 1.20.1 login stall
+
+A server with ModJS and only server scripts takes players who do not have ModJS. `modjs:data` accepts a missing or vanilla other side (the self test checks
+both directions), and without startup scripts ModJS adds nothing to a registry that Forge syncs at login.
+
+On Forge 47.4.28 a login sometimes hangs on "Connecting to the server..." until the client gives up after 30 seconds and the server logs
+`lost connection: Disconnected`. This is not ModJS: it reproduces with no ModJS on either side, and with ModJS on both. It is a race in the client's
+`Connection`. Forge patches `setProtocol` to enable auto read in a queued task, so the `clearReadPending` queued by `sendPacket` for the login hello can run
+after auto read is already back on, which leaves the channel with `autoRead=true` and no read interest. The server's handshake packets then sit in the socket:
+the client debug log has `Starting new vanilla impl connection.` and never `Recieved login wrapper packet event ... index 0`. Calling `channel.read()` once on
+the stuck client completes the login. NeoForge 47.1.106 has the same patch. Forge 1.21.1 has no such code.
+
+It depends on timing, so one stalled login says nothing about a mod, and neither does one that works (a logging proxy between client and server is enough to
+change the result). Compare against a server and client without ModJS before looking for the cause in ModJS.
+
 The 26.2 modules copy the 26.1.2 ones and the 26.3 modules copy the 26.2 ones. 26.2 moved screen handling to `Minecraft.gui`, replaced `ChatFormatting` colors with `TextColor` and `TeamColor`, and (NeoForge) renamed `ModListScreen` and dropped `EntityInteractSpecific`. 26.3 turned ore generation into the new `Feature` model (one `worldgen/feature` registry, ores read through `AbstractOreFeature`), made composter chances an item component (`ServerEvents.compostableRecipes` snaps a chance to the nearest vanilla one: 0.3, 0.5, 0.65, 0.85 or always one layer), changed the recipe registry, pack supplier and loot and biome modifier signatures, and renamed `Name` to `id` in block states and `minCount`/`maxCount` to `count` in spawner entries (the shared code writes the right format for the running version). Forge 26.3 ships its own `modjs:remove_spawns` because the stock `forge:remove_spawns` crashes on biomes without spawns in a category.
 
 The 26.4 modules copy the 26.3 ones. What 26.4 changed for ModJS:
