@@ -1,5 +1,7 @@
 # ModJS
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHU4EbpvNU)
+
 KubeJS-style scripting for Forge and NeoForge, powered by Rhino. Supports Minecraft 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 on both loaders.
 
 ## Layout
