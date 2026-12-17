@@ -19,6 +19,14 @@ public final class FabricClientEvents {
     private FabricClientEvents() {
     }
 
+    /** For the client tour: hands a key press to the game's own keyboard handler, which is private, so no desktop input is needed. */
+    public static void pressKeyForTests(int key) throws ReflectiveOperationException {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        java.lang.reflect.Method method = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
+        method.setAccessible(true);
+        method.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(key, key, 0));
+    }
+
     public static void register() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> Bus.post(new ClientPlayerNetworkEvent.LoggingIn(client.player))));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Bus.post(new ClientPlayerNetworkEvent.LoggingOut()));
