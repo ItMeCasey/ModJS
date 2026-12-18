@@ -6,7 +6,7 @@ Items.DIAMOND), so the 1.20.1 jars ship this table and the script engine transla
 
 Run from the repository root after `cd forge-1.20.1 && ./gradlew createSrgToMcp`:
     python scripts/gen_name_map.py
-It reads forge-1.20.1/build/createSrgToMcp/output.srg and writes the same resource into forge-1.20.1 and neoforge-1.20.1.
+It reads forge-1.20.1/build/createSrgToMcp/output.srg and writes the resource into forge-1.20.1.
 
 A real Fabric 1.20.1 or 1.21.1 game has intermediary names for classes as well as members (net.minecraft.class_1792, method_7909).
 Their tables come from the mappings Loom built. Run a build of the module first, then:
@@ -20,8 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRG = ROOT / "forge-1.20.1" / "build" / "createSrgToMcp" / "output.srg"
-TARGETS = [ROOT / "forge-1.20.1" / "src" / "main" / "resources" / "modjs" / "names.txt.gz",
-           ROOT / "neoforge-1.20.1" / "src" / "main" / "resources" / "modjs" / "names.txt.gz"]
+TARGETS = [ROOT / "forge-1.20.1" / "src" / "main" / "resources" / "modjs" / "names.txt.gz"]
 REAL = re.compile(r"^[mf]_\d+_$")
 
 

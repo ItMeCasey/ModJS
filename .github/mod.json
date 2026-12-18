@@ -3,6 +3,7 @@
   "name": "ModJS",
   "curseforge": {
     "project_id": 1783874,
+    "also_loaders": { "forge-1.20.1": ["neoforge"] },
     "requires_by_loader": { "fabric": ["fabric-api"] }
   },
   "selftest": {
@@ -10,9 +11,6 @@
     "before": [
       "mkdir -p run/modjs && cp -r ../smoke-test/startup_scripts ../smoke-test/server_scripts ../smoke-test/client_scripts run/modjs/"
     ]
-  },
-  "jar_from": {
-    "neoforge-1.20.1": "forge-1.20.1"
   },
   "forbidden_in_jar": "/ShotTour"
 }

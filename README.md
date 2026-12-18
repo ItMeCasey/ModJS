@@ -9,11 +9,10 @@ KubeJS-style scripting for NeoForge, Forge and Fabric, powered by Rhino. Support
 - `common/` - script engine, events, data generation (no Minecraft code). Shared by all modules and unit tested.
 - `forge-26.3/`, `forge-26.2/`, `forge-26.1.2/` - Forge 26.x modules (ForgeGradle 7, Java 25, Gradle 9.3+).
 - `forge-1.21.1/` - Forge 1.21.1 module (ForgeGradle 6, Java 21, Gradle 8.14).
-- `forge-1.20.1/` - Forge 1.20.1 module (ForgeGradle 6, Java 17, Gradle 8.14).
+- `forge-1.20.1/` - Forge 1.20.1 module (ForgeGradle 6, Java 17, Gradle 8.14); also loaded by NeoForge 1.20.1 and tagged for both loaders on CurseForge.
 - `neoforge-26.3/`, `neoforge-26.2/`, `neoforge-26.1.2/`, `neoforge-1.21.1/` - NeoForge modules (ModDevGradle).
 - `forge-26.4/`, `neoforge-26.4/` - the 26.4 Forge and NeoForge modules.
 - `fabric-26.4/`, `fabric-26.3/`, `fabric-26.2/`, `fabric-26.1.2/`, `fabric-1.21.1/`, `fabric-1.20.1/` - Fabric modules (Fabric Loom).
-- `neoforge-1.20.1/` - NeoForge 1.20.1 module (NeoGradle 7, Java 17); the Forge 1.20.1 jar (converted to the names a real 1.20.1 game uses) is the one uploaded for both loaders.
 
 `docs/PORTING.md` lists what each port needs and every known gap.
 
