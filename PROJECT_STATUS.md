@@ -2,11 +2,11 @@
 <!-- status-format: 1 -->
 
 Updated: 2026-12-18
-Summary: ModJS 2026.12.15 is ready for release on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1.
+Summary: ModJS 2026.12.15 is released as beta on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (18 files; NeoForge 1.20.1 uses the Forge jar).
 Spend: none
 
 ## Fixes
-- [~] 2026.12.15 (all builds): `event.rotateBackground`, percent overlay positions, `Client.setWindowTitle` / `Client.setWindowIcon`, Mods-list icon, `[client]` config toggles (`skipExperimentalWarning`, `skipBypassableWarnings`) with `en_us.json` translations, and experimental-mod chat hint (w:3)
+- [x] 2026.12.15 released (2026-12-18): `event.rotateBackground`, percent overlay positions, `Client.setWindowTitle` / `Client.setWindowIcon`, Mods-list icon, `[client]` config toggles (`skipExperimentalWarning`, `skipBypassableWarnings`) with `en_us.json` translations, and experimental-mod chat hint; GitHub pre-release, 18 CurseForge beta files (file ids 10411549 to 10411575), 18 jars on our Maven (w:3)
 - [x] 2026.12.14 released (2026-12-17): Fabric and Minecraft 26.4, GitHub pre-release, 18 CurseForge beta files (file ids 10390658 to 10390686), 18 jars on our Maven (w:2)
 - [x] mod-ci v2026.12.15 applies `jar_from` before the GitHub release, our Maven and CurseForge; the 2026.12.14 NeoForge 1.20.1 GitHub asset and `com.itmecasey:modjs:1.20.1-neoforge-2026.12.14` were replaced with the Forge 1.20.1 jar (w:1)
 - [x] 1.20.1 login stall with a client without ModJS traced to a Forge client race, not ModJS; self test checks that the channel accepts both sides without ModJS (w:2)
