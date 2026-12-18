@@ -341,6 +341,27 @@ interface WorldOverlayAt {
   clear(): void;
 }
 
+type OverlayAnchor =
+  | 'topleft' | 'top' | 'topright'
+  | 'left' | 'center' | 'right'
+  | 'bottomleft' | 'bottom' | 'bottomright';
+
+/** Common options for retained 2D HUD/screen overlays. `x` and `y` accept pixels or a percentage string such as `'-33.33%'`. */
+interface ScreenOverlayCommon {
+  x?: number | string;
+  y?: number | string;
+  anchor?: OverlayAnchor;
+  surface?: 'hud' | 'screen';
+  alpha?: number;
+  visible?: boolean;
+  layer?: number;
+  [option: string]: any;
+}
+
+interface ScreenOverlayElement {
+  [option: string]: any;
+}
+
 declare const Overlay: {
   /** The overlay of a block position. */
   at(x: number, y: number, z: number): WorldOverlayAt;
@@ -360,6 +381,15 @@ declare const Overlay: {
   removeOutline(id: string): boolean;
   /** Limits for world overlays. */
   world: { maxDistance: number; maxElements: number; readonly positions: number };
+  bar(id: string, options?: ScreenOverlayCommon & { value?: number; max?: number; width?: number; height?: number; color?: number | string; background?: number | string }): ScreenOverlayElement;
+  text(id: string, options?: ScreenOverlayCommon & { text?: string; color?: number | string; shadow?: boolean; scale?: number }): ScreenOverlayElement;
+  rect(id: string, options?: ScreenOverlayCommon & { width?: number; height?: number; color?: number | string }): ScreenOverlayElement;
+  image(id: string, options?: ScreenOverlayCommon & { texture?: string; width?: number; height?: number; color?: number | string }): ScreenOverlayElement;
+  item(id: string, options?: ScreenOverlayCommon & { item?: string; scale?: number }): ScreenOverlayElement;
+  get(id: string): ScreenOverlayElement | null;
+  has(id: string): boolean;
+  remove(id: string): void;
+  clear(): void;
   /** The screen overlay (bar, text, rect, image, item, get, has, remove, clear). */
   [screenOverlay: string]: any;
 };
@@ -911,6 +941,31 @@ interface KeyBindingEvent extends EventBase {
 }
 interface KeyBindingPressedEvent extends EventBase { readonly id: string; }
 
+interface TitleScreenSpotOptions {
+  anchor?: OverlayAnchor;
+  x?: number | string;
+  y?: number | string;
+}
+
+interface TitleScreenEvent extends EventBase {
+  /** 'panorama', 'dirt', 'default', a texture id ('mymod:textures/gui/bg.png'), or an ARGB color. */
+  background(value: string | number): void;
+  /** Crossfade through background textures in a shuffled order each time the menu opens (seconds each, fade seconds). */
+  rotateBackground(textures: string | string[], seconds?: number, fadeSeconds?: number): void;
+  /** 'vanilla', 'none', or a texture id. */
+  logo(value: string): void;
+  showSplash(show: boolean): void;
+  showVersion(show: boolean): void;
+  /** Nine-slice sprite ids for screen buttons (`hover` defaults to `idle`, `pressed` to `hover`). */
+  buttonSprites(options: { idle: string; hover?: string; pressed?: string }): void;
+  button(label: string, action: string | (() => void), options?: TitleScreenSpotOptions & { width?: number; height?: number; icon?: string; iconSize?: number; iconSide?: 'left' | 'right' | 'center'; id?: string }): void;
+  text(text: string, options?: TitleScreenSpotOptions & { color?: number | string; centered?: boolean }): void;
+  input(id: string, options?: TitleScreenSpotOptions & { placeholder?: string; initial?: string; width?: number; height?: number; maxLength?: number }): void;
+  closeOnEsc(close: boolean): void;
+  onOpen(callback: () => void): void;
+  onClose(callback: () => void): void;
+}
+
 /** The Client global (client scripts). */
 declare const Client: {
   /** The block under the crosshair, or null. */
@@ -921,6 +976,10 @@ declare const Client: {
   getBlock(x: number, y: number, z: number): BlockInfo | null;
   /** Whether the key registered with ClientEvents.keyBindings under this id is held down right now. */
   isKeyHeld(id: string): boolean;
+  /** Sets the game window title (applies from launch in startup_scripts, or immediately in client_scripts; pass null to restore default). */
+  setWindowTitle(title: string | null): void;
+  /** Sets the game window icon from a texture id such as 'mypack:textures/gui/icon.png' (pass null to restore default). */
+  setWindowIcon(icon: string | null): void;
   [other: string]: any;
 };
 
@@ -929,6 +988,7 @@ declare const ClientEvents: {
   keyBindingPressed: EventRegistrar<KeyBindingPressedEvent>;
   hud: EventRegistrar<HudEvent>;
   lang: EventRegistrar<LangEvent>;
+  titleScreen: EventRegistrar<TitleScreenEvent>;
   highPriorityAssets: EventRegistrar<DataEvent>;
   generateAssets: EventRegistrar<DataEvent>;
   tick: EventRegistrar<ClientEvent>;
