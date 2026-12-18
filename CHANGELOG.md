@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.16
+
+- TypeScript definitions (`modjs.d.ts`): added `LangEvent.renameItem`, `renameBlock`, and `renameEntity`; `ClientEvents.titleScreen` / `TitleScreenEvent` (including `rotateBackground` and `buttonSprites`); `Client.setWindowTitle` and `Client.setWindowIcon`; and typed 2D `Overlay` methods with percentage `x`/`y` positions.
+- Packaging: Forge and NeoForge 1.20.1 now ship as a single `forge-1.20.1` jar tagged for both loaders (17 release jars total).
+
 ## 2026.12.15
 
 - `ClientEvents.titleScreen`: `event.rotateBackground(textures, seconds, fadeSeconds)` crossfades through background textures across all builds.
