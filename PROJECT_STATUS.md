@@ -2,11 +2,11 @@
 <!-- status-format: 1 -->
 
 Updated: 2026-12-18
-Summary: ModJS 2026.12.16 is released as beta on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (17 files; Forge 1.20.1 covers both Forge and NeoForge 1.20.1).
+Summary: ModJS 2026.12.16 is released on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (17 files; Forge 1.20.1 covers both Forge and NeoForge 1.20.1).
 Spend: none
 
 ## Fixes
-- [x] 2026.12.16 released (2026-12-18): `modjs.d.ts` additions (`LangEvent.renameItem`/`renameBlock`/`renameEntity`, `TitleScreenEvent`/`rotateBackground`/`buttonSprites`, `Client.setWindowTitle`/`setWindowIcon`, 2D `Overlay` with `%` positions) and unified `forge-1.20.1` jar tagged for both Forge and NeoForge 1.20.1; GitHub pre-release, 17 CurseForge beta files (file ids 10412869 to 10412910), 17 jars on our Maven (w:2)
+- [x] 2026.12.16 released (2026-12-18): `modjs.d.ts` additions (`LangEvent.renameItem`/`renameBlock`/`renameEntity`, `TitleScreenEvent`/`rotateBackground`/`buttonSprites`, `Client.setWindowTitle`/`setWindowIcon`, 2D `Overlay` with `%` positions) and unified `forge-1.20.1` jar tagged for both Forge and NeoForge 1.20.1; GitHub pre-release, 17 CurseForge release files (file ids 10412869 to 10412910), 17 jars on our Maven (w:2)
 - [x] 2026.12.15 released (2026-12-18): `event.rotateBackground`, percent overlay positions, `Client.setWindowTitle` / `Client.setWindowIcon`, Mods-list icon, `[client]` config toggles (`skipExperimentalWarning`, `skipBypassableWarnings`) with `en_us.json` translations, and experimental-mod chat hint; GitHub pre-release, 18 CurseForge beta files (file ids 10411549 to 10411575), 18 jars on our Maven (w:3)
 - [x] 2026.12.14 released (2026-12-17): Fabric and Minecraft 26.4, GitHub pre-release, 18 CurseForge beta files (file ids 10390658 to 10390686), 18 jars on our Maven (w:2)
 - [x] mod-ci v2026.12.15 applies `jar_from` before the GitHub release, our Maven and CurseForge; the 2026.12.14 NeoForge 1.20.1 GitHub asset and `com.itmecasey:modjs:1.20.1-neoforge-2026.12.14` were replaced with the Forge 1.20.1 jar (w:1)
