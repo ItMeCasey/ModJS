@@ -24,7 +24,8 @@
   ],
   "client": [
     "GuiScreenMixin",
-    "KeyboardHandlerMixin"
+    "KeyboardHandlerMixin",
+    "MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

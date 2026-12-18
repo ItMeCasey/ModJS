@@ -27,7 +27,8 @@
   "client": [
     "DebugScreenMixin",
     "KeyboardHandlerMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

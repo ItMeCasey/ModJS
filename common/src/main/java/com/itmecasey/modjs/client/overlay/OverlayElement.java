@@ -17,6 +17,9 @@ public abstract class OverlayElement {
     /** Position, relative to {@link #anchor}. */
     public double x;
     public double y;
+    /** Share of the screen's width and height added to x and y, from a script value such as {@code x: '16%'}. */
+    public double xPercent;
+    public double yPercent;
     /** Where on the screen x and y count from: topleft, top, topright, left, center, right, bottomleft, bottom, bottomright. */
     public String anchor = "topleft";
     /** "hud" is drawn in the world, "screen" on your own screens. */
@@ -192,6 +195,23 @@ public abstract class OverlayElement {
         }
         for (Object key : object.getIds()) {
             String name = String.valueOf(key);
+            Object raw = ScriptableObject.getProperty(object, name);
+            if ((name.equals("x") || name.equals("y")) && raw instanceof CharSequence text && text.toString().trim().endsWith("%")) {
+                double share;
+                try {
+                    share = Double.parseDouble(text.toString().trim().replace("%", "").trim());
+                } catch (NumberFormatException e) {
+                    throw Context.reportRuntimeError("Overlay: option '" + name + "' needs a number or a percent such as '25%', not '" + text + "'");
+                }
+                if (name.equals("x")) {
+                    xPercent = share;
+                    x = 0;
+                } else {
+                    yPercent = share;
+                    y = 0;
+                }
+                continue;
+            }
             Field field = field(name);
             if (field == null) {
                 throw Context.reportRuntimeError("Overlay: unknown option '" + name + "' for " + getClass().getSimpleName().replace("Overlay", "").toLowerCase());

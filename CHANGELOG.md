@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.15
+
+- `ClientEvents.titleScreen`: `event.rotateBackground(textures, seconds, fadeSeconds)` crossfades through background textures across all builds.
+- `Overlay`: `x` and `y` positions now accept percentages (such as `x: '-33.33%'`).
+- `Client.setWindowTitle(title)` and `Client.setWindowIcon(textureId)` customize the game window title and icon (from launch in `startup_scripts`, or immediately in `client_scripts`).
+- Added the ModJS icon in the Mods list (`iconFile` / `logoFile` / `icon`), `[client]` config toggles (`skipExperimentalWarning` and `skipBypassableWarnings`) with `en_us.json` translations for both `unify` and `client` config screens, and a one-time chat hint when another experimental-warning mod is installed while `client.skipExperimentalWarning` is off.
+
 ## 2026.12.14
 
 - **Fabric support.** ModJS now runs on Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1. Fabric API is required. A few things work differently there: there is no in-game settings screen (edit `config/modjs-common.toml`), and `viscosity`, `temperature` and `density` of a script fluid have no effect.

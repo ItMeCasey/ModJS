@@ -31,9 +31,7 @@
     for (let i = 0; i < targets.length; i++) {
       const p = targets[i];
       if (Utils.rollChance(chance)) {
-        if (world.bonemeal(p.x, p.y, p.z)) {
-          Utils.spawnParticles(event.dimension, 'minecraft:happy_villager', p.x + 0.5, p.y + 0.5, p.z + 0.5, 4, 0.25, 0.25, 0.25, 0.02);
-        }
+        world.bonemeal(p.x, p.y, p.z);   // the bone meal effect already shows its own particles; no extra /particle (it printed a line in chat)
       }
     }
   });

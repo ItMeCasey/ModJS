@@ -113,6 +113,16 @@ public final class ScriptedScreens {
             closer.run();
         }
 
+        /** Sets the game window title (works from launch in {@code startup_scripts}, or immediately in {@code client_scripts}). */
+        public void setWindowTitle(String title) {
+            WindowBranding.setTitle(title);
+        }
+
+        /** Sets the game window icon from a texture id such as {@code 'mypack:textures/gui/icon.png'}. */
+        public void setWindowIcon(String icon) {
+            WindowBranding.setIcon(icon);
+        }
+
         /**
          * Stops these kinds of toast from showing: {@code system}, {@code tutorial}, {@code recipe}, {@code advancement}, the id of a
          * system toast such as {@code unsecure_server_warning}, or {@code all}. Use {@code ClientEvents.toast} to decide per toast.

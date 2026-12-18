@@ -94,6 +94,9 @@ public final class TitleScreenConfig extends EventJS {
     private boolean closeOnEsc;
     private String background = "panorama";
     private int backgroundColor = 0xFF101018;
+    private List<String> rotation = List.of();
+    private int rotationMs = 10000;
+    private int fadeMs = 1500;
     private String logo = "vanilla";
     private boolean showSplash = true;
     private boolean showVersion = true;
@@ -132,6 +135,33 @@ public final class TitleScreenConfig extends EventJS {
         } else {
             this.background = String.valueOf(value);
         }
+    }
+
+    /**
+     * Rotating background: texture ids shown one after another, each for {@code seconds} (default 10), crossfading over
+     * {@code fadeSeconds} (default 1.5). The order is shuffled every time the screen opens. Replaces {@link #background}.
+     */
+    public void rotateBackground(Object textures, double seconds, double fadeSeconds) {
+        List<String> list = new ArrayList<>();
+        if (textures instanceof java.util.Collection<?> many) {
+            for (Object texture : many) {
+                list.add(String.valueOf(texture));
+            }
+        } else {
+            list.add(String.valueOf(textures));
+        }
+        java.util.Collections.shuffle(list);
+        this.rotation = list;
+        this.rotationMs = (int) Math.max(1000, Math.round(seconds * 1000));
+        this.fadeMs = (int) Math.max(0, Math.min(this.rotationMs - 1, Math.round(fadeSeconds * 1000)));
+    }
+
+    public void rotateBackground(Object textures, double seconds) {
+        rotateBackground(textures, seconds, 1.5);
+    }
+
+    public void rotateBackground(Object textures) {
+        rotateBackground(textures, 10, 1.5);
     }
 
     /** Logo: "vanilla" (default), "none", or a texture id drawn centered near the top. */
@@ -358,6 +388,18 @@ public final class TitleScreenConfig extends EventJS {
 
     public String backgroundKind() {
         return background;
+    }
+
+    public List<String> backgroundRotation() {
+        return rotation;
+    }
+
+    public int rotationMs() {
+        return rotationMs;
+    }
+
+    public int fadeMs() {
+        return fadeMs;
     }
 
     public int backgroundColor() {

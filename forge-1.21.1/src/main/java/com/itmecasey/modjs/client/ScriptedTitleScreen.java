@@ -38,6 +38,8 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
     private final PanoramaRenderer panorama = new PanoramaRenderer(TitleScreen.CUBE_MAP);
     private final LogoRenderer logoRenderer = new LogoRenderer(false);
     private ResourceLocation backgroundTexture;
+    private final java.util.List<ResourceLocation> rotation = new java.util.ArrayList<>();
+    private final long openedAt = System.currentTimeMillis();
     private ResourceLocation logoTexture;
     private SplashRenderer splash;
 
@@ -52,6 +54,12 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
         String bg = config.backgroundKind();
         if (bg.contains(":")) {
             backgroundTexture = ResourceLocation.tryParse(bg);
+        }
+        for (String texture : config.backgroundRotation()) {
+            ResourceLocation id = ResourceLocation.tryParse(texture);
+            if (id != null) {
+                rotation.add(id);
+            }
         }
         String logo = config.logoKind();
         if (logo.contains(":")) {
@@ -201,6 +209,34 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!rotation.isEmpty()) {
+            if (config.backgroundKind().equals("panorama")) {
+                panorama.render(graphics, width, height, 1.0f, partialTick);
+            } else if (config.backgroundKind().equals("dirt")) {
+                drawDirtBackground(graphics);
+            } else if (config.backgroundKind().equals("default")) {
+                super.renderBackground(graphics, mouseX, mouseY, partialTick);
+            } else if (config.backgroundKind().equals("color")) {
+                graphics.fill(0, 0, width, height, config.backgroundColor());
+            }
+            long elapsed = System.currentTimeMillis() - openedAt;
+            int interval = config.rotationMs(), fade = config.fadeMs(), n = rotation.size();
+            long step = elapsed / interval;
+            int now = (int) (step % n), before = (int) ((step + n - 1) % n);
+            long into = elapsed % interval;
+            if (step > 0 && n > 1 && into < fade) {
+                float alpha = (float) into / Math.max(1, fade);
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f - alpha);
+                graphics.blit(rotation.get(before), 0, 0, 0, 0.0f, 0.0f, width, height, width, height);
+                graphics.setColor(1.0f, 1.0f, 1.0f, alpha);
+                graphics.blit(rotation.get(now), 0, 0, 0, 0.0f, 0.0f, width, height, width, height);
+                graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+            } else {
+                graphics.blit(rotation.get(now), 0, 0, 0, 0.0f, 0.0f, width, height, width, height);
+            }
+            return;
+        }
         switch (config.backgroundKind()) {
             case "panorama" -> panorama.render(graphics, width, height, 1.0f, partialTick);
             case "dirt" -> drawDirtBackground(graphics);

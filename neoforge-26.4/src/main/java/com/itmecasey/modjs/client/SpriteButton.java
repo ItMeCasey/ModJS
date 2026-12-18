@@ -53,7 +53,7 @@ public final class SpriteButton extends AbstractWidget {
         boolean fire = down && isMouseOver(event.x(), event.y());
         down = false;
         if (fire) {
-            playDownSound(Minecraft.getInstance().getSoundManager());
+            // no sound here: the game already played it when the button was pressed
             onPress.run();
         }
     }

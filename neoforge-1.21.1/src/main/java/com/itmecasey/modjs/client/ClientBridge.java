@@ -76,6 +76,15 @@ public final class ClientBridge {
             for (String line : com.itmecasey.modjs.script.ErrorNotice.lines(com.itmecasey.modjs.script.ScriptType.CLIENT)) {
                 e.getPlayer().sendSystemMessage(Component.literal(line).withStyle(net.minecraft.ChatFormatting.RED));
             }
+            java.util.List<String> loaded = new java.util.ArrayList<>();
+            net.neoforged.fml.ModList.get().forEachModInOrder(mod -> {
+                loaded.add(mod.getModId());
+                loaded.add(mod.getModInfo().getDisplayName());
+            });
+            String hint = ClientTweaks.experimentalModHint(loaded);
+            if (hint != null) {
+                e.getPlayer().sendSystemMessage(Component.literal(hint).withStyle(net.minecraft.ChatFormatting.YELLOW));
+            }
         });
 
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> {

@@ -42,7 +42,9 @@ public final class ModSettings {
         Setting.list("unify.skipItems", List.of(), "Item ids and tags that are never unified."),
         Setting.list("unify.skipRecipes", List.of(), "Recipe ids and filters that are never rewritten."),
         Setting.flag("unify.swapInventories", true, "Swap non-canonical items in inventories for the canonical item."),
-        Setting.flag("unify.convertRecipes", true, "Rewrite the outputs and inputs of recipes.")
+        Setting.flag("unify.convertRecipes", true, "Rewrite the outputs and inputs of recipes."),
+        Setting.flag("client.skipExperimentalWarning", false, "Automatically proceed past Minecraft's experimental world settings warning screen."),
+        Setting.flag("client.skipBypassableWarnings", false, "Automatically skip Minecraft's bypassable backup/deprecation confirmation screens when loading a world.")
     );
 
     private static final List<String> NOTES = new ArrayList<>();

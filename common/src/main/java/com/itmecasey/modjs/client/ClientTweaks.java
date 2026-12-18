@@ -45,6 +45,32 @@ public final class ClientTweaks {
         skipExperimental = skip;
     }
 
+    /**
+     * Returns a one-time chat hint if another mod is loaded whose purpose is hiding the experimental world warning,
+     * while ModJS's own {@code client.skipExperimentalWarning} setting is still off.
+     */
+    public static String experimentalModHint(Iterable<String> modDisplayNamesAndIds) {
+        if (skipExperimental || com.itmecasey.modjs.settings.ModSettings.bool("client.skipExperimentalWarning")) {
+            return null;
+        }
+        for (String entry : modDisplayNamesAndIds) {
+            if (entry == null) {
+                continue;
+            }
+            String lower = entry.toLowerCase(Locale.ROOT);
+            if (lower.contains("modjs")) {
+                continue;
+            }
+            if (lower.contains("experimental")
+                    && (lower.contains("warning") || lower.contains("setting") || lower.contains("screen")
+                    || lower.contains("shutup") || lower.contains("shut up") || lower.contains("skip")
+                    || lower.contains("hide") || lower.contains("disable"))) {
+                return "ModJS: '" + entry + "' hides the experimental warning screen — ModJS has this built in (enable client.skipExperimentalWarning in ModJS config).";
+            }
+        }
+        return null;
+    }
+
     public static void reset() {
         HIDDEN.clear();
         skipExperimental = false;
@@ -320,11 +346,44 @@ public final class ClientTweaks {
      * true, so the caller can cancel opening the screen.
      */
     public static boolean autoConfirmExperimental(Object screen) {
-        if (!skipExperimental || screen == null) {
+        if (screen == null) {
+            return false;
+        }
+        boolean doExperimental = skipExperimental || com.itmecasey.modjs.settings.ModSettings.bool("client.skipExperimentalWarning");
+        boolean doBypassable = com.itmecasey.modjs.settings.ModSettings.bool("client.skipBypassableWarnings");
+        if (!doExperimental && !doBypassable) {
             return false;
         }
         try {
             String name = NameMap.simpleName(screen.getClass());
+            if (doBypassable && name.equals("LoadingErrorScreen")) {
+                Field errorsField = fieldNamed(screen.getClass(), "modLoadErrors");
+                Field nextField = fieldNamed(screen.getClass(), "nextScreenTask");
+                if (errorsField != null && nextField != null
+                        && errorsField.get(screen) instanceof java.util.Collection<?> errors && errors.isEmpty()
+                        && nextField.get(screen) instanceof Runnable nextTask) {
+                    onMainThread(nextTask);
+                    return true;
+                }
+            }
+            if (doBypassable && name.equals("BackupConfirmScreen")) {
+                Field listenerField = fieldOfType(screen.getClass(), "Listener");
+                if (listenerField != null) {
+                    Object listener = listenerField.get(screen);
+                    Method proceed = NameMap.method(listenerField.getType(), "proceed", boolean.class, boolean.class);
+                    onMainThread(() -> {
+                        try {
+                            proceed.invoke(listener, false, false);
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            warnOnce("bypassable-run", "skipping the backup/deprecation warning", e);
+                        }
+                    });
+                    return true;
+                }
+            }
+            if (!doExperimental) {
+                return false;
+            }
             boolean warning = name.equals("ConfirmExperimentalFeaturesScreen");
             if (!warning && name.equals("ConfirmScreen")) {
                 Object title = NameMap.method(screen.getClass(), "getTitle").invoke(screen);

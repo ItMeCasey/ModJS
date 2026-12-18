@@ -36,6 +36,8 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
     private final java.util.Map<String, String> kept = new java.util.HashMap<>();
     private final LogoRenderer logoRenderer = new LogoRenderer(false);
     private Identifier backgroundTexture;
+    private final java.util.List<Identifier> rotation = new java.util.ArrayList<>();
+    private final long openedAt = System.currentTimeMillis();
     private Identifier logoTexture;
     private SplashRenderer splash;
 
@@ -50,6 +52,12 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
         String bg = config.backgroundKind();
         if (bg.contains(":")) {
             backgroundTexture = Identifier.tryParse(bg);
+        }
+        for (String texture : config.backgroundRotation()) {
+            Identifier id = Identifier.tryParse(texture);
+            if (id != null) {
+                rotation.add(id);
+            }
         }
         String logo = config.logoKind();
         if (logo.contains(":")) {
@@ -199,6 +207,27 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (!rotation.isEmpty()) {
+            // pictures with see-through parts lie on the menu's own background (the panorama unless the script chose another)
+            if (config.backgroundKind().equals("panorama") || config.backgroundKind().equals("default")) {
+                super.extractBackground(graphics, mouseX, mouseY, partialTick);
+            } else if (config.backgroundKind().equals("color")) {
+                graphics.fill(0, 0, width, height, config.backgroundColor());
+            }
+            long elapsed = System.currentTimeMillis() - openedAt;
+            int interval = config.rotationMs(), fade = config.fadeMs(), n = rotation.size();
+            long step = elapsed / interval;
+            int now = (int) (step % n), before = (int) ((step + n - 1) % n);
+            long into = elapsed % interval;
+            if (step > 0 && n > 1 && into < fade) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, rotation.get(before), 0, 0, 0.0f, 0.0f, width, height, width, height, width, height, ((255 - (int) (255L * into / Math.max(1, fade))) << 24) | 0xFFFFFF);
+                int alpha = (int) (255L * into / Math.max(1, fade));
+                graphics.blit(RenderPipelines.GUI_TEXTURED, rotation.get(now), 0, 0, 0.0f, 0.0f, width, height, width, height, width, height, (alpha << 24) | 0xFFFFFF);
+            } else {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, rotation.get(now), 0, 0, 0.0f, 0.0f, width, height, width, height);
+            }
+            return;
+        }
         switch (config.backgroundKind()) {
             case "panorama", "default" -> super.extractBackground(graphics, mouseX, mouseY, partialTick);
             case "dirt" -> extractDirtBackground(graphics);

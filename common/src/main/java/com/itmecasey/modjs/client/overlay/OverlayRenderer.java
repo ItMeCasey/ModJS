@@ -15,8 +15,8 @@ public final class OverlayRenderer {
             double factor = Math.max(0.0, element.scale);
             int w = (int) Math.round(element.baseWidth(canvas) * factor);
             int h = (int) Math.round(element.baseHeight(canvas) * factor);
-            int left = (int) Math.round(anchorX(element.anchor, canvas.width(), w) + element.x);
-            int top = (int) Math.round(anchorY(element.anchor, canvas.height(), h) + element.y);
+            int left = (int) Math.round(anchorX(element.anchor, canvas.width(), w) + element.x + element.xPercent * canvas.width() / 100.0);
+            int top = (int) Math.round(anchorY(element.anchor, canvas.height(), h) + element.y + element.yPercent * canvas.height() / 100.0);
             element.draw(canvas, left, top, w, h, Math.min(1.0, element.alpha));
         }
     }

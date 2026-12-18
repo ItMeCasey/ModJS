@@ -78,6 +78,15 @@ public final class ClientBridge {
             for (String line : com.itmecasey.modjs.script.ErrorNotice.lines(com.itmecasey.modjs.script.ScriptType.CLIENT)) {
                 e.getPlayer().sendSystemMessage(Component.literal(line).withStyle(net.minecraft.ChatFormatting.RED));
             }
+            java.util.List<String> loaded = new java.util.ArrayList<>();
+            net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().forEach(mod -> {
+                loaded.add(mod.getMetadata().getId());
+                loaded.add(mod.getMetadata().getName());
+            });
+            String hint = ClientTweaks.experimentalModHint(loaded);
+            if (hint != null) {
+                e.getPlayer().sendSystemMessage(Component.literal(hint).withStyle(net.minecraft.ChatFormatting.YELLOW));
+            }
         });
 
         com.itmecasey.modjs.fabric.Bus.on(com.itmecasey.modjs.fabric.event.ScreenEvent.Opening.class, e -> {

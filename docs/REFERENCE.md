@@ -361,7 +361,7 @@ hp.animate({ x: 100, alpha: 0.5 }, 500, 'easeOut');  // linear, easeIn, easeOut,
 hp.fadeIn(300); hp.fadeOut(300); hp.pulse(900, 0.25, 1.0); hp.stop();
 ```
 
-Common options: `x`, `y`, `anchor` (`topleft`, `top`, `topright`, `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright`), `visible`, `alpha`, `scale`, `layer`, `surface` (`hud` or `screen`). Colors are numbers (`0xAARRGGBB`, `0xRRGGBB` is opaque) or strings (`"#RRGGBB"`, `"#AARRGGBB"`).
+Common options: `x`, `y` (a number of GUI pixels, or a percent of the screen such as `'-33.33%'`, which follows the window size), `anchor` (`topleft`, `top`, `topright`, `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright`), `visible`, `alpha`, `scale`, `layer`, `surface` (`hud` or `screen`). Colors are numbers (`0xAARRGGBB`, `0xRRGGBB` is opaque) or strings (`"#RRGGBB"`, `"#AARRGGBB"`).
 Bars: `width`, `height`, `value`, `min`, `max`, `smooth`, `direction`, `color`, `color2`, `background`, `border`, `borderSize`, `label` (`{value}`, `{max}`, `{percent}`), `labelColor`, `labelShadow`, `labelScale`.
 Text: `text`, `color`, `shadow`, `outline`, `background`, `padding`, `align`, `width`. Rectangles: `width`, `height`, `color`, `color2`, `horizontal`, `border`, `borderSize`. Images: `texture`, `width`, `height`, `tint`, and for a part of a sheet `texWidth`, `texHeight`, `u`, `v`, `regionWidth`, `regionHeight`.
 `Overlay.get(id)`, `has`, `remove`, `clear`. A mistyped option is an error. Client scripts clear the overlay when they reload. Elements with `surface: 'screen'` draw on your own screens and the title screen.
@@ -441,6 +441,7 @@ ClientEvents.splashes(event => {
 
 ClientEvents.titleScreen(event => {
   event.background('panorama');            // or 'dirt', 'mymod:textures/gui/bg.png', or a color like 0x101018
+  // event.rotateBackground(['mymod:textures/gui/a.png', 'mymod:textures/gui/b.png'], 12, 1.5);   // crossfade through textures: seconds each, fade seconds; random order every time the menu opens
   event.logo('vanilla');                   // or 'none', or a texture id
   event.showSplash(true);
   event.button('Singleplayer', 'singleplayer');
@@ -455,6 +456,7 @@ ClientEvents.titleScreen(event => {
 Button actions: `singleplayer`, `multiplayer`, `options`, `mods`, `languages`, `quit`, `connect:host`, `url:https://...`, or a function.
 Buttons without `x`/`y`/`anchor` stack down the middle. `button`, `text` and `input` take `anchor` (`topleft`, `top`, `topright`, `left`, `center`, `right`, `bottomleft`, `bottom`, `bottomright`, as in `Overlay`): `x` and `y` are then offsets from the anchor point and the widget's matching edge or corner aligns to it (`{ anchor: 'left', x: 12, y: -36 }`), recomputed on every resize. `x` and `y` also take `'25%'` of the screen's width or height. If no `titleScreen` handler exists the vanilla menu stays. F3+T applies changes.
 The `panorama` background draws the vanilla one on 1.21.1; on 26.1.2 it uses the game's default menu background.
+`Client.setWindowTitle(title)` and `Client.setWindowIcon('namespace:textures/gui/icon.png')` change the game window's title and icon (in `startup_scripts` from launch, or immediately in `client_scripts`; pass `null` to restore the default).
 
 ### Your own screens
 
