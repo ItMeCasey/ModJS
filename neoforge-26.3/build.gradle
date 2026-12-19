@@ -102,7 +102,7 @@ dependencies {
         runtimeOnly "dev.architectury:architectury-neoforge:22.0.4"
     }
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-26.3.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.3-neoforge-2026.11.3'
     compileOnly 'curse.maven:jade-324717:9042207'
     implementation "org.mozilla:rhino:${rhino_version}"
     jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {

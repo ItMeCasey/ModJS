@@ -98,7 +98,7 @@ dependencies {
     compileOnly "dev.emi:emi-neoforge:1.1.24+1.21.1:api"
     if (project.hasProperty('emiTour')) { runtimeOnly "dev.emi:emi-neoforge:1.1.24+1.21.1" }
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-1.21.1.jar')
+    compileOnly 'com.itmecasey:smwti-api:1.21.1-neoforge-2026.11.2'
     compileOnly 'curse.maven:jade-324717:8591319'
     implementation "org.mozilla:rhino:${rhino_version}"
     additionalRuntimeClasspath "org.mozilla:rhino:${rhino_version}"

@@ -95,7 +95,7 @@ dependencies {
     compileOnly "mezz.jei:jei-26.4-neoforge-api:32.5.0.10"
     if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.4-neoforge:32.5.0.10" }
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-26.4.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.4-neoforge-2026.12.1'
     compileOnly 'curse.maven:jade-324717:10322690'
     implementation "org.mozilla:rhino:${rhino_version}"
     jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {

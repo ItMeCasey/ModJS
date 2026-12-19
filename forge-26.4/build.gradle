@@ -97,7 +97,7 @@ repositories {
 
 dependencies {
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-26.4.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.4-forge-2026.12.1'
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     implementation "org.mozilla:rhino:${rhino_version}"
     jarJar("org.mozilla:rhino:${rhino_version}")

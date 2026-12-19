@@ -129,7 +129,7 @@ dependencies {
     compileOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1:api")
     if (project.hasProperty('emiTour')) { runtimeOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1") }
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-1.20.1.jar')
+    compileOnly 'com.itmecasey:smwti-api:1.20.1-forge-2026.11.2'
     compileOnly fg.deobf('curse.maven:jade-324717:8479276')
     // The screenshot tour (-PquickWorld) runs Show Me What This Is. Its 1.20.1 jar uses SRG names, so ForgeGradle remaps it.
     // Jade's 1.20.1 jar cannot run in this dev game: its mixins look for SRG names the remap does not give them.

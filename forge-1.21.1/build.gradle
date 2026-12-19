@@ -114,7 +114,7 @@ repositories {
 
 dependencies {
     // The overlay mods the script info API (InfoEvents) talks to. Compile-only: the plugin classes load only when the mod is installed.
-    compileOnly files('../libs/smwti-api-1.21.1.jar')
+    compileOnly 'com.itmecasey:smwti-api:1.21.1-forge-2026.11.2'
     // The screenshot tour (-PquickWorld) runs Show Me What This Is; its Forge jar uses SRG names, so ForgeGradle remaps it.
     if (project.hasProperty('quickWorld') && !project.hasProperty('noSmwti')) { runtimeOnly fg.deobf('curse.maven:smwti-1781438:9450266') }
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
