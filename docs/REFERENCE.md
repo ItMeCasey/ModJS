@@ -544,6 +544,12 @@ script packs from sources you trust. The class filter blocks a few obvious footg
 guard, not a security boundary — it does not prevent file, network, reflection, process or thread access, and it can be
 bypassed. Treat a script pack as you would any other mod.
 
+There is one availability guard, aimed at bugs rather than malice: each script call (an event handler, a scheduled task,
+a loading script) has a wall-clock budget, so a buggy `while (true) {}` is aborted as a script error instead of freezing
+the server. The limit is `[script] timeoutSeconds` in `config/modjs-common.toml` (default 5 seconds; set it to 0 or less to
+turn the guard off). The default is generous — a normal heavy script is never hit. This is not a sandbox: a trusted script
+can still do slow work by raising the limit.
+
 ## Script Library
 
 `/modjs library` opens the in-game Script Library browser (and exposes `list`, `enable <id>`, `disable <id>`, and `update <id>` subcommands for operators and server consoles).

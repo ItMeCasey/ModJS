@@ -3,7 +3,6 @@ package com.itmecasey.modjs.script;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.NativeObject;
-import org.mozilla.javascript.RhinoException;
 import org.mozilla.javascript.Scriptable;
 
 import java.util.Collections;
@@ -43,9 +42,10 @@ public final class ScriptBlockCalls {
                 }
                 return fn.call(cx, scope, scope, wrapped);
             });
-        } catch (RhinoException e) {
+        } catch (Throwable t) {
+            // Throwable, not only RhinoException: a tick/overlay handler can blow the stack or hit the execution budget (ScriptAbortError).
             FAILED.add(fn);
-            ScriptManager.of(type).reportError(where, e);
+            ScriptManager.of(type).reportError(where, t);
         }
     }
 

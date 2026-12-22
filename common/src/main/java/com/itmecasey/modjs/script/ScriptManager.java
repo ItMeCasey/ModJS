@@ -148,6 +148,23 @@ public final class ScriptManager {
         record(message);
     }
 
+    /**
+     * Reports any failure of a script call, not only a {@link RhinoException}: an {@link Error} a handler provoked (a
+     * {@link StackOverflowError}, an {@link OutOfMemoryError}) or the {@link ScriptAbortError} the execution budget throws.
+     * Dispatch sites catch {@link Throwable} and route it here so a buggy trusted script is logged and dropped instead of
+     * escaping into the game loop. Always logs; never swallows silently.
+     */
+    public void reportError(String where, Throwable t) {
+        if (t instanceof RhinoException rhino) {
+            reportError(where, rhino);
+            return;
+        }
+        String reason = t instanceof ScriptAbortError ? t.getMessage() : t.toString();
+        String message = where + ": " + reason;
+        LOGGER.error("[{}] {}", type, message, t);
+        record(message);
+    }
+
     /** Appends an error, dropping the oldest once more than {@link #MAX_ERRORS} have piled up since the last reload. */
     private void record(String message) {
         synchronized (errors) {
@@ -251,8 +268,9 @@ public final class ScriptManager {
                 scope = newScope();
             }
             return ModJSContextFactory.INSTANCE.call(cx -> cx.evaluateString(scope, source, name, 1, null));
-        } catch (RhinoException e) {
-            reportError(name, e);
+        } catch (Throwable t) {
+            // Throwable, not only RhinoException: the execution budget (ScriptAbortError) and a handler's Error must be reported, not escape.
+            reportError(name, t);
             return null;
         } finally {
             if (previous == null) {
@@ -351,8 +369,9 @@ public final class ScriptManager {
         try {
             ModJSContextFactory.INSTANCE.call(cx -> cx.evaluateString(scope, script.source, script.name, 1, null));
             loadedCount++;
-        } catch (RhinoException e) {
-            reportError(script.name, e);
+        } catch (Throwable t) {
+            // Throwable, not only RhinoException: a loading script that times out (ScriptAbortError) or blows the stack is reported, not crashed on.
+            reportError(script.name, t);
         } finally {
             currentDir = null;
         }

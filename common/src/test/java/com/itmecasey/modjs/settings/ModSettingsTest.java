@@ -108,6 +108,28 @@ class ModSettingsTest {
         assertFalse(Files.exists(legacy()), "nothing is created in the old place");
     }
 
+    @Test
+    void theScriptTimeoutIsWrittenWithItsDefaultAndReadBack() throws IOException {
+        start();
+        String text = Files.readString(toml());
+        assertTrue(text.contains("[script]"), text);
+        assertTrue(text.contains("\ttimeoutSeconds = 5"), text);
+        assertEquals(5, ModSettings.scriptTimeoutSeconds());
+    }
+
+    @Test
+    void aUserSetScriptTimeoutIsReadAndZeroDisablesTheGuard() throws IOException {
+        Files.writeString(toml(), "[script]\ntimeoutSeconds = 2\n");
+        ModSettings.configure(gameConfig, root);
+        ModSettings.load();
+        assertEquals(2, ModSettings.scriptTimeoutSeconds());
+
+        Files.writeString(toml(), "[script]\ntimeoutSeconds = 0\n");
+        Files.setLastModifiedTime(toml(), FileTime.fromMillis(System.currentTimeMillis() + 5000));
+        ModSettings.reloadIfChanged();
+        assertEquals(0, ModSettings.scriptTimeoutSeconds());
+    }
+
     // -- migration from the old file ----------------------------------------------------------------------------------------------------
 
     @Test

@@ -47,11 +47,23 @@ public final class ModSettings {
         Setting.flag("client.skipBypassableWarnings", false, "Automatically skip Minecraft's bypassable backup/deprecation confirmation screens when loading a world.")
     );
 
+    /**
+     * Key of the per-invocation script execution budget (seconds of wall-clock a single script call may run before the
+     * engine aborts it; {@code 0} or less disables the guard). It lives in its own {@code [script]} table and is read and
+     * written here directly, not through {@link #DEFINITIONS} and the loaders' config specs, so the whole feature stays in
+     * common code. The guard is an availability safety net for a buggy trusted script, not a sandbox.
+     */
+    public static final String SCRIPT_TIMEOUT_PATH = "script.timeoutSeconds";
+    private static final String SCRIPT_TIMEOUT_COMMENT =
+        "Seconds a single script call (an event handler, a scheduled task, a loading script) may run before ModJS aborts it as a safe script error. Stops a buggy script from freezing the server. 0 or less turns the guard off.";
+    private static final int SCRIPT_TIMEOUT_DEFAULT = 5;
+
     private static final List<String> NOTES = new ArrayList<>();
     private static Path tomlFile;
     private static Path legacyUnify;
     private static long stamp = Long.MIN_VALUE;
     private static volatile Map<String, Object> values = defaults();
+    private static volatile int scriptTimeoutSeconds = SCRIPT_TIMEOUT_DEFAULT;
 
     private ModSettings() {
     }
@@ -84,6 +96,7 @@ public final class ModSettings {
         legacyUnify = scriptRoot.resolve("config").resolve("unify.json");
         stamp = Long.MIN_VALUE;
         values = defaults();
+        scriptTimeoutSeconds = SCRIPT_TIMEOUT_DEFAULT;
     }
 
     /** Forgets the files and goes back to the defaults (tests). */
@@ -92,6 +105,7 @@ public final class ModSettings {
         legacyUnify = null;
         stamp = Long.MIN_VALUE;
         values = defaults();
+        scriptTimeoutSeconds = SCRIPT_TIMEOUT_DEFAULT;
         NOTES.clear();
     }
 
@@ -306,6 +320,7 @@ public final class ModSettings {
             }
         }
         values = next;
+        applyScriptTimeout(raw);
     }
 
     /** The value converted to the type of the setting, or null when it does not fit. */
@@ -369,6 +384,27 @@ public final class ModSettings {
         return new LinkedHashMap<>(values);
     }
 
+    /**
+     * Seconds a single script call may run before the engine aborts it, or {@code 0} and below when the guard is off.
+     * Read by {@link com.itmecasey.modjs.script.ModJSContextFactory}; defaults to {@value #SCRIPT_TIMEOUT_DEFAULT}.
+     */
+    public static int scriptTimeoutSeconds() {
+        return scriptTimeoutSeconds;
+    }
+
+    /** Reads {@link #SCRIPT_TIMEOUT_PATH} from parsed file values; absent keeps the current value, invalid logs and keeps it. */
+    private static void applyScriptTimeout(Map<String, Object> raw) {
+        if (!raw.containsKey(SCRIPT_TIMEOUT_PATH)) {
+            return;
+        }
+        Object value = raw.get(SCRIPT_TIMEOUT_PATH);
+        if (value instanceof Number number) {
+            scriptTimeoutSeconds = number.intValue();
+        } else {
+            note(true, "invalid value for " + SCRIPT_TIMEOUT_PATH + ": " + show(value) + "; using " + scriptTimeoutSeconds);
+        }
+    }
+
     // -- the file text --------------------------------------------------------------------------------------------------------------
 
     /** The file text for values: a {@code [section]} per table, a {@code #} comment above every key. */
@@ -390,6 +426,13 @@ public final class ModSettings {
             Object value = current.getOrDefault(setting.path(), setting.fallback());
             out.append('\t').append(Toml.key(setting.key())).append(" = ").append(Toml.value(value)).append('\n');
         }
+        // The script execution budget lives in its own table, kept here directly rather than in DEFINITIONS (see SCRIPT_TIMEOUT_PATH).
+        if (section != null) {
+            out.append('\n');
+        }
+        out.append("[script]\n");
+        out.append("\t#").append(SCRIPT_TIMEOUT_COMMENT).append('\n');
+        out.append("\ttimeoutSeconds = ").append(scriptTimeoutSeconds).append('\n');
         return out.toString();
     }
 }

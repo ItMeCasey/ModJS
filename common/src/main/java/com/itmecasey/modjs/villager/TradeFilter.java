@@ -7,7 +7,6 @@ import com.itmecasey.modjs.script.ScriptManager;
 import com.itmecasey.modjs.script.ScriptType;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
-import org.mozilla.javascript.RhinoException;
 import org.mozilla.javascript.Scriptable;
 
 import java.util.List;
@@ -114,8 +113,9 @@ public final class TradeFilter {
                 Object trade = ConfigHandle.plain(view, scope);
                 return Context.toBoolean(function.call(cx, scope, scope, new Object[] {trade}));
             }));
-        } catch (RhinoException e) {
-            ScriptManager.of(owner == null ? ScriptType.SERVER : owner).reportError("Villagers.removeTrades filter", e);
+        } catch (Throwable t) {
+            // Throwable, not only RhinoException: a filter can blow the stack or hit the execution budget (ScriptAbortError); drop the trade.
+            ScriptManager.of(owner == null ? ScriptType.SERVER : owner).reportError("Villagers.removeTrades filter", t);
             return false;
         }
     }

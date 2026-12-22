@@ -359,8 +359,9 @@ public final class ScriptConfig {
                     Object[] args = {new ConfigHandle(this, "", listener.scope, listener.type), cx.newArray(listener.scope, changed.toArray())};
                     return listener.function.call(cx, listener.scope, listener.scope, args);
                 });
-            } catch (org.mozilla.javascript.RhinoException e) {
-                com.itmecasey.modjs.script.ScriptManager.of(type).reportError("config '" + name + "' onChange", e);
+            } catch (Throwable t) {
+                // Throwable, not only RhinoException: an onChange listener can blow the stack or hit the execution budget (ScriptAbortError).
+                com.itmecasey.modjs.script.ScriptManager.of(type).reportError("config '" + name + "' onChange", t);
             }
         }
         return due.size();

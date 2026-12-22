@@ -6,7 +6,6 @@ import com.itmecasey.modjs.script.ScriptType;
 import org.mozilla.javascript.BaseFunction;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
-import org.mozilla.javascript.RhinoException;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 
@@ -225,8 +224,10 @@ public final class EventGroup extends ScriptableObject {
                     Object wrapped = Context.javaToJS(eventObject, handler.scope);
                     return handler.function.call(cx, handler.scope, handler.scope, new Object[] {wrapped});
                 });
-            } catch (RhinoException e) {
-                ScriptManager.of(handler.owner).reportError(name + "." + event, e);
+            } catch (Throwable t) {
+                // Catch Throwable, not only RhinoException: a handler can provoke a StackOverflowError or OutOfMemoryError, and the
+                // execution budget throws a ScriptAbortError. Log and drop the one handler so it never escapes into the game loop.
+                ScriptManager.of(handler.owner).reportError(name + "." + event, t);
             }
         }
     }

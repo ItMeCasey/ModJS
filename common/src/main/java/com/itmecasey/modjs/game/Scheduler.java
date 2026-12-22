@@ -4,7 +4,6 @@ import com.itmecasey.modjs.script.ScriptManager;
 import com.itmecasey.modjs.script.ScriptType;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
-import org.mozilla.javascript.RhinoException;
 import org.mozilla.javascript.Scriptable;
 
 import java.util.ArrayList;
@@ -86,8 +85,10 @@ public final class Scheduler {
             try {
                 com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx ->
                     task.callback.call(cx, task.scope, task.scope, new Object[0]));
-            } catch (RhinoException e) {
-                ScriptManager.of(ScriptType.SERVER).reportError("scheduled task", e);
+            } catch (Throwable t) {
+                // Catch Throwable, not only RhinoException: a task can blow the stack or time out (ScriptAbortError). Report and
+                // cancel the task so a broken one is dropped instead of crashing the server tick.
+                ScriptManager.of(ScriptType.SERVER).reportError("scheduled task", t);
                 task.cancelled = true;
             }
             if (task.repeating) {

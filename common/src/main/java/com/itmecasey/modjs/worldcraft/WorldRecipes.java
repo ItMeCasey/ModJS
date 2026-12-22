@@ -9,7 +9,6 @@ import com.itmecasey.modjs.worldcraft.WorldHandles.LevelHandle;
 import com.itmecasey.modjs.worldcraft.WorldHandles.PlayerHandle;
 import com.itmecasey.modjs.worldcraft.WorldRecipe.Trigger;
 import org.mozilla.javascript.Context;
-import org.mozilla.javascript.RhinoException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,8 +122,9 @@ public final class WorldRecipes {
         WorldRecipesEventJS event = new WorldRecipesEventJS();
         try {
             EventGroups.SERVER.post("worldRecipes", event);
-        } catch (RhinoException e) {
-            LOGGER.error("ServerEvents.worldRecipes failed: {}", e.getMessage());
+        } catch (Throwable t) {
+            // EventGroup.run already catches per handler; this is the outer net for anything else, Error or ScriptAbortError included.
+            LOGGER.error("ServerEvents.worldRecipes failed: {}", t.toString());
         }
         recipes = List.copyOf(event.created);
         if (!recipes.isEmpty()) {

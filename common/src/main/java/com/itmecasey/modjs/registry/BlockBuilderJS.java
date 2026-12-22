@@ -809,8 +809,10 @@ public final class BlockBuilderJS {
                 try {
                     com.itmecasey.modjs.script.ModJSContextFactory.INSTANCE.call(cx ->
                         screenFunction.call(cx, screenFunction.getParentScope(), screenFunction.getParentScope(), new Object[] {config}));
-                } catch (org.mozilla.javascript.RhinoException e) {
-                    throw new IllegalStateException("Screen of block '" + id + "' failed: " + e.getMessage(), e);
+                } catch (Throwable t) {
+                    // Throwable, not only RhinoException: a screen builder can blow the stack or hit the execution budget (ScriptAbortError);
+                    // turn any of it into a controlled failure instead of letting a raw Error crash the client render path.
+                    throw new IllegalStateException("Screen of block '" + id + "' failed: " + t, t);
                 }
             }
             screenConfig = config;

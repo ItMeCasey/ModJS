@@ -222,6 +222,10 @@ public abstract class CommandEditorEventJS<S> extends EventJS {
             throw scriptFailure(name, e);
         } catch (RhinoException e) {
             throw scriptFailure(name, e);
+        } catch (Throwable t) {
+            // Throwable, not only RhinoException: a command body can blow the stack or hit the execution budget (ScriptAbortError).
+            ScriptManager.of(ScriptType.SERVER).reportError("command /" + name, t);
+            throw new SimpleCommandExceptionType(new LiteralMessage("Script error in /" + name + ": " + t)).create();
         }
     }
 
@@ -254,8 +258,9 @@ public abstract class CommandEditorEventJS<S> extends EventJS {
                 Object result = ModJSContextFactory.INSTANCE.call(
                     cx -> requires.call(cx, requires.getParentScope(), requires.getParentScope(), new Object[] {env.player(source)}));
                 return result instanceof Boolean flag ? flag : result instanceof Number n ? n.doubleValue() != 0 : result != null;
-            } catch (RhinoException e) {
-                ScriptManager.of(ScriptType.SERVER).reportError("command requires", e);
+            } catch (Throwable t) {
+                // Throwable, not only RhinoException: a requires predicate can blow the stack or hit the execution budget (ScriptAbortError).
+                ScriptManager.of(ScriptType.SERVER).reportError("command requires", t);
                 return false;
             }
         };
