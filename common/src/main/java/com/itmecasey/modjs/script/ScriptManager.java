@@ -129,15 +129,33 @@ public final class ScriptManager {
         return loadedCount;
     }
 
+    /**
+     * The most recent errors kept per manager. Load errors are cleared on every reload, but runtime event handlers
+     * (such as a {@code NetworkEvents.dataReceived} handler fed a hostile {@code modjs:data} packet) report errors
+     * between reloads, so the list is capped to the most recent {@code MAX_ERRORS} to keep a flood of them — for
+     * example a client spamming invalid payloads — from growing it without bound.
+     */
+    static final int MAX_ERRORS = 200;
+
     public void addError(String message) {
-        errors.add(message);
+        record(message);
     }
 
     public void reportError(String where, RhinoException e) {
         String message = where + ": " + e.details()
             + (e.sourceName() != null ? " (" + e.sourceName() + "#" + e.lineNumber() + ")" : "");
         LOGGER.error("[{}] {}", type, message);
-        errors.add(message);
+        record(message);
+    }
+
+    /** Appends an error, dropping the oldest once more than {@link #MAX_ERRORS} have piled up since the last reload. */
+    private void record(String message) {
+        synchronized (errors) {
+            errors.add(message);
+            while (errors.size() > MAX_ERRORS) {
+                errors.remove(0);
+            }
+        }
     }
 
     public Path directory() {

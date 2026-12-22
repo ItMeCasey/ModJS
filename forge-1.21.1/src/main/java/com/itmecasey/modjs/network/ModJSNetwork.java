@@ -1,7 +1,6 @@
 package com.itmecasey.modjs.network;
 
 import com.google.gson.JsonElement;
-import com.itmecasey.modjs.event.EventGroups;
 import com.itmecasey.modjs.json.JsonUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -48,7 +47,7 @@ public final class ModJSNetwork {
             com.itmecasey.modjs.client.ClientBridge.openLibraryScreen();
             return;
         }
-        EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
+        NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
     }
 
     private static String encode(Object data) {

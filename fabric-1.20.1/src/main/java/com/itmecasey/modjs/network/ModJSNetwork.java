@@ -1,6 +1,5 @@
 package com.itmecasey.modjs.network;
 
-import com.itmecasey.modjs.event.EventGroups;
 import com.itmecasey.modjs.fabric.client.FabricClientNetwork;
 import com.itmecasey.modjs.game.ServerState;
 import com.itmecasey.modjs.json.JsonUtil;
@@ -40,7 +39,7 @@ public final class ModJSNetwork {
     public static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buffer, sender) -> {
             DataMessage message = DataMessage.decode(buffer);
-            server.execute(() -> EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), player)));
+            server.execute(() -> NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), player)));
         });
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             FabricClientNetwork.init();
@@ -53,7 +52,7 @@ public final class ModJSNetwork {
             com.itmecasey.modjs.client.ClientBridge.openLibraryScreen();
             return;
         }
-        EventGroups.NETWORK.post("dataReceived", message.channel(), new NetworkEventJS(message.channel(), message.json(), null));
+        NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), null));
     }
 
     private static String encode(Object data) {
