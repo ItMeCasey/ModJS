@@ -539,8 +539,10 @@ items or recipes from the game (use `ServerEvents.recipes` for that).
 
 ## Sandbox
 
-Scripts cannot load file, network, reflection, process or thread classes. `Java.loadClass` and Java package access follow
-the same filter.
+ModJS uses a trusted-author model, like KubeJS: scripts run with full Java access and are not sandboxed. Only install
+script packs from sources you trust. The class filter blocks a few obvious footguns by default, but it is a convenience
+guard, not a security boundary — it does not prevent file, network, reflection, process or thread access, and it can be
+bypassed. Treat a script pack as you would any other mod.
 
 ## Script Library
 

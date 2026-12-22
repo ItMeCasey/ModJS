@@ -32,7 +32,7 @@ Spend: none
 ## Foundation
 - [x] Gradle projects: common/ holds shared code, forge-26.1.2 and forge-1.21.1 each build, pass tests and load in a game-test server (w:4)
 - [x] Embed Rhino and load script folders (startup, server, client, data, assets) (w:4)
-- [x] Script sandbox: class allow/deny filter and per-script error reporting to log and in-game (w:3)
+- [x] Trusted-author model (like KubeJS): scripts run with full Java access, not sandboxed; the class allow/deny filter is a convenience guard, not a security boundary; per-script error reporting to log and in-game (w:3)
 - [x] Event system: priority, cancel, once/off, and JS-side listener registration (w:3)
 - [x] `/modjs reload` command for script hot reload: a script added while the game ran was picked up, seen on a real client on nine builds (Forge 1.21.1 opened with Quick Play has no /modjs; opened from the title screen in a real Forge install it works, see docs/PORTING.md) (w:2)
 - [x] Item commands `/modjs hand`, `toolbar` and `inventory` run on a real client on nine builds with the expected output (Forge 1.21.1: works when the world is opened from the menu, see docs/PORTING.md) (w:1)
