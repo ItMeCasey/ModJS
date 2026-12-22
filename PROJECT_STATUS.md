@@ -2,7 +2,7 @@
 <!-- status-format: 1 -->
 
 Updated: 2026-12-22
-Summary: ModJS 2026.12.16 is released on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (17 files; Forge 1.20.1 covers both Forge and NeoForge 1.20.1).
+Summary: ModJS 2026.12.16 is released on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (17 files; Forge 1.20.1 covers both Forge and NeoForge 1.20.1); 2026.12.17 (script-channel hardening) is staged and not yet released.
 Spend: none
 
 ## Fixes

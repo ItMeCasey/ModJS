@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.17
+
+- Hardened the script data channel (`Network` / `NetworkEvents.dataReceived`): a malformed, oversized, or deeply nested message is now rejected safely as a script error instead of risking a crash, and a flood of bad messages can no longer grow the script-error list without bound.
+- Documented that scripts run with full Java access, a trusted-author model like KubeJS: the class filter is a convenience guard, not a security boundary, so only install script packs from sources you trust.
+
 ## 2026.12.16
 
 - TypeScript definitions (`modjs.d.ts`): added `LangEvent.renameItem`, `renameBlock`, and `renameEntity`; `ClientEvents.titleScreen` / `TitleScreenEvent` (including `rotateBackground` and `buttonSprites`); `Client.setWindowTitle` and `Client.setWindowIcon`; and typed 2D `Overlay` methods with percentage `x`/`y` positions.
