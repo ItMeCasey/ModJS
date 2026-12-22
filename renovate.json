@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "America/New_York",
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "automerge": false,
+  "rangeStrategy": "pin",
+  "prConcurrentLimit": 3,
+  "dependencyDashboard": true,
+  "enabledManagers": ["gradle"],
+  "packageRules": [
+    {
+      "description": "ModJS pins every third-party dependency and resolves it from the droplet Maven (https://itmecasey.com/maven) via mod-ci; loaders, mappings and our own com.itmecasey APIs are managed through mod-ci and the release flow, not Renovate. Track only org.mozilla:rhino here.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["*", "!org.mozilla:rhino"],
+      "enabled": false
+    },
+    {
+      "description": "Rhino patch/minor within the current 1.7 line (e.g. 1.7.15 -> 1.7.16). Safe update: a normal, reviewable PR. Renovate reads the rhino_version property in each */gradle.properties and pins the exact version. Still never auto-merged.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.mozilla:rhino"],
+      "matchNewValue": "/^1\\.7\\./",
+      "additionalBranchPrefix": "rhino-1.7/",
+      "addLabels": ["rhino"],
+      "automerge": false,
+      "prBodyNotes": [
+        "ModJS pins Rhino deliberately (see docs/DEPENDENCIES.md). This PR stays within the 1.7 line, so the `jarJar(\"org.mozilla:rhino:[1.7.15,1.8)\")` range in the build.gradle files does not need to change.",
+        "Before merging: bump the mirror on the droplet Maven for the new version (`python mirror.py --maven org.mozilla:rhino:<newVersion>` from Mod-Playbook/maven), or the release CI will fail because Maven Central is blocked in CI.",
+        "Run the ModJS script test suite against the new engine before merging."
+      ]
+    },
+    {
+      "description": "Rhino jump OUT of the 1.7 line (1.8.0+, 2.x, ...). GATED: a separate, clearly-labeled, lower-priority PR that must NOT be auto-merged or grouped with 1.7 patch PRs. 1.8 can break ModJS's sandbox/wrap hooks and requires widening the jarJar range and full script testing.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.mozilla:rhino"],
+      "matchNewValue": "!/^1\\.7\\./",
+      "additionalBranchPrefix": "rhino-major/",
+      "addLabels": ["rhino", "major-review", "do-not-automerge"],
+      "automerge": false,
+      "prPriority": -5,
+      "prBodyNotes": [
+        "**GATED UPDATE — DO NOT MERGE AS-IS.** This update leaves the Rhino 1.7 line. 1.8+ can break ModJS's sandbox / wrap hooks, so Rhino is pinned on purpose (see docs/DEPENDENCIES.md).",
+        "Merging this requires, at minimum: (1) widening the deliberately-capped jarJar range `jarJar(\"org.mozilla:rhino:[1.7.15,1.8)\")` in each NeoForge/Forge-1.x build.gradle (Fabric and Forge 26.x pin the exact version with no range); (2) a full ModJS script-engine test pass across all 17 loader modules; (3) mirroring the new version to the droplet Maven (`python mirror.py --maven org.mozilla:rhino:<newVersion>`).",
+        "This PR exists for AWARENESS of the new release only. Close it unless the sandbox/wrap hooks have been verified against the new engine."
+      ]
+    }
+  ]
+}
