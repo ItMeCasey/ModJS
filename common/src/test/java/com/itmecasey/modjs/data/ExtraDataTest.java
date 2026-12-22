@@ -143,10 +143,12 @@ class ExtraDataTest {
             """);
         ScriptManager.of(ScriptType.STARTUP).reload();
         assertTrue(ScriptManager.of(ScriptType.STARTUP).errors().isEmpty(), ScriptManager.of(ScriptType.STARTUP).errors().toString());
+
+        // Writes are coalesced now: set() marks the store dirty and the file is written on flush. resetCache flushes
+        // before clearing, so the files exist (with the right contents, checked by reading them back below) afterward.
+        PersistentBinding.resetCache();
         assertTrue(Files.isRegularFile(root.resolve("persistent/main.json")));
         assertTrue(Files.isRegularFile(root.resolve("persistent/other.json")));
-
-        PersistentBinding.resetCache();
         script(ScriptType.SERVER, "check.js", """
             ServerEvents.recipes(e => {
               if (Persistent.get('count') !== 3) throw new Error('count was ' + Persistent.get('count'));

@@ -33,6 +33,7 @@ public final class PersistentStore {
 
     private final String name;
     private JsonObject data;
+    private boolean dirty;
 
     PersistentStore(String name) {
         this.name = name;
@@ -60,8 +61,9 @@ public final class PersistentStore {
         return data;
     }
 
-    /** Drops the in-memory copy so the next access reads the file again. */
+    /** Drops the in-memory copy so the next access reads the file again, after writing any pending changes. */
     public synchronized void reload() {
+        flush();
         data = null;
     }
 
@@ -96,22 +98,35 @@ public final class PersistentStore {
 
     public synchronized void set(String key, Object value) {
         data().add(key, JsonUtil.toJson(value));
-        save();
+        dirty = true;
     }
 
     public synchronized void remove(String key) {
         data().remove(key);
-        save();
+        dirty = true;
     }
 
     public synchronized Set<String> keys() {
         return new TreeSet<>(data().keySet());
     }
 
-    private void save() {
+    /** Explicitly writes pending changes to disk now. */
+    public synchronized void save() {
+        flush();
+    }
+
+    /**
+     * Writes pending changes to disk, at most one atomic rewrite. A no-op when nothing changed since the last write,
+     * so it is cheap to call every server tick. {@code set}/{@code remove} only mark the store dirty; this does the write.
+     */
+    public synchronized void flush() {
+        if (!dirty) {
+            return;
+        }
         Path file = file();
         try {
             com.itmecasey.modjs.script.SafeFiles.writeAtomic(file, GSON.toJson(data()));
+            dirty = false;
         } catch (IOException e) {
             LOGGER.error("Could not save {}", file, e);
         }

@@ -29,6 +29,8 @@ public final class EventGroup extends ScriptableObject {
     private final ScriptType allowedType;
     private final Map<String, List<Handler>> handlers = new HashMap<>();
     private final Map<String, Registrar> registrars = new HashMap<>();
+    /** Live handlers per base event name (the part before any {@code :id}), so {@link #hasHandlers} is O(1). */
+    private final Map<String, Integer> handlerCounts = new HashMap<>();
 
     public EventGroup(String name, ScriptType allowedType) {
         this.name = name;
@@ -58,10 +60,28 @@ public final class EventGroup extends ScriptableObject {
         return extraId == null ? event : event + ":" + extraId;
     }
 
+    /** The base event name of a handler key: the part before any {@code :id}. Event names never contain a colon. */
+    private static String base(String key) {
+        int colon = key.indexOf(':');
+        return colon < 0 ? key : key.substring(0, colon);
+    }
+
+    /** Adjusts the live-handler count for a key's base event, dropping the entry when it reaches zero. */
+    private void countAdd(String key, int delta) {
+        if (delta == 0) {
+            return;
+        }
+        handlerCounts.merge(base(key), delta, Integer::sum);
+        handlerCounts.computeIfPresent(base(key), (k, v) -> v <= 0 ? null : v);
+    }
+
     /** Removes every handler a given script type registered, called before that type's scripts are re-run. */
     public synchronized void clear(ScriptType owner) {
-        for (List<Handler> list : handlers.values()) {
+        for (Map.Entry<String, List<Handler>> entry : handlers.entrySet()) {
+            List<Handler> list = entry.getValue();
+            int before = list.size();
             list.removeIf(handler -> handler.owner == owner);
+            countAdd(entry.getKey(), list.size() - before);
         }
     }
 
@@ -71,20 +91,16 @@ public final class EventGroup extends ScriptableObject {
             ScriptManager.of(owner).addError(name + "." + event + " can only be used in " + allowedType.directory);
             return;
         }
-        handlers.computeIfAbsent(key(event, extraId), k -> new CopyOnWriteArrayList<>()).add(new Handler(owner, function, scope, priority, once));
+        String key = key(event, extraId);
+        handlers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(new Handler(owner, function, scope, priority, once));
+        countAdd(key, 1);
     }
 
     public synchronized boolean hasHandlers(String event) {
         if (EventTrace.enabled()) {
             return true;
         }
-        for (Map.Entry<String, List<Handler>> entry : handlers.entrySet()) {
-            String key = entry.getKey();
-            if ((key.equals(event) || key.startsWith(event + ":")) && !entry.getValue().isEmpty()) {
-                return true;
-            }
-        }
-        return false;
+        return handlerCounts.getOrDefault(event, 0) > 0;
     }
 
     /** Ids that handlers registered for {@code event} with an id filter, such as the registries of {@code tags}. */
@@ -114,14 +130,19 @@ public final class EventGroup extends ScriptableObject {
         for (Map.Entry<String, List<Handler>> entry : handlers.entrySet()) {
             String key = entry.getKey();
             if (key.equals(event) || key.startsWith(event + ":")) {
-                entry.getValue().removeIf(handler -> handler.function == function);
+                List<Handler> list = entry.getValue();
+                int before = list.size();
+                list.removeIf(handler -> handler.function == function);
+                countAdd(key, list.size() - before);
             }
         }
     }
 
     private synchronized void unregisterHandler(Handler handler) {
-        for (List<Handler> list : handlers.values()) {
-            list.remove(handler);
+        for (Map.Entry<String, List<Handler>> entry : handlers.entrySet()) {
+            if (entry.getValue().remove(handler)) {
+                countAdd(entry.getKey(), -1);
+            }
         }
     }
 

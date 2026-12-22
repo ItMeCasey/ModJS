@@ -51,8 +51,16 @@ public final class PersistentBinding {
         main().remove(key);
     }
 
-    /** Forgets cached stores so edits made on disk are picked up; called when scripts reload. */
+    /** Writes every dirty store to disk. Called each server tick and on server stop so writes are coalesced, not per-call. */
+    public static void flushAll() {
+        for (PersistentStore store : STORES.values()) {
+            store.flush();
+        }
+    }
+
+    /** Forgets cached stores so edits made on disk are picked up; called when scripts reload. Flushes first so no write is lost. */
     public static void resetCache() {
+        flushAll();
         STORES.clear();
     }
 }

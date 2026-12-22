@@ -58,6 +58,9 @@ public final class Scheduler {
     }
 
     static synchronized void clear() {
+        // Server stop (ServerState.clear) and script reload (reset) both route here: flush persistent stores so a
+        // clean shutdown loses no data written since the last tick.
+        com.itmecasey.modjs.persistent.PersistentBinding.flushAll();
         TASKS.clear();
         PENDING.clear();
     }
@@ -96,5 +99,7 @@ public final class Scheduler {
         synchronized (Scheduler.class) {
             TASKS.removeIf(task -> task.cancelled);
         }
+        // Coalesced persistent write: at most one atomic file rewrite per store per tick, not one per set/remove.
+        com.itmecasey.modjs.persistent.PersistentBinding.flushAll();
     }
 }
