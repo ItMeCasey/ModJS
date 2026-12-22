@@ -92,6 +92,7 @@ public final class BrokenDataSelfTest {
                 && skipped("advancement/child") && skipped("advancement/reward") && skipped("loot_table/bad")
                 && GeneratedData.SERVER.has(NAMESPACE, "advancement/good.json"));
         }
+        failures += GuardSelfTest.run();
         return failures;
     }
 }
