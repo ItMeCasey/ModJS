@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.18
+
+- Performance: event-handler lookup is now constant-time no matter how many id-filtered handlers are registered, and `Persistent` writes are coalesced to at most once per server tick instead of rewriting the file on every `set`.
+- Robustness: a script that runs too long (default 5 seconds per call; `[script] timeoutSeconds` in `modjs-common.toml`, 0 disables) is aborted with an error instead of freezing the game, and an error thrown from any script handler is reported and dropped instead of risking a server crash.
+
 ## 2026.12.17
 
 - Hardened the script data channel (`Network` / `NetworkEvents.dataReceived`): a malformed, oversized, or deeply nested message is now rejected safely as a script error instead of risking a crash, and a flood of bad messages can no longer grow the script-error list without bound.
