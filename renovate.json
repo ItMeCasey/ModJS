@@ -6,6 +6,7 @@
   "labels": ["dependencies"],
   "automerge": false,
   "rangeStrategy": "pin",
+  "separateMinorPatch": true,
   "prConcurrentLimit": 3,
   "dependencyDashboard": true,
   "enabledManagers": ["gradle"],
