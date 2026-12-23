@@ -11,9 +11,9 @@
   "enabledManagers": ["gradle"],
   "packageRules": [
     {
-      "description": "ModJS pins every third-party dependency and resolves it from the droplet Maven (https://itmecasey.com/maven) via mod-ci; loaders, mappings and our own com.itmecasey APIs are managed through mod-ci and the release flow, not Renovate. Track only org.mozilla:rhino here.",
+      "description": "ModJS pins every third-party dependency and resolves it from the droplet Maven (https://itmecasey.com/maven) via mod-ci; loaders, mappings and our own com.itmecasey APIs are managed through mod-ci and the release flow, not Renovate. Disable every gradle dependency by default; the two rules below re-enable only org.mozilla:rhino. (matchPackageNames may not mix '*' with other patterns, so rhino is re-enabled in its own rules rather than excluded here.)",
       "matchManagers": ["gradle"],
-      "matchPackageNames": ["*", "!org.mozilla:rhino"],
+      "matchPackageNames": ["*"],
       "enabled": false
     },
     {
@@ -23,6 +23,7 @@
       "matchNewValue": "/^1\\.7\\./",
       "additionalBranchPrefix": "rhino-1.7/",
       "addLabels": ["rhino"],
+      "enabled": true,
       "automerge": false,
       "prBodyNotes": [
         "ModJS pins Rhino deliberately (see docs/DEPENDENCIES.md). This PR stays within the 1.7 line, so the `jarJar(\"org.mozilla:rhino:[1.7.15,1.8)\")` range in the build.gradle files does not need to change.",
@@ -37,6 +38,7 @@
       "matchNewValue": "!/^1\\.7\\./",
       "additionalBranchPrefix": "rhino-major/",
       "addLabels": ["rhino", "major-review", "do-not-automerge"],
+      "enabled": true,
       "automerge": false,
       "prPriority": -5,
       "prBodyNotes": [
