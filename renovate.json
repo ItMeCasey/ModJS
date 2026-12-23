@@ -11,10 +11,16 @@
   "enabledManagers": ["gradle"],
   "packageRules": [
     {
-      "description": "ModJS pins every third-party dependency and resolves it from the droplet Maven (https://itmecasey.com/maven) via mod-ci; loaders, mappings and our own com.itmecasey APIs are managed through mod-ci and the release flow, not Renovate. Disable every gradle dependency by default; the two rules below re-enable only org.mozilla:rhino. (matchPackageNames may not mix '*' with other patterns, so rhino is re-enabled in its own rules rather than excluded here.)",
+      "description": "ModJS pins every third-party dependency and resolves it from the droplet Maven (https://itmecasey.com/maven) via mod-ci; loaders, mappings and our own com.itmecasey APIs are managed through mod-ci and the release flow, not Renovate. Disable every gradle dependency by default; the rule immediately below re-enables only org.mozilla:rhino. (matchPackageNames may not mix '*' with other patterns, so rhino is re-enabled in its own rule rather than excluded here.)",
       "matchManagers": ["gradle"],
       "matchPackageNames": ["*"],
       "enabled": false
+    },
+    {
+      "description": "Re-enable org.mozilla:rhino unconditionally. This MUST have no matchNewValue (or matchUpdateType): the 'enabled' state is decided before Renovate looks up versions, so an enabled:true gated on matchNewValue never fires and rhino stays disabled by the catch-all above (it then shows as 'None detected' on the dependency dashboard). The matchNewValue rules below only add labels, branch prefixes, priority and notes on top of this.",
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.mozilla:rhino"],
+      "enabled": true
     },
     {
       "description": "Rhino patch/minor within the current 1.7 line (e.g. 1.7.15 -> 1.7.16). Safe update: a normal, reviewable PR. Renovate reads the rhino_version property in each */gradle.properties and pins the exact version. Still never auto-merged.",
