@@ -266,16 +266,21 @@ public final class ClientTweaks {
             Field titleField = type.equals("system") ? fieldNamed(toast.getClass(), "title") : null;
             Field linesField = type.equals("system") ? fieldNamed(toast.getClass(), "messageLines") : null;
             Object titleComponent = titleField == null ? null : titleField.get(toast);
-            ToastEventJS event = new ToastEventJS(type, id, text(titleComponent), linesField == null ? null : linesToText(linesField.get(toast)));
+            // from 26.2 on the title is a list of lines, like the message
+            Field titleLines = type.equals("system") && titleField == null ? fieldNamed(toast.getClass(), "titleLines") : null;
+            String title = titleLines == null ? text(titleComponent) : linesToText(titleLines.get(toast));
+            String message = linesField == null ? null : linesToText(linesField.get(toast));
+            ToastEventJS event = new ToastEventJS(type, id, title, message);
             EventGroups.CLIENT.post("toast", event);
             if (event.isCancelled()) {
                 return false;
             }
-            if (event.newMessage() != null) {
+            if (event.newMessage() != null || (event.newTitle() != null && titleLines != null)) {
                 Method reset = methodNamed(toast.getClass(), "reset", 2);
                 if (reset != null) {
-                    Object newTitle = event.newTitle() != null ? literal(event.newTitle()) : titleComponent;
-                    reset.invoke(toast, newTitle, literal(event.newMessage()));
+                    Object newTitle = event.newTitle() != null ? literal(event.newTitle()) : titleComponent != null ? titleComponent : literal(title == null ? "" : title);
+                    String newMessage = event.newMessage() != null ? event.newMessage() : message;
+                    reset.invoke(toast, newTitle, newMessage == null || newMessage.isEmpty() ? null : literal(newMessage));
                 }
             } else if (event.newTitle() != null && titleField != null) {
                 titleField.set(toast, literal(event.newTitle()));
