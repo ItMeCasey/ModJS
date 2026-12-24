@@ -1,6 +1,7 @@
 package com.itmecasey.modjs.registry;
 
 import com.itmecasey.modjs.pack.GeneratedData;
+import com.itmecasey.modjs.script.PlatformBinding;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,7 +41,9 @@ final class ProfessionAssets {
         String source = "assets/" + base.substring(0, colon) + "/textures/entity/villager/profession/" + base.substring(colon + 1) + ".png";
         byte[] png = read(source);
         if (png == null) {
-            LOGGER.warn("[villagers] the skin {} of {} was not found; the villager will show the missing texture", source, profession.fullId());
+            if (new PlatformBinding().isClient()) { // a server has no skins
+                LOGGER.warn("[villagers] the skin {} of {} was not found; the villager will show the missing texture", source, profession.fullId());
+            }
             return;
         }
         data.putBytes(profession.namespace(), target, png);
