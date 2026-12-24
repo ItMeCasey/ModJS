@@ -40,6 +40,9 @@ public final class SelfTest {
             return;
         }
         BrokenDataSelfTest.register();
+        // its own recipe, because Forge and NeoForge replace the items of many vanilla ones with tags
+        com.itmecasey.modjs.data.DataBuilder.addServerContributor(data -> data.putJson("modjs_test", "recipe/item_and_tag", com.google.gson.JsonParser.parseString(
+            "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[\"minecraft:iron_ingot\",\"#minecraft:planks\"],\"result\":{\"id\":\"minecraft:stick\"}}")));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
     }
 
@@ -165,7 +168,7 @@ public final class SelfTest {
         check("Unify picks our item as canonical", "modjs:tin_ingot".equals(unifier.canonicalFor("minecraft:iron_ingot")));
         check("Unify rewrote recipe outputs and inputs", unifier.outputsRewritten() > 0 && unifier.inputsRewritten() > 0);
         check("Unify rewrites a recipe that also uses a tag", server.getRecipeManager().getRecipes().stream()
-            .filter(r -> r.id().identifier().toString().equals("minecraft:piston"))
+            .filter(r -> r.id().identifier().toString().equals("modjs_test:item_and_tag"))
             .anyMatch(r -> r.value().placementInfo().ingredients().stream().anyMatch(i -> i.test(new ItemStack(
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:tin_ingot")))))));
         check("Unify added a conversion recipe", unifier.conversionRecipes().containsKey("modjs:unify/modjs_tin_ingot_from_minecraft_iron_ingot")
