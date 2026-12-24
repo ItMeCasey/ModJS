@@ -15,6 +15,7 @@
   "log_gate": {
     "expected": [
       { "match": "^Registry loading errors:[\\s\\S]*modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
+      { "match": "^Couldn't parse data file ResourceKey\\[\\S+ / modjs_broken:bad\\]:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
       { "match": "^ModJS: Skipped \\S+ modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
       { "match": "^ModJS: loading the registries again without \\d+ broken file", "reason": "the self test ships broken registry files on purpose; each one skipped is listed on its own line" },
       { "match": "feature 'enchantment' .*selftest_sounds\\.js", "reason": "the self test asks for enchantments where Minecraft has no data-driven ones, to check the message" },
