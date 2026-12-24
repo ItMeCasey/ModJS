@@ -234,7 +234,7 @@ public final class SelfTest {
         check("Text.red and Text.color style the text", textHelper.red("warn").getStyle().getColor() != null && textHelper.gold("x").getStyle().getColor() != null
             && textHelper.color("no_such_color", "y").getStyle().getColor() == null && textHelper.color("no_such_color", "y").getString().equals("y"));
         check("BlockEvents.modification changes hardness, resistance and light",
-            stoneState.getDestroySpeed(level, stonePos) == 9.0f && Blocks.STONE.getExplosionResistance() == 77.0f && stoneState.getLightEmission() == 5);
+            stoneState.getDestroySpeed(level, stonePos) == 9.0f && Blocks.STONE.getExplosionResistance() == 77.0f && stoneState.getLightEmission(level, stonePos) == 5);
         level.setBlockAndUpdate(stonePos, Blocks.AIR.defaultBlockState());
         ServerLevel genLevel = level;
         if (level.getChunkSource().getGenerator().getClass().getSimpleName().equals("FlatLevelSource")) {
@@ -290,7 +290,7 @@ public final class SelfTest {
         check("item builder: food", propsStack.getItem().isEdible());
         check("item builder: unstackable", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:props_unstackable"))).getMaxStackSize() == 1);
         net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:props_block"));
-        check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission() == 7
+        check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission(level, stonePos) == 7
             && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.getExplosionResistance() == 11.0f);
         check("block builder: noItem registers no block item", net.minecraft.world.item.Item.byBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:props_noitem"))) == Items.AIR);
         ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:ruby_pickaxe")));

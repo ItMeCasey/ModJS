@@ -50,6 +50,11 @@ public final class SelfTest {
         }
     }
 
+    private static float compostChance(net.minecraft.world.item.Item item) {
+        var value = item.builtInRegistryHolder().getData(net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.COMPOSTABLES);
+        return value == null ? 0 : value.chance();
+    }
+
     private static void check(String name, boolean ok) {
         if (!ok) {
             failures++;
@@ -213,7 +218,7 @@ public final class SelfTest {
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
         player.getInventory().setItem(7, new ItemStack(Items.APPLE, 3));
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
-        check("ServerEvents.compostableRecipes sets a chance", net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(Items.STONE) == 0.85f);
+        check("ServerEvents.compostableRecipes sets a chance", compostChance(Items.STONE) == 0.85f);
         player.getInventory().setItem(7, ItemStack.EMPTY);
 
         BlockPos stonePos = new BlockPos(6, 100, 6);
@@ -268,7 +273,7 @@ public final class SelfTest {
         check("Text.red and Text.color style the text", textHelper.red("warn").getStyle().getColor() != null && textHelper.gold("x").getStyle().getColor() != null
             && textHelper.color("no_such_color", "y").getStyle().getColor() == null && textHelper.color("no_such_color", "y").getString().equals("y"));
         check("BlockEvents.modification changes hardness, resistance and light",
-            stoneState.getDestroySpeed(level, stonePos) == 9.0f && Blocks.STONE.getExplosionResistance() == 77.0f && stoneState.getLightEmission() == 5);
+            stoneState.getDestroySpeed(level, stonePos) == 9.0f && Blocks.STONE.getExplosionResistance() == 77.0f && stoneState.getLightEmission(level, stonePos) == 5);
         level.setBlockAndUpdate(stonePos, Blocks.AIR.defaultBlockState());
 
         ItemStack propsStack = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_item")));
@@ -278,7 +283,7 @@ public final class SelfTest {
         check("item builder: food", propsStack.has(net.minecraft.core.component.DataComponents.FOOD));
         check("item builder: unstackable", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_unstackable"))).getMaxStackSize() == 1);
         net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_block"));
-        check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission() == 7
+        check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission(level, stonePos) == 7
             && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.getExplosionResistance() == 11.0f);
         check("block builder: noItem registers no block item", net.minecraft.world.item.Item.byBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_noitem"))) == Items.AIR);
         ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("modjs:ruby_pickaxe")));

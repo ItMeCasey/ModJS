@@ -8,17 +8,21 @@ import com.itmecasey.modjs.script.ScriptType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ComposterBlock;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
+import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
+import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,10 +52,14 @@ public final class ExtraGameEvents {
                 if (item == null) {
                     throw new IllegalArgumentException("Unknown item '" + itemId + "'");
                 }
+                // NeoForge's composter reads its data map, not Minecraft's list. The map is keyed by identity.
+                Map<ResourceKey<Item>, Compostable> chances = BuiltInRegistries.ITEM.getDataMap(NeoForgeDataMaps.COMPOSTABLES);
+                ResourceKey<Item> key = BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow();
                 if (chance <= 0) {
-                    ComposterBlock.COMPOSTABLES.removeFloat(item);
+                    chances.remove(key);
                 } else {
-                    ComposterBlock.COMPOSTABLES.put(item, (float) Math.min(1.0, chance));
+                    Compostable old = chances.get(key);
+                    chances.put(key, new Compostable((float) Math.min(1.0, chance), old != null && old.canVillagerCompost()));
                 }
             }
         }
@@ -143,10 +151,20 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
-            if (wants(EventGroups.SERVER, "compostableRecipes")) {
-                EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> compostables());
+        // a reload builds the data map anew
+        NeoForge.EVENT_BUS.addListener((DataMapsUpdatedEvent e) -> {
+            var server = ServerLifecycleHooks.getCurrentServer();
+            if (e.getCause() == DataMapsUpdatedEvent.UpdateCause.SERVER_RELOAD && e.getRegistry() == BuiltInRegistries.ITEM
+                    && server != null && server.isReady()) {
+                compostables();
             }
         });
+    }
+
+    private static void compostables() {
+        if (wants(EventGroups.SERVER, "compostableRecipes")) {
+            EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        }
     }
 }
