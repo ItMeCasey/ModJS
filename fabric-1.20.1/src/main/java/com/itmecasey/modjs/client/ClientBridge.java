@@ -95,7 +95,19 @@ public final class ClientBridge {
         });
 
         com.itmecasey.modjs.fabric.Bus.on(com.itmecasey.modjs.fabric.event.ScreenEvent.Opening.class, e -> {
-            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(e.getNewScreen())) {
+            net.minecraft.client.gui.screens.Screen opening = e.getNewScreen();
+            // The game asks about an experimental or old world while it still holds the world's lock, and an answer opens the world, so it has to wait
+            if (opening instanceof net.minecraft.client.gui.screens.ConfirmScreen
+                    || opening instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
+                net.minecraft.client.Minecraft game = net.minecraft.client.Minecraft.getInstance();
+                game.tell(() -> {
+                    if (game.screen == opening) {
+                        com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(opening);
+                    }
+                });
+                return;
+            }
+            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(opening)) {
                 e.setCanceled(true);
                 return;
             }

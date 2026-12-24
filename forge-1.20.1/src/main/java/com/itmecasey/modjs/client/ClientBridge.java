@@ -89,8 +89,9 @@ public final class ClientBridge {
 
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ScreenEvent.Opening e) -> {
             net.minecraft.client.gui.screens.Screen opening = e.getNewScreen();
-            // Forge asks about an experimental world while the game still holds the world's lock, and an answer opens the world, so it has to wait
-            if (opening instanceof net.minecraft.client.gui.screens.ConfirmScreen) {
+            // The game asks about an experimental or old world while it still holds the world's lock, and an answer opens the world, so it has to wait
+            if (opening instanceof net.minecraft.client.gui.screens.ConfirmScreen
+                    || opening instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
                 net.minecraft.client.Minecraft game = net.minecraft.client.Minecraft.getInstance();
                 game.tell(() -> {
                     if (game.screen == opening) {
