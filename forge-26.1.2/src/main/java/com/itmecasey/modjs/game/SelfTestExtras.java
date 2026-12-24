@@ -230,7 +230,7 @@ final class SelfTestExtras {
         var mixed = server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.SNOWBALL), awkward);
         check("effects: brewing awkward with a snowball gives the script potion", mixed.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
             net.minecraft.world.item.alchemy.PotionContents.EMPTY).potion().filter(p -> p.equals(brew)).isPresent()
-            && server.potionBrewing().hasPotionMix(awkward, new net.minecraft.world.item.ItemStack(Items.SNOWBALL)));
+            && server.potionBrewing().hasMix(awkward, new net.minecraft.world.item.ItemStack(Items.SNOWBALL)));
         check("effects: an unrelated ingredient does not brew it", server.potionBrewing().mix(new net.minecraft.world.item.ItemStack(Items.STICK), awkward).isEmpty());
 
         server.getCommands().performPrefixedCommand(source, "summon minecraft:pig 8 101 8");

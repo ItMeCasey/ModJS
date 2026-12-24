@@ -318,8 +318,8 @@ final class SelfTestExtras {
             && touch.value().definition().maxCost().base() == 21 && touch.value().matchingSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
             && !touch.value().matchingSlot(net.minecraft.world.entity.EquipmentSlot.HEAD));
         check("enchantments: it supports swords, excludes sharpness and carries a damage and an attribute effect", touch != null
-            && new net.minecraft.world.item.ItemStack(Items.IRON_SWORD).is(touch.value().getSupportedItems())
-            && !new net.minecraft.world.item.ItemStack(Items.STICK).is(touch.value().getSupportedItems())
+            && new net.minecraft.world.item.ItemStack(Items.IRON_SWORD).supportsEnchantment(touch)
+            && !new net.minecraft.world.item.ItemStack(Items.STICK).supportsEnchantment(touch)
             && touch.value().exclusiveSet().stream().anyMatch(h -> h.is(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS))
             && touch.value().effects().has(net.minecraft.world.item.enchantment.EnchantmentEffectComponents.DAMAGE)
             && touch.value().effects().has(net.minecraft.world.item.enchantment.EnchantmentEffectComponents.ATTRIBUTES));
@@ -328,7 +328,7 @@ final class SelfTestExtras {
         if (touch != null) {
             var stack = new net.minecraft.world.item.ItemStack(Items.IRON_SWORD);
             stack.enchant(touch, 2);
-            check("enchantments: a sword takes the enchantment at level 2", net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(touch, stack) == 2);
+            check("enchantments: a sword takes the enchantment at level 2", stack.getEnchantmentLevel(touch) == 2);
         }
 
         server.getCommands().performPrefixedCommand(source, "summon minecraft:pig 8 101 8");
@@ -708,7 +708,8 @@ final class SelfTestExtras {
             var decoded = encoded == null ? null : net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, encoded).result().orElse(null);
             check("recipe types: the serializer codec round trips through JSON", encoded != null && decoded instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back
                 && back.data().equals(gravel.data()));
-            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess(),
+                net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
             net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.encode(buf, gravel);
             check("recipe types: the stream codec round trips", net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.decode(buf)
                 instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back && back.data().equals(gravel.data()));

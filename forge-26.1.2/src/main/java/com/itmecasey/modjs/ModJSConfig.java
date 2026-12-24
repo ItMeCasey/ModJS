@@ -45,6 +45,11 @@ final class ModJSConfig {
         if (section != null) {
             builder.pop();
         }
+        // a value the spec does not know is removed from the player's file
+        builder.push(ModSettings.SCRIPT_SECTION);
+        builder.comment(ModSettings.SCRIPT_TIMEOUT_COMMENT);
+        VALUES.put(ModSettings.SCRIPT_TIMEOUT_PATH, builder.define(ModSettings.SCRIPT_TIMEOUT_KEY, Integer.valueOf(ModSettings.SCRIPT_TIMEOUT_DEFAULT)));
+        builder.pop();
         spec = builder.build();
         context.registerConfig(ModConfig.Type.COMMON, spec, ModSettings.FILE);
         ModConfigEvent.Loading.getBus(context.getModBusGroup()).addListener((ModConfigEvent.Loading event) -> push(event.getConfig()));

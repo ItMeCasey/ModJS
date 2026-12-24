@@ -368,7 +368,7 @@ public final class WorldCraftAdapters {
             if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 return false;
             }
-            return net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL), level, pos);
+            return net.minecraft.world.item.BoneMealItem.applyBonemeal(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL), level, pos, null);
         }
 
         @Override

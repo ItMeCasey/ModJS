@@ -42,7 +42,7 @@ public final class RecipeReloadHook {
     }
 
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(new Listener(event.getServerResources().getRecipeManager(), event.getRegistryAccess()));
+        event.addListener(new Listener(event.getServerResources().getRecipeManager(), event.getRegistries()));
     }
 
     private static Map<ResourceLocation, JsonObject> readSources(ResourceManager resources) {

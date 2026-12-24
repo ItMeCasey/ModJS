@@ -72,11 +72,11 @@ final class FluidRegistry {
                 .descriptionId("fluid_type." + b.namespace() + "." + b.id())
                 .density(b.density()).viscosity(b.viscosity()).temperature(b.temperature()).lightLevel(b.luminosity()), b.color()));
             RegistryObject<FlowingFluid>[] holder = newHolder();
-            RegistryObject<Block> block = blocks.register(b.namespace(), b.id(), () -> new LiquidBlock(holder[0].get(), BlockBehaviour.Properties.of().setId(blocks.key(b.namespace(), b.id()))
+            RegistryObject<Block> block = blocks.register(b.namespace(), b.id(), () -> new LiquidBlock(holder[0], BlockBehaviour.Properties.of().setId(blocks.key(b.namespace(), b.id()))
                 .noCollision().strength(100.0f).noLootTable().replaceable().lightLevel(s -> b.luminosity())));
             RegistryObject<Item> bucket = null;
             if (!b.isNoBucket()) {
-                bucket = items.register(b.namespace(), b.id() + "_bucket", () -> new BucketItem(holder[0].get(), new Item.Properties().setId(items.key(b.namespace(), b.id() + "_bucket"))
+                bucket = items.register(b.namespace(), b.id() + "_bucket", () -> new BucketItem(holder[0], new Item.Properties().setId(items.key(b.namespace(), b.id() + "_bucket"))
                     .craftRemainder(Items.BUCKET).stacksTo(1)));
                 tabEntries.add(new ContentRegistry.TabEntry("minecraft:tools_and_utilities", bucket));
             }

@@ -43,7 +43,7 @@ public final class SpriteButton extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick(double mouseX, double mouseY, int button) {
         down = true;
     }
 

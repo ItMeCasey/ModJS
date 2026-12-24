@@ -268,10 +268,17 @@ public final class SelfTest {
         check("Text.red and Text.color style the text", textHelper.red("warn").getStyle().getColor() != null && textHelper.gold("x").getStyle().getColor() != null
             && textHelper.color("no_such_color", "y").getStyle().getColor() == null && textHelper.color("no_such_color", "y").getString().equals("y"));
         check("BlockEvents.modification changes hardness, resistance and light",
-            stoneState.getDestroySpeed(level, stonePos) == 9.0f && Blocks.STONE.getExplosionResistance() == 77.0f && stoneState.getLightEmission(level, stonePos) == 5);
+            stoneState.getDestroySpeed(level, stonePos) == 9.0f && stoneState.getExplosionResistance(level, stonePos, null) == 77.0f && stoneState.getLightEmission(level, stonePos) == 5);
         level.setBlockAndUpdate(stonePos, Blocks.AIR.defaultBlockState());
 
         ItemStack propsStack = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:props_item")));
+        boolean timeoutKept;
+        try {
+            timeoutKept = java.nio.file.Files.readString(com.itmecasey.modjs.settings.ModSettings.file()).contains("timeoutSeconds");
+        } catch (java.io.IOException e) {
+            timeoutKept = false;
+        }
+        check("settings: the script timeout stays in the config file", timeoutKept);
         check("item builder: maxStackSize", propsStack.getMaxStackSize() == 16);
         check("item builder: rarity", propsStack.getRarity() == net.minecraft.world.item.Rarity.RARE);
         check("item builder: glow", propsStack.hasFoil());
@@ -279,7 +286,7 @@ public final class SelfTest {
         check("item builder: unstackable", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:props_unstackable"))).getMaxStackSize() == 1);
         net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("modjs:props_block"));
         check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission(level, stonePos) == 7
-            && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.getExplosionResistance() == 11.0f);
+            && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.defaultBlockState().getExplosionResistance(level, BlockPos.ZERO, null) == 11.0f);
         check("block builder: noItem registers no block item", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("modjs:props_noitem")).asItem() == Items.AIR);
         ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:ruby_pickaxe")));
         ItemStack rubyHelmet = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:ruby_helmet")));

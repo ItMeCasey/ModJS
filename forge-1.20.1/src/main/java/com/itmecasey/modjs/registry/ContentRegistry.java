@@ -83,7 +83,7 @@ public final class ContentRegistry {
                 }
                 return switch (b.type()) {
                     case "slab" -> new net.minecraft.world.level.block.SlabBlock(properties);
-                    case "stairs" -> new net.minecraft.world.level.block.StairBlock(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), properties);
+                    case "stairs" -> new net.minecraft.world.level.block.StairBlock(() -> net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), properties);
                     case "wall" -> new net.minecraft.world.level.block.WallBlock(properties);
                     case "fence" -> new net.minecraft.world.level.block.FenceBlock(properties);
                     default -> new Block(properties);
@@ -265,6 +265,7 @@ public final class ContentRegistry {
             return tier.attackDamage();
         }
 
+        @SuppressWarnings("deprecation") // Forge marks it, but the interface still requires it and Minecraft still reads it
         @Override
         public int getLevel() {
             return switch (tier.level()) {

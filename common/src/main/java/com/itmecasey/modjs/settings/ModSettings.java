@@ -50,13 +50,15 @@ public final class ModSettings {
     /**
      * Key of the per-invocation script execution budget (seconds of wall-clock a single script call may run before the
      * engine aborts it; {@code 0} or less disables the guard). It lives in its own {@code [script]} table and is read and
-     * written here directly, not through {@link #DEFINITIONS} and the loaders' config specs, so the whole feature stays in
-     * common code. The guard is an availability safety net for a buggy trusted script, not a sandbox.
+     * written here directly, not through {@link #DEFINITIONS}, so the whole feature stays in
+     * common code; Forge and NeoForge add it to their specs, which would otherwise remove it from the file. The guard is an availability safety net for a buggy trusted script, not a sandbox.
      */
-    public static final String SCRIPT_TIMEOUT_PATH = "script.timeoutSeconds";
-    private static final String SCRIPT_TIMEOUT_COMMENT =
+    public static final String SCRIPT_SECTION = "script";
+    public static final String SCRIPT_TIMEOUT_KEY = "timeoutSeconds";
+    public static final String SCRIPT_TIMEOUT_PATH = SCRIPT_SECTION + "." + SCRIPT_TIMEOUT_KEY;
+    public static final String SCRIPT_TIMEOUT_COMMENT =
         "Seconds a single script call (an event handler, a scheduled task, a loading script) may run before ModJS aborts it as a safe script error. Stops a buggy script from freezing the server. 0 or less turns the guard off.";
-    private static final int SCRIPT_TIMEOUT_DEFAULT = 5;
+    public static final int SCRIPT_TIMEOUT_DEFAULT = 5;
 
     private static final List<String> NOTES = new ArrayList<>();
     private static Path tomlFile;

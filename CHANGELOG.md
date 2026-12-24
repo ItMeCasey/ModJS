@@ -4,6 +4,7 @@
 
 - Fixed: the mod logged a mixin configuration error at startup.
 - Fixed: on Minecraft 26.3 and 26.4, changes to a recipe that uses an item tag, such as the piston or the smithing table, could be left out, with an error in the log.
+- Fixed: on Forge and NeoForge, the script time limit (`[script] timeoutSeconds`) was removed from `modjs-common.toml` at startup, so a changed value was lost.
 - Fixed: `ServerEvents.compostableRecipes` had no effect on NeoForge for Minecraft 1.21.1, 26.1.2 and 26.2.
 - Fixed: on Fabric for Minecraft 1.20.1 and 1.21.1, every entity a script added logged an error about a missing data fixer.
 - Replaced calls that Minecraft and the loaders have deprecated. On Minecraft 1.20.1, Forge 47.3.10 or later is needed.
