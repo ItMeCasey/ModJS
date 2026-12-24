@@ -177,7 +177,8 @@ public final class SelfTest {
         java.util.List<ItemStack> drops = new java.util.ArrayList<>();
         drops.add(new ItemStack(Items.IRON_INGOT, 3));
         drops.add(new ItemStack(Items.STICK, 2));
-        com.itmecasey.modjs.unify.UnifyLootModifier.apply(drops, null, "minecraft:empty");
+        com.itmecasey.modjs.unify.UnifyLootModifier.apply(drops, new net.minecraft.world.level.storage.loot.LootContext.Builder(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.EMPTY)).create(null), "minecraft:empty");
         check("Unify replaces non-canonical drops", drops.size() == 2 && drops.get(0).getCount() == 3
             && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drops.get(0).getItem()).toString().equals("modjs:tin_ingot")
             && drops.get(1).is(Items.STICK));

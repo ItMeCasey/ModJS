@@ -166,8 +166,8 @@ final class SelfTestExtras {
             check("spawning: entity spawns are written as biome modifiers", com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs",
                 com.itmecasey.modjs.format.LoaderNames.biomeModifierFolder() + "modjs_selftest_golem_spawn0.json")
                 && com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs", com.itmecasey.modjs.format.LoaderNames.biomeModifierFolder() + "modjs_selftest_swimmer_spawn0.json"));
-            var plainsBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(new net.minecraft.resources.ResourceLocation("minecraft:plains"));
-            var oceanBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(new net.minecraft.resources.ResourceLocation("minecraft:ocean"));
+            var plainsBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(net.minecraft.resources.ResourceLocation.tryParse("minecraft:plains"));
+            var oceanBiome = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(net.minecraft.resources.ResourceLocation.tryParse("minecraft:ocean"));
             check("spawning: the biomes of the game got the entities", plainsBiome != null && oceanBiome != null
                 && plainsBiome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream()
                     .anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.type).toString().equals("modjs:selftest_golem"))

@@ -171,7 +171,8 @@ public final class SelfTest {
         it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
         drops.add(new ItemStack(Items.IRON_INGOT, 3));
         drops.add(new ItemStack(Items.STICK, 2));
-        var replaced = modifier.apply(drops, null);
+        var replaced = modifier.apply(drops, new net.minecraft.world.level.storage.loot.LootContext.Builder(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.EMPTY)).create(java.util.Optional.empty()));
         check("Unify replaces non-canonical drops", replaced.size() == 2 && replaced.get(0).getCount() == 3
             && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(replaced.get(0).getItem()).toString().equals("modjs:tin_ingot")
             && replaced.get(1).is(Items.STICK));

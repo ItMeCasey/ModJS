@@ -12,5 +12,17 @@
       "mkdir -p run/modjs && cp -r ../smoke-test/startup_scripts ../smoke-test/server_scripts ../smoke-test/client_scripts run/modjs/"
     ]
   },
+  "log_gate": {
+    "expected": [
+      { "match": "^Registry loading errors:[\\s\\S]*modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
+      { "match": "^ModJS: Skipped \\S+ modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
+      { "match": "^ModJS: loading the registries again without \\d+ broken file", "reason": "the self test ships broken registry files on purpose; each one skipped is listed on its own line" },
+      { "match": "feature 'enchantment' .*selftest_sounds\\.js", "reason": "the self test asks for enchantments where Minecraft has no data-driven ones, to check the message" },
+      { "match": "^\\[SERVER\\] ServerEvents\\.selftest(Runaway|Throw):", "reason": "the self test runs a script that never ends and one that throws, to check that both are stopped" },
+      { "match": "^\\[config\\] config 'selftest_collide' was registered again", "reason": "the self test registers one config twice, to check the message" },
+      { "match": "^\\[config:selftest_config\\] (set speed: 99 is above the maximum|mode: missing)", "reason": "the self test sets a value that is too high and leaves one out, to check the message" },
+      { "match": "^\\[sound_event\\] modjs_test:(chime|rustle): the file ", "reason": "the self test registers sounds without their files, to check the message" }
+    ]
+  },
   "forbidden_in_jar": "/ShotTour"
 }

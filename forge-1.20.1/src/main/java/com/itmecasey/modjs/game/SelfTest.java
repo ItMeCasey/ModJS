@@ -149,7 +149,7 @@ public final class SelfTest {
         check("Dimensions.create builds a dimension at run time", created && dimensions.exists("modjs:selftest_world"));
         check("Dimensions.create refuses a duplicate id", !dimensions.create("modjs:selftest_world", spec));
         ServerLevel runtime = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-            new net.minecraft.resources.ResourceLocation("modjs:selftest_world")));
+            net.minecraft.resources.ResourceLocation.tryParse("modjs:selftest_world")));
         check("run-time dimension is a real level", runtime != null && runtime.getBlockState(new BlockPos(0, 64, 0)).isAir());
         if (runtime != null) {
             runtime.setBlockAndUpdate(new BlockPos(0, 64, 0), Blocks.STONE.defaultBlockState());
@@ -173,7 +173,8 @@ public final class SelfTest {
         it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
         drops.add(new ItemStack(Items.IRON_INGOT, 3));
         drops.add(new ItemStack(Items.STICK, 2));
-        var replaced = modifier.apply(drops, null);
+        var replaced = modifier.apply(drops, new net.minecraft.world.level.storage.loot.LootContext.Builder(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.EMPTY)).create(null));
         check("Unify replaces non-canonical drops", replaced.size() == 2 && replaced.get(0).getCount() == 3
             && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(replaced.get(0).getItem()).toString().equals("modjs:tin_ingot")
             && replaced.get(1).is(Items.STICK));
@@ -205,7 +206,7 @@ public final class SelfTest {
                 for (var placed : step) {
                     if (placed.value().feature().value().config() instanceof net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration ore) {
                         for (var target : ore.targetStates) {
-                            zincInWorldgen |= target.state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:zinc_ore")));
+                            zincInWorldgen |= target.state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:zinc_ore")));
                             coalInWorldgen |= target.state.is(Blocks.COAL_ORE) || target.state.is(Blocks.DEEPSLATE_COAL_ORE);
                         }
                     }
@@ -244,7 +245,7 @@ public final class SelfTest {
             dimensions.delete("modjs:selftest_gen");
             if (dimensions.create("modjs:selftest_gen", genSpec)) {
                 ServerLevel made = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-            new net.minecraft.resources.ResourceLocation("modjs:selftest_gen")));
+            net.minecraft.resources.ResourceLocation.tryParse("modjs:selftest_gen")));
                 if (made != null) {
                     genLevel = made;
                 }
@@ -283,23 +284,23 @@ public final class SelfTest {
         check("ItemEvents.modification changes stack size and rarity",
             Items.ENDER_PEARL.getMaxStackSize() == 64 && new ItemStack(Items.ENDER_PEARL).getRarity() == net.minecraft.world.item.Rarity.EPIC);
 
-        ItemStack propsStack = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:props_item")));
+        ItemStack propsStack = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:props_item")));
         check("item builder: maxStackSize", propsStack.getMaxStackSize() == 16);
         check("item builder: rarity", propsStack.getRarity() == net.minecraft.world.item.Rarity.RARE);
         check("item builder: glow", propsStack.hasFoil());
         check("item builder: food", propsStack.getItem().isEdible());
-        check("item builder: unstackable", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:props_unstackable"))).getMaxStackSize() == 1);
-        net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:props_block"));
+        check("item builder: unstackable", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:props_unstackable"))).getMaxStackSize() == 1);
+        net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:props_block"));
         check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission(level, stonePos) == 7
             && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.getExplosionResistance() == 11.0f);
-        check("block builder: noItem registers no block item", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:props_noitem")).asItem() == Items.AIR);
-        ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:ruby_pickaxe")));
-        ItemStack rubyHelmet = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("modjs:ruby_helmet")));
+        check("block builder: noItem registers no block item", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:props_noitem")).asItem() == Items.AIR);
+        ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:ruby_pickaxe")));
+        ItemStack rubyHelmet = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:ruby_helmet")));
         check("custom tool tier sets durability", rubyPick.getMaxDamage() == 900);
         check("custom armor material sets durability", rubyHelmet.getMaxDamage() == 11 * 30);
 
         BlockPos cratePos = new BlockPos(8, 100, 8);
-        level.setBlockAndUpdate(cratePos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:test_crate")).defaultBlockState());
+        level.setBlockAndUpdate(cratePos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:test_crate")).defaultBlockState());
         BlockEntityJS crate = new UtilsBinding().blockEntity("minecraft:overworld", 8, 100, 8);
         check("container block has a block entity with its rows", crate != null && crate.getId().equals("modjs:container") && crate.getSize() == 18);
         if (crate != null) {
@@ -309,10 +310,10 @@ public final class SelfTest {
         level.setBlockAndUpdate(cratePos, Blocks.AIR.defaultBlockState());
 
         BlockPos machinePos = new BlockPos(10, 100, 10);
-        net.minecraft.world.level.block.Block machineBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:test_machine"));
+        net.minecraft.world.level.block.Block machineBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:test_machine"));
         level.setBlockAndUpdate(machinePos, machineBlock.defaultBlockState());
         check("scripted block: orientable model gives it a facing property", machineBlock.defaultBlockState().getProperties().stream().anyMatch(property -> property.getName().equals("facing")));
-        check("scripted block: per-face textures leave a plain block without properties", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("modjs:test_columns")).defaultBlockState().getProperties().isEmpty());
+        check("scripted block: per-face textures leave a plain block without properties", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.tryParse("modjs:test_columns")).defaultBlockState().getProperties().isEmpty());
         if (level.getBlockEntity(machinePos) instanceof com.itmecasey.modjs.registry.ScriptBlocks.ScriptEntity machine) {
             check("scripted block: slots, stack limit and values come from the script", machine.getSize() == 3 && machine.getMaxStackSize() == 32 && machine.getValue("max") == 0);
             check("scripted block: insert fills slots up to the stack limit and returns the rest", machine.insert("minecraft:iron_ingot", 70) == 0

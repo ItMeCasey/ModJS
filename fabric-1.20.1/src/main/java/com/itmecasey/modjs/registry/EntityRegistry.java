@@ -1,6 +1,7 @@
 package com.itmecasey.modjs.registry;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import com.itmecasey.modjs.fabric.reg.DeferredHolder;
 import com.itmecasey.modjs.fabric.reg.DeferredRegister;
 
@@ -53,13 +55,14 @@ final class EntityRegistry {
             : def.ai().equals("hostile")
             ? (type, level) -> new ScriptEntities.ScriptMonster((EntityType<? extends net.minecraft.world.entity.monster.Monster>) (EntityType<?>) type, level)
             : (type, level) -> new ScriptEntities.ScriptCreature((EntityType<? extends net.minecraft.world.entity.PathfinderMob>) (EntityType<?>) type, level);
-        EntityType.Builder<net.minecraft.world.entity.Entity> builder = EntityType.Builder.of(factory, category)
-            .sized(def.width(), def.height())
-            .clientTrackingRange(def.trackingRange());
+        // Minecraft's own builder logs an error for every entity it has no data fixer for
+        FabricEntityTypeBuilder<net.minecraft.world.entity.Entity> builder = FabricEntityTypeBuilder.create(category, factory)
+            .dimensions(EntityDimensions.scalable(def.width(), def.height()))
+            .trackRangeChunks(def.trackingRange());
         if (def.isFireImmune()) {
             builder.fireImmune();
         }
-        return builder.build(def.id());
+        return builder.build();
     }
 
     /** Attributes and spawn placements need the entity types, so they are added once the types are in the registry. */
