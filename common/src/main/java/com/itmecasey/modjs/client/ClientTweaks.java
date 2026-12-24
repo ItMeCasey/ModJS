@@ -409,7 +409,8 @@ public final class ClientTweaks {
                 Object contents = NameMap.method(title.getClass(), "getContents").invoke(title);
                 if (NameMap.simpleName(contents.getClass()).equals("TranslatableContents")) {
                     String key = (String) NameMap.method(contents.getClass(), "getKey").invoke(contents);
-                    warning = key.equals("selectWorld.warning.experimental.title");
+                    // the second is Forge's own screen, shown when a world is opened
+                    warning = key.equals("selectWorld.warning.experimental.title") || key.equals("selectWorld.backupQuestion.experimental");
                 }
             }
             if (!warning) {

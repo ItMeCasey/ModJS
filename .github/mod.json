@@ -16,7 +16,7 @@
     "expected": [
       { "match": "^Registry loading errors:[\\s\\S]*modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
       { "match": "^Couldn't parse data file ResourceKey\\[\\S+ / modjs_broken:bad\\]:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
-      { "match": "^Missing textures in model (modjs|modjs_test|nsdemo):", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
+      { "match": "^(Missing textures in model |Rejecting block model )(modjs|modjs_test|nsdemo):", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
       { "match": "^(Missing block model: |Unable to load model: ')modjs_test:block/state_crop_ripe", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
       { "match": "^File modjs_test:sounds/", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
       { "match": "^\\[config:selftest_shared\\] kept a copy of the file you edited", "reason": "a second test run finds the config file the first one changed, to check the message" },
