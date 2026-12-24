@@ -141,7 +141,7 @@ public final class ConfigBinding extends ScriptableObject {
                 return name;
             }
         };
-        ScriptRuntime.setFunctionProtoAndParent(function, getParentScope());
+        ScriptRuntime.setFunctionProtoAndParent(function, Context.getCurrentContext(), getParentScope());
         put(name, this, function);
     }
 

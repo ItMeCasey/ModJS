@@ -97,7 +97,7 @@ public final class ConfigHandle extends ScriptableObject {
                 return name;
             }
         };
-        ScriptRuntime.setFunctionProtoAndParent(function, getParentScope());
+        ScriptRuntime.setFunctionProtoAndParent(function, Context.getCurrentContext(), getParentScope());
         methods.put(name, function);
         return function;
     }

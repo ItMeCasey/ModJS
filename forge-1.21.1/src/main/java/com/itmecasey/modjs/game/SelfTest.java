@@ -280,7 +280,7 @@ public final class SelfTest {
         net.minecraft.world.level.block.Block propsBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_block"));
         check("block builder: light level, tool requirement and resistance", propsBlock.defaultBlockState().getLightEmission(level, stonePos) == 7
             && propsBlock.defaultBlockState().requiresCorrectToolForDrops() && propsBlock.getExplosionResistance() == 11.0f);
-        check("block builder: noItem registers no block item", net.minecraft.world.item.Item.byBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_noitem"))) == Items.AIR);
+        check("block builder: noItem registers no block item", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("modjs:props_noitem")).asItem() == Items.AIR);
         ItemStack rubyPick = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("modjs:ruby_pickaxe")));
         ItemStack rubyHelmet = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("modjs:ruby_helmet")));
         check("custom tool tier sets durability", rubyPick.getMaxDamage() == 900);
