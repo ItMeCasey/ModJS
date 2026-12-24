@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.registry;
 
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
@@ -85,7 +86,7 @@ final class MobEffectRegistry {
 
     private static void brewing() {
         for (PotionBuilderJS potion : RegistryManager.potions()) {
-            Potion output = ForgeRegistries.POTIONS.getValue(new ResourceLocation(potion.fullId()));
+            Potion output = ForgeRegistries.POTIONS.getValue(ResourceIds.of(potion.fullId()));
             for (PotionBuilderJS.BrewSpec brew : potion.brews()) {
                 ResourceLocation inputId = ResourceLocation.tryParse(brew.inputPotion());
                 ResourceLocation ingredientId = ResourceLocation.tryParse(brew.ingredient());

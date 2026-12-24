@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.client;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.script.ModJSContextFactory;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
@@ -33,8 +34,8 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
     private final java.util.List<java.util.Map.Entry<net.minecraft.client.gui.components.AbstractWidget, TitleScreenConfig.Button>> iconButtons = new java.util.ArrayList<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
-    private static final ResourceLocation MINECRAFT_LOGO = new ResourceLocation("textures/gui/title/minecraft.png");
-    private static final ResourceLocation EDITION_LOGO = new ResourceLocation("textures/gui/title/edition.png");
+    private static final ResourceLocation MINECRAFT_LOGO = ResourceIds.of("textures/gui/title/minecraft.png");
+    private static final ResourceLocation EDITION_LOGO = ResourceIds.of("textures/gui/title/edition.png");
 
     private final TitleScreenConfig config;
     private final Screen previous;
@@ -153,7 +154,7 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
             String[] sprites = config.buttonSprites();
             if (sprites != null) {
                 widget = new SpriteButton(x, y, w, h, Component.literal(spec.label()), () -> run(spec),
-                    new ResourceLocation(sprites[0]), new ResourceLocation(sprites[1]), new ResourceLocation(sprites[2]));
+                    ResourceIds.of(sprites[0]), ResourceIds.of(sprites[1]), ResourceIds.of(sprites[2]));
             } else {
                 widget = Button.builder(Component.literal(spec.label()), button -> run(spec)).bounds(x, y, w, h).build();
             }

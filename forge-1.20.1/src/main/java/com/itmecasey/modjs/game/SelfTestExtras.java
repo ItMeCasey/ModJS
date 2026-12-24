@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.game;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.effects.Effects;
 import com.itmecasey.modjs.script.ScriptManager;
 import com.itmecasey.modjs.script.ScriptType;
@@ -224,8 +225,8 @@ final class SelfTestExtras {
 
     /** Mob effects and potions registered from startup scripts: registries, effect ticks and callbacks, the attribute change, and the brewing recipe. */
     private static void effectChecks(MinecraftServer server, ServerLevel level, CommandSourceStack source) {
-        ResourceLocation frostId = new ResourceLocation("modjs_test:frost");
-        ResourceLocation brewId = new ResourceLocation("modjs_test:frost_brew");
+        ResourceLocation frostId = ResourceIds.of("modjs_test:frost");
+        ResourceLocation brewId = ResourceIds.of("modjs_test:frost_brew");
         var frost = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(frostId);
         var brew = net.minecraft.core.registries.BuiltInRegistries.POTION.get(brewId);
         check("effects: the script effect and potion are registered", frost != null && brew != null
@@ -286,10 +287,10 @@ final class SelfTestExtras {
 
     /** Sound events, particle types and damage types registered from startup scripts (enchantments are data-driven from 1.21, so not here). */
     private static void contentTypeChecks(MinecraftServer server, ServerLevel level, CommandSourceStack source) {
-        ResourceLocation chimeId = new ResourceLocation("modjs_test:chime");
-        ResourceLocation sparkId = new ResourceLocation("modjs_test:spark");
+        ResourceLocation chimeId = ResourceIds.of("modjs_test:chime");
+        ResourceLocation sparkId = ResourceIds.of("modjs_test:spark");
         var chime = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(chimeId);
-        var rustle = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("modjs_test:rustle"));
+        var rustle = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(ResourceIds.of("modjs_test:rustle"));
         check("sounds: the script sound events are registered under their ids", chime != null && rustle != null
             && chime.getLocation().equals(chimeId));
         var spark = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.get(sparkId);
@@ -317,7 +318,7 @@ final class SelfTestExtras {
             com.itmecasey.modjs.pack.GeneratedData.SERVER.has("modjs_test", "damage_type/frostbite.json"));
 
         var damageTypes = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
-        var frostbite = damageTypes.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, new ResourceLocation("modjs_test:frostbite")));
+        var frostbite = damageTypes.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, ResourceIds.of("modjs_test:frostbite")));
         check("damage types: the script damage type is in the server's registry with its fields", frostbite != null && frostbite.msgId().equals("modjs_test_frostbite")
             && frostbite.scaling() == net.minecraft.world.damagesource.DamageScaling.NEVER && Math.abs(frostbite.exhaustion() - 0.1f) < 1.0e-6
             && frostbite.effects() == net.minecraft.world.damagesource.DamageEffects.FREEZING);
@@ -356,7 +357,7 @@ final class SelfTestExtras {
 
     /** Scripted blocks with sides: the sided container, the item handler of every face and real hoppers all see only the slots each face exposes. */
     private static void sidedAccessChecks(ServerLevel level) {
-        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(new ResourceLocation("modjs_test:sided_machine")).orElse(null);
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(ResourceIds.of("modjs_test:sided_machine")).orElse(null);
         check("sided access: the block with sides is registered", block != null);
         if (block == null) {
             return;
@@ -467,7 +468,7 @@ final class SelfTestExtras {
 
     /** Blocks with state properties declared in startup scripts: the block class, the default state, reading and writing states from scripts, and the generated blockstate. */
     private static void blockStateChecks(ServerLevel level) {
-        ResourceLocation cropId = new ResourceLocation("modjs_test:state_crop");
+        ResourceLocation cropId = ResourceIds.of("modjs_test:state_crop");
         var crop = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(cropId).orElse(null);
         check("block states: the block with properties is registered", crop != null);
         if (crop == null) {
@@ -478,7 +479,7 @@ final class SelfTestExtras {
         check("block states: the block has the three properties", names.equals(java.util.List.of("age", "lit", "mode")));
         check("block states: the default state holds the default values", describe(defaults).equals("age=0,lit=false,mode=idle"));
         check("block states: every combination is a state", crop.getStateDefinition().getPossibleStates().size() == 24);
-        var machine = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(new ResourceLocation("modjs_test:state_machine")).orElse(null);
+        var machine = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(ResourceIds.of("modjs_test:state_machine")).orElse(null);
         check("block states: an orientable block keeps facing next to its own property", machine != null
             && machine.defaultBlockState().getProperties().stream().map(p -> p.getName()).sorted().toList().equals(java.util.List.of("facing", "running"))
             && machine.getStateDefinition().getPossibleStates().size() == 8);
@@ -566,7 +567,7 @@ final class SelfTestExtras {
         level.setBlock(new BlockPos(ox + 2, 104, oz), Blocks.OAK_LOG.defaultBlockState(), 3);
         level.setBlock(new BlockPos(ox, 104, oz + 3), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
         level.setBlock(new BlockPos(ox + 1, 105, oz + 1), Blocks.GLASS.defaultBlockState(), 3);
-        ResourceLocation id = new ResourceLocation("modjs_test:ruins");
+        ResourceLocation id = ResourceIds.of("modjs_test:ruins");
         var template = server.getStructureManager().getOrCreate(id);
         template.fillFromWorld(level, new BlockPos(ox, 104, oz), new net.minecraft.core.Vec3i(3, 2, 4), false, Blocks.STRUCTURE_VOID);
         for (int dx = 0; dx < 3; dx++) {
@@ -671,8 +672,8 @@ final class SelfTestExtras {
 
     /** Recipe types registered from startup scripts: registries, recipes loaded into the recipe manager, removal by type, and the lookups machines use. */
     private static void recipeTypeChecks(MinecraftServer server, ServerLevel level) {
-        ResourceLocation crushing = new ResourceLocation("modjs_test:crushing");
-        ResourceLocation washing = new ResourceLocation("modjs_test:washing");
+        ResourceLocation crushing = ResourceIds.of("modjs_test:crushing");
+        ResourceLocation washing = ResourceIds.of("modjs_test:washing");
         var registries = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE;
         check("recipe types: the script types are in the recipe type and serializer registries", registries.containsKey(crushing) && registries.containsKey(washing)
             && net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.containsKey(crushing)

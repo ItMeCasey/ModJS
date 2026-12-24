@@ -47,7 +47,7 @@ final class ModJSConfig {
             builder.pop();
         }
         spec = builder.build();
-        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, spec, ModSettings.FILE);
+        context.registerConfig(ModConfig.Type.COMMON, spec, ModSettings.FILE);
         IEventBus modBus = context.getModEventBus();
         modBus.addListener((ModConfigEvent.Loading event) -> push(event.getConfig()));
         modBus.addListener((ModConfigEvent.Reloading event) -> push(event.getConfig()));

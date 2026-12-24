@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.registry;
 
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -221,7 +222,7 @@ public final class ContentRegistry {
             @Override
             public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
                 return m.repair() == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY
-                    : net.minecraft.world.item.crafting.Ingredient.of(BuiltInRegistries.ITEM.get(new ResourceLocation(m.repair())));
+                    : net.minecraft.world.item.crafting.Ingredient.of(BuiltInRegistries.ITEM.get(ResourceIds.of(m.repair())));
             }
 
             @Override
@@ -283,7 +284,7 @@ public final class ContentRegistry {
         @Override
         public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() {
             return tier.repair() == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY
-                : net.minecraft.world.item.crafting.Ingredient.of(BuiltInRegistries.ITEM.get(new ResourceLocation(tier.repair())));
+                : net.minecraft.world.item.crafting.Ingredient.of(BuiltInRegistries.ITEM.get(ResourceIds.of(tier.repair())));
         }
     }
 

@@ -1,9 +1,9 @@
 package com.itmecasey.modjs.network;
 
 import com.google.gson.JsonElement;
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.json.JsonUtil;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
@@ -37,7 +37,7 @@ public final class ModJSNetwork {
 
     public static void init() {
         // Accept any version so a client or server without ModJS can still connect.
-        channel = NetworkRegistry.ChannelBuilder.named(new ResourceLocation("modjs", "data"))
+        channel = NetworkRegistry.ChannelBuilder.named(ResourceIds.of("modjs", "data"))
             .networkProtocolVersion(() -> PROTOCOL)
             .clientAcceptedVersions(version -> true)
             .serverAcceptedVersions(version -> true)

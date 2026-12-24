@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.client;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.client.overlay.WorldCanvas;
 import com.itmecasey.modjs.client.overlay.WorldOverlay;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,7 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 /** Draws {@code Overlay.at(pos)} elements in the world, after the block entities, with the level's buffer source. */
 @Mod.EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class WorldOverlayHook {
-    private static final ResourceLocation WHITE = new ResourceLocation("modjs", "textures/misc/white.png");
+    private static final ResourceLocation WHITE = ResourceIds.of("modjs", "textures/misc/white.png");
     private static final int FULL_BRIGHT = 15728880;
     /** Distance between layered quads of one element; smaller steps z-fight at a distance. */
     private static final float Z_STEP = 0.002f;

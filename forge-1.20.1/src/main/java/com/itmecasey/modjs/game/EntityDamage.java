@@ -1,10 +1,10 @@
 package com.itmecasey.modjs.game;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.registry.EffectRules;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -24,7 +24,7 @@ final class EntityDamage {
 
     static Holder<DamageType> type(ServerLevel level, String id) {
         String full = EffectRules.resourceId(id, "damage type");
-        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(full));
+        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceIds.of(full));
         return level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(key)
             .orElseThrow(() -> new IllegalArgumentException("Unknown damage type '" + full + "'"));
     }

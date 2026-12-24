@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.registry;
 
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BucketItem;
@@ -43,17 +44,17 @@ final class FluidRegistry {
             consumer.accept(new IClientFluidTypeExtensions() {
                 @Override
                 public ResourceLocation getStillTexture() {
-                    return new ResourceLocation("block/water_still");
+                    return ResourceIds.of("block/water_still");
                 }
 
                 @Override
                 public ResourceLocation getFlowingTexture() {
-                    return new ResourceLocation("block/water_flow");
+                    return ResourceIds.of("block/water_flow");
                 }
 
                 @Override
                 public ResourceLocation getOverlayTexture() {
-                    return new ResourceLocation("block/water_overlay");
+                    return ResourceIds.of("block/water_overlay");
                 }
 
                 @Override

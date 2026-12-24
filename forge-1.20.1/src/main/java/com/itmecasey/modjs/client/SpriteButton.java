@@ -3,6 +3,7 @@ package com.itmecasey.modjs.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.itmecasey.modjs.ResourceIds;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -130,7 +131,7 @@ public final class SpriteButton extends AbstractWidget {
     }
 
     private static Sprite load(ResourceLocation id) {
-        ResourceLocation file = new ResourceLocation(id.getNamespace(), "textures/gui/sprites/" + id.getPath() + ".png");
+        ResourceLocation file = ResourceIds.of(id.getNamespace(), "textures/gui/sprites/" + id.getPath() + ".png");
         int width = 16;
         int height = 16;
         int[] border = {0, 0, 0, 0};
@@ -142,7 +143,7 @@ public final class SpriteButton extends AbstractWidget {
                     width = image.getWidth();
                     height = image.getHeight();
                 }
-                ResourceLocation metaFile = new ResourceLocation(file.getNamespace(), file.getPath() + ".mcmeta");
+                ResourceLocation metaFile = ResourceIds.of(file.getNamespace(), file.getPath() + ".mcmeta");
                 Resource meta = manager.getResource(metaFile).orElse(null);
                 if (meta != null) {
                     try (BufferedReader reader = meta.openAsReader()) {

@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.compat.jei;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.client.RecipeViewerEventJS;
 import com.itmecasey.modjs.event.EventGroups;
 import mezz.jei.api.IModPlugin;
@@ -39,7 +40,7 @@ public final class ModJSJeiPlugin implements IModPlugin {
     public void onRuntimeUnavailable() { activeRuntime = null; }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
-    private static final ResourceLocation UID = new ResourceLocation("modjs", "jei");
+    private static final ResourceLocation UID = ResourceIds.of("modjs", "jei");
 
     @Override
     public ResourceLocation getPluginUid() {

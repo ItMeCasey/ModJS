@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.game;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.registry.EffectRules;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
@@ -21,7 +22,7 @@ final class EntityEffects {
 
     private static MobEffect effect(String id) {
         String full = EffectRules.resourceId(id, "effect");
-        ResourceLocation key = new ResourceLocation(full);
+        ResourceLocation key = ResourceIds.of(full);
         if (!ForgeRegistries.MOB_EFFECTS.containsKey(key)) {
             throw new IllegalArgumentException("Unknown effect '" + full + "'");
         }

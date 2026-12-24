@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.client;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.registry.ParticleTypeBuilderJS;
 import com.itmecasey.modjs.registry.RegistryManager;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -10,7 +11,6 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,7 +25,7 @@ public final class ScriptParticles {
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent event) {
         for (ParticleTypeBuilderJS def : RegistryManager.particleTypes()) {
-            ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(new ResourceLocation(def.fullId()));
+            ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(ResourceIds.of(def.fullId()));
             if (type instanceof SimpleParticleType simple) {
                 event.registerSpriteSet(simple, sprites -> new Provider(def, sprites));
             }

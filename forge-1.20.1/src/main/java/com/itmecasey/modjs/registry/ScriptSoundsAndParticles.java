@@ -1,8 +1,8 @@
 package com.itmecasey.modjs.registry;
 
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -22,7 +22,7 @@ final class ScriptSoundsAndParticles {
     static void register(IEventBus bus) {
         for (SoundEventBuilderJS sound : RegistryManager.soundEvents()) {
             SoundEventBuilderJS def = sound;
-            SOUNDS.register(def.namespace(), def.id(), () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(def.namespace(), def.id())));
+            SOUNDS.register(def.namespace(), def.id(), () -> SoundEvent.createVariableRangeEvent(ResourceIds.of(def.namespace(), def.id())));
         }
         for (ParticleTypeBuilderJS particle : RegistryManager.particleTypes()) {
             ParticleTypeBuilderJS def = particle;

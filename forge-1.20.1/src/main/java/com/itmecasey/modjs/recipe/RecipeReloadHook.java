@@ -1,6 +1,7 @@
 package com.itmecasey.modjs.recipe;
 
 import com.google.gson.JsonElement;
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.event.EventGroups;
 import com.itmecasey.modjs.event.EventJS;
 import com.google.gson.JsonObject;
@@ -108,7 +109,7 @@ public final class RecipeReloadHook {
             }
             for (Map.Entry<String, JsonObject> conversion : unifier.conversionRecipes().entrySet()) {
                 try {
-                    result.add(RecipeManager.fromJson(new ResourceLocation(conversion.getKey()), conversion.getValue(),
+                    result.add(RecipeManager.fromJson(ResourceIds.of(conversion.getKey()), conversion.getValue(),
                         net.minecraftforge.common.crafting.conditions.ICondition.IContext.EMPTY));
                 } catch (RuntimeException e) {
                     LOGGER.error("ModJS could not build conversion recipe {}: {}", conversion.getKey(), e.getMessage());

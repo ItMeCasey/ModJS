@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.registry;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.script.ScriptBlockCalls;
 import com.itmecasey.modjs.script.ScriptType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,7 +63,7 @@ final class ScriptMobEffect extends MobEffect {
         }
         for (String path : List.of(parsed.getPath(), "generic." + parsed.getPath(), "player." + parsed.getPath(),
             parsed.getPath().replaceFirst("^(generic|player)\\.", ""))) {
-            ResourceLocation candidate = new ResourceLocation(parsed.getNamespace(), path);
+            ResourceLocation candidate = ResourceIds.of(parsed.getNamespace(), path);
             if (BuiltInRegistries.ATTRIBUTE.containsKey(candidate)) {
                 return BuiltInRegistries.ATTRIBUTE.get(candidate);
             }

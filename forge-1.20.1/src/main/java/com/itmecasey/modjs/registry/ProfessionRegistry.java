@@ -1,6 +1,7 @@
 package com.itmecasey.modjs.registry;
 
 import com.google.common.collect.ImmutableSet;
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -35,7 +36,7 @@ final class ProfessionRegistry {
     static void register(IEventBus bus) {
         for (ProfessionBuilderJS profession : RegistryManager.professions()) {
             ProfessionBuilderJS p = profession;
-            ResourceKey<PoiType> poiKey = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, new ResourceLocation(p.namespace(), p.id()));
+            ResourceKey<PoiType> poiKey = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, ResourceIds.of(p.namespace(), p.id()));
             POIS.register(p.namespace(), p.id(), () -> new PoiType(states(p.jobSites(), p), 1, 1));
             PROFESSIONS.register(p.namespace(), p.id(), () -> profession(p, poiKey));
         }

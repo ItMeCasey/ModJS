@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.pack;
 
+import com.itmecasey.modjs.ResourceIds;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -45,7 +46,7 @@ public final class GeneratedPack implements PackResources {
             return;
         }
         data.list(namespace, prefix, (path, bytes) ->
-            output.accept(new ResourceLocation(namespace, path), () -> new ByteArrayInputStream(bytes)));
+            output.accept(ResourceIds.of(namespace, path), () -> new ByteArrayInputStream(bytes)));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.client;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.registry.EntityBuilderJS;
 import com.itmecasey.modjs.registry.RegistryManager;
 import net.minecraft.client.model.HumanoidModel;
@@ -28,8 +29,8 @@ public final class ScriptEntityRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         for (EntityBuilderJS def : RegistryManager.entities()) {
-            EntityType<Mob> type = (EntityType<Mob>) BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(def.fullId()));
-            ResourceLocation texture = new ResourceLocation(def.textureId());
+            EntityType<Mob> type = (EntityType<Mob>) BuiltInRegistries.ENTITY_TYPE.get(ResourceIds.of(def.fullId()));
+            ResourceLocation texture = ResourceIds.of(def.textureId());
             // the renderer is built after each resource reload, when the custom model files have been read
             event.registerEntityRenderer(type, context -> {
                 com.itmecasey.modjs.model.EntityModels.Bundle bundle = com.itmecasey.modjs.model.EntityModels.get(def.fullId());

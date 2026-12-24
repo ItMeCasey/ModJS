@@ -1,5 +1,6 @@
 package com.itmecasey.modjs.compat.jade;
 
+import com.itmecasey.modjs.ResourceIds;
 import com.itmecasey.modjs.info.InfoBridge;
 import com.itmecasey.modjs.info.InfoDispatch;
 import com.itmecasey.modjs.info.InfoEventJS;
@@ -24,7 +25,7 @@ import snownee.jade.api.WailaPlugin;
 @WailaPlugin
 public class ModJSJadePlugin implements IWailaPlugin {
     static ResourceLocation id(String path) {
-        return new ResourceLocation("modjs", path);
+        return ResourceIds.of("modjs", path);
     }
 
     @Override

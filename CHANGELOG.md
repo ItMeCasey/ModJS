@@ -3,6 +3,7 @@
 ## 2026.12.19
 
 - Fixed: the mod logged a mixin configuration error at startup.
+- Replaced calls that Minecraft and the loaders have deprecated. On Minecraft 1.20.1, Forge 47.3.10 or later is needed.
 
 ## 2026.12.18
 
