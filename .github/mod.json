@@ -9,7 +9,7 @@
   "selftest": {
     "task": "runGameTestServer",
     "before": [
-      "mkdir -p run/modjs && cp -r ../smoke-test/startup_scripts ../smoke-test/server_scripts ../smoke-test/client_scripts run/modjs/"
+      "rm -f run/modjs/config/selftest_*; mkdir -p run/modjs && cp -r ../smoke-test/startup_scripts ../smoke-test/server_scripts ../smoke-test/client_scripts run/modjs/"
     ]
   },
   "log_gate": {
