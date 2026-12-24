@@ -88,7 +88,18 @@ public final class ClientBridge {
         });
 
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ScreenEvent.Opening e) -> {
-            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(e.getNewScreen())) {
+            net.minecraft.client.gui.screens.Screen opening = e.getNewScreen();
+            // Forge asks about an experimental world while the game still holds the world's lock, and an answer opens the world, so it has to wait
+            if (opening instanceof net.minecraft.client.gui.screens.ConfirmScreen) {
+                net.minecraft.client.Minecraft game = net.minecraft.client.Minecraft.getInstance();
+                game.tell(() -> {
+                    if (game.screen == opening) {
+                        com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(opening);
+                    }
+                });
+                return;
+            }
+            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(opening)) {
                 e.setCanceled(true);
                 return;
             }
