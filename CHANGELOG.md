@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.19
+
+- Fixed: the mod logged a mixin configuration error at startup.
+
 ## 2026.12.18
 
 - Performance: event-handler lookup is now constant-time no matter how many id-filtered handlers are registered, and `Persistent` writes are coalesced to at most once per server tick instead of rewriting the file on every `set`.
