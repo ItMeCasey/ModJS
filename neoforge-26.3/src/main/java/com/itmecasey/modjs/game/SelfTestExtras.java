@@ -705,8 +705,10 @@ final class SelfTestExtras {
             check("recipe types: the serializer codec round trips through JSON", encoded != null && decoded instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back
                 && back.data().equals(gravel.data()));
             var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
-            gravel.kind().serializer().streamCodec().encode(buf, gravel);
-            check("recipe types: the stream codec round trips", gravel.kind().serializer().streamCodec().decode(buf)
+            @SuppressWarnings("deprecation") // Minecraft has no other way to get at a recipe's network format
+            var stream = gravel.kind().serializer().streamCodec();
+            stream.encode(buf, gravel);
+            check("recipe types: the stream codec round trips", stream.decode(buf)
                 instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back && back.data().equals(gravel.data()));
         }
 
