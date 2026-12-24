@@ -135,7 +135,7 @@ public final class GameEventJS extends EventJS {
         }
         BlockPos target = new BlockPos(x, y, z);
         double max = com.itmecasey.modjs.event.ScriptBreak.MAX_DISTANCE;
-        if (serverPlayer.distanceToSqr(x + 0.5, y + 0.5, z + 0.5) > max * max || !serverLevel.hasChunkAt(target) || serverLevel.getBlockState(target).isAir()) {
+        if (serverPlayer.distanceToSqr(x + 0.5, y + 0.5, z + 0.5) > max * max || !serverLevel.hasChunk(target.getX() >> 4, target.getZ() >> 4) || serverLevel.getBlockState(target).isAir()) {
             return false;
         }
         return com.itmecasey.modjs.event.ScriptBreak.run(fireEvents, () -> serverPlayer.gameMode.destroyBlock(target));

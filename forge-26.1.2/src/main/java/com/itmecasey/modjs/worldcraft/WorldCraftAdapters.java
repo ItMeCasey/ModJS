@@ -204,7 +204,7 @@ public final class WorldCraftAdapters {
         @Override
         public boolean blockMatches(int x, int y, int z, String matcher) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos)) {
+            if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 return false;
             }
             BlockState state = level.getBlockState(pos);
@@ -255,7 +255,7 @@ public final class WorldCraftAdapters {
         @Override
         public boolean setBlockProperty(int x, int y, int z, String name, String value) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos)) {
+            if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 throw new IllegalArgumentException("setBlockProperty: " + x + " " + y + " " + z + " is not loaded");
             }
             BlockState state = level.getBlockState(pos);
@@ -348,7 +348,7 @@ public final class WorldCraftAdapters {
         @Override
         public String blockId(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos)) {
+            if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 return null;
             }
             return BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
@@ -357,7 +357,7 @@ public final class WorldCraftAdapters {
         @Override
         public boolean destroyBlock(int x, int y, int z, boolean drop) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos) || level.getBlockState(pos).isAir()) {
+            if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4) || level.getBlockState(pos).isAir()) {
                 return false;
             }
             return level.destroyBlock(pos, drop);
@@ -366,7 +366,7 @@ public final class WorldCraftAdapters {
         @Override
         public boolean bonemeal(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos)) {
+            if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 return false;
             }
             return net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL), level, pos);
@@ -381,7 +381,7 @@ public final class WorldCraftAdapters {
         public java.util.Map<String, String> describe(int x, int y, int z) {
             BlockPos pos = new BlockPos(x, y, z);
             java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
-            if (level.hasChunkAt(pos)) {
+            if (level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
                 BlockState state = level.getBlockState(pos);
                 for (Property<?> property : state.getProperties()) {
                     out.put(property.getName(), valueName(state, property));

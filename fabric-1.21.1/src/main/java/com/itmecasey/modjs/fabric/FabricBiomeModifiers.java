@@ -189,7 +189,7 @@ public final class FabricBiomeModifiers {
         return type -> {
             for (String entry : wanted) {
                 if (entry.startsWith("#")
-                    ? type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(entry.substring(1))))
+                    ? BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(entry.substring(1))))
                     : BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(ResourceLocation.parse(entry))) {
                     return true;
                 }

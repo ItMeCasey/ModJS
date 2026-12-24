@@ -81,7 +81,7 @@ public final class WorldOverlayHook {
             Canvas canvas = new Canvas(poseStack, collector, position, camera.orientation);
             BlockPos pos = state.blockPos;
             WorldOverlay.drawAt(canvas, pos.getX(), pos.getY(), pos.getZ(), position.x, position.y, position.z,
-                key -> mc.level.hasChunkAt(new BlockPos(WorldOverlay.keyX(key), WorldOverlay.keyY(key), WorldOverlay.keyZ(key))));
+                key -> mc.level.hasChunk((WorldOverlay.keyX(key)) >> 4, (WorldOverlay.keyZ(key)) >> 4));
             poseStack.popPose();
         }
 

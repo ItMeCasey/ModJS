@@ -40,7 +40,7 @@ public final class WorldOverlayHook {
         WorldOverlay.refreshTemplates(position.x, position.y, position.z, System.currentTimeMillis());
         Canvas canvas = new Canvas(event.poseStack(), event.submitNodeCollector(), position, orientation);
         WorldOverlay.draw(canvas, position.x, position.y, position.z,
-            key -> mc.level.hasChunkAt(new BlockPos(WorldOverlay.keyX(key), WorldOverlay.keyY(key), WorldOverlay.keyZ(key))));
+            key -> mc.level.hasChunk((WorldOverlay.keyX(key)) >> 4, (WorldOverlay.keyZ(key)) >> 4));
     }
 
     /** One adapter for the 26.x submit-collector API. */

@@ -50,7 +50,7 @@ public final class WorldOverlayHook {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Canvas canvas = new Canvas(new PoseStack(), buffers, camera);
         WorldOverlay.draw(canvas, position.x, position.y, position.z,
-            key -> mc.level.hasChunkAt(new BlockPos(WorldOverlay.keyX(key), WorldOverlay.keyY(key), WorldOverlay.keyZ(key))));
+            key -> mc.level.hasChunk((WorldOverlay.keyX(key)) >> 4, (WorldOverlay.keyZ(key)) >> 4));
         buffers.endBatch();
     }
 
