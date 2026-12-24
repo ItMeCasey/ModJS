@@ -154,10 +154,17 @@ public final class ExtraGameEvents {
             }
         });
 
-        ServerStartedEvent.BUS.addListener((ServerStartedEvent e) -> {
-            if (wants(EventGroups.SERVER, "compostableRecipes")) {
-                EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        ServerStartedEvent.BUS.addListener((ServerStartedEvent e) -> compostables());
+        net.minecraftforge.event.OnDatapackSyncEvent.BUS.addListener((net.minecraftforge.event.OnDatapackSyncEvent e) -> {
+            if (e.getPlayer() == null) {
+                compostables(); // a reload builds the components anew
             }
         });
+    }
+
+    private static void compostables() {
+        if (wants(EventGroups.SERVER, "compostableRecipes")) {
+            EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        }
     }
 }

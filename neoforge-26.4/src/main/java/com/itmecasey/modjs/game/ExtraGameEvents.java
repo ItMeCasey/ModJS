@@ -159,10 +159,17 @@ public final class ExtraGameEvents {
             }
         });
 
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
-            if (wants(EventGroups.SERVER, "compostableRecipes")) {
-                EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> compostables());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) -> {
+            if (e.getPlayer() == null) {
+                compostables(); // a reload builds the components anew
             }
         });
+    }
+
+    private static void compostables() {
+        if (wants(EventGroups.SERVER, "compostableRecipes")) {
+            EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        }
     }
 }

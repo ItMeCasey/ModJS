@@ -16,6 +16,10 @@
     "expected": [
       { "match": "^Registry loading errors:[\\s\\S]*modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
       { "match": "^Couldn't parse data file ResourceKey\\[\\S+ / modjs_broken:bad\\]:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
+      { "match": "^Missing textures in model (modjs|modjs_test|nsdemo):", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
+      { "match": "^(Missing block model: |Unable to load model: ')modjs_test:block/state_crop_ripe", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
+      { "match": "^File modjs_test:sounds/", "reason": "content of the test scripts, which has no pictures, sounds or model on purpose" },
+      { "match": "^\\[config:selftest_shared\\] kept a copy of the file you edited", "reason": "a second test run finds the config file the first one changed, to check the message" },
       { "match": "^ModJS: Skipped \\S+ modjs_broken:", "reason": "the self test ships broken registry files on purpose, to check that they are skipped" },
       { "match": "^ModJS: loading the registries again without \\d+ broken file", "reason": "the self test ships broken registry files on purpose; each one skipped is listed on its own line" },
       { "match": "feature 'enchantment' .*selftest_sounds\\.js", "reason": "the self test asks for enchantments where Minecraft has no data-driven ones, to check the message" },

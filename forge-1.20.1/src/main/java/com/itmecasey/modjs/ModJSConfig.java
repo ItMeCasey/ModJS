@@ -27,6 +27,7 @@ final class ModJSConfig {
     private ModJSConfig() {
     }
 
+    @SuppressWarnings("removal") // NeoForge 1.20.1, where this jar also runs, has no other way
     static void register(FMLJavaModLoadingContext context) {
         ModSettings.configure(FMLPaths.CONFIGDIR.get(), ScriptManager.root());
         ModSettings.load();
@@ -52,7 +53,7 @@ final class ModJSConfig {
         VALUES.put(ModSettings.SCRIPT_TIMEOUT_PATH, builder.define(ModSettings.SCRIPT_TIMEOUT_KEY, Integer.valueOf(ModSettings.SCRIPT_TIMEOUT_DEFAULT)));
         builder.pop();
         spec = builder.build();
-        context.registerConfig(ModConfig.Type.COMMON, spec, ModSettings.FILE);
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, spec, ModSettings.FILE);
         IEventBus modBus = context.getModEventBus();
         modBus.addListener((ModConfigEvent.Loading event) -> push(event.getConfig()));
         modBus.addListener((ModConfigEvent.Reloading event) -> push(event.getConfig()));

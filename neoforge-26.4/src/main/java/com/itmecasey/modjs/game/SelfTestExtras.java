@@ -711,10 +711,8 @@ final class SelfTestExtras {
                 && back.data().equals(gravel.data()));
             var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess(),
                 net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
-            @SuppressWarnings("deprecation") // Minecraft has no other way to get at a recipe's network format
-            var stream = gravel.kind().serializer().streamCodec();
-            stream.encode(buf, gravel);
-            check("recipe types: the stream codec round trips", stream.decode(buf)
+            net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.encode(buf, gravel);
+            check("recipe types: the stream codec round trips", net.minecraft.world.item.crafting.Recipe.STREAM_CODEC.decode(buf)
                 instanceof com.itmecasey.modjs.registry.ScriptMachineRecipe back && back.data().equals(gravel.data()));
         }
 

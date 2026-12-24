@@ -485,7 +485,7 @@ Client.showToast('Title', 'Message');  Client.clearToasts();
 Client.disableTutorial();                                // sets the game's tutorial option to none
 Client.skipExperimentalWarning();                        // answers "proceed" on the experimental settings warning
 ```
-All of this reaches the game by reflection and class names, so a version that renamed something logs a warning and does nothing. Not checked on a real client.
+All of this reaches the game by reflection and class names, so a version that renamed something logs a warning and does nothing. The toasts are checked in a client on every build.
 
 ### Block and entity info (Show Me What This Is and Jade)
 `InfoEvents` decides what the look-at overlays say. Handlers go in startup scripts (they run on both sides) or client scripts.

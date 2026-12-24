@@ -158,10 +158,18 @@ public final class ExtraGameEvents {
             }
         });
 
-        com.itmecasey.modjs.fabric.Bus.on(ServerStartedEvent.class, e -> {
-            if (wants(EventGroups.SERVER, "compostableRecipes")) {
-                EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        com.itmecasey.modjs.fabric.Bus.on(ServerStartedEvent.class, e -> compostables());
+        // a reload builds the components anew
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (success) {
+                compostables();
             }
         });
+    }
+
+    private static void compostables() {
+        if (wants(EventGroups.SERVER, "compostableRecipes")) {
+            EventGroups.SERVER.post("compostableRecipes", new CompostEventJS());
+        }
     }
 }

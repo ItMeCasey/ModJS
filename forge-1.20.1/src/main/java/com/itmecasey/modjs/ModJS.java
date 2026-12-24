@@ -43,7 +43,9 @@ public class ModJS {
     public static final String MOD_ID = ModJSInfo.MOD_ID;
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public ModJS(FMLJavaModLoadingContext context) {
+    @SuppressWarnings("removal") // this jar also runs on NeoForge 1.20.1, which does not pass the context in
+    public ModJS() {
+        FMLJavaModLoadingContext context = FMLJavaModLoadingContext.get();
         VersionFormat.use(new com.itmecasey.modjs.format.Legacy120Format());
         com.itmecasey.modjs.format.DataFolders.usePlural(true);
         PlatformBinding.configure("1.20.1", FMLEnvironment.dist == Dist.CLIENT, id -> ModList.get().isLoaded(id));

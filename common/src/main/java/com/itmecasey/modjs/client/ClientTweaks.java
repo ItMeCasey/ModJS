@@ -154,22 +154,36 @@ public final class ClientTweaks {
     /** Replaces the game's toast component with ours, which asks {@link #acceptToast} before showing anything. */
     public static void installToastComponent(Object component) {
         try {
-            Object mc = minecraft();
-            Field field = fieldOfType(mc.getClass(), "ToastComponent", "ToastManager");
+            Object holder = toastHolder();
+            Field field = holder == null ? null : toastField(holder);
             if (field == null) {
                 warnOnce("toast-field", "toasts", null);
                 return;
             }
-            field.set(mc, component);
+            field.set(holder, component);
         } catch (ReflectiveOperationException | RuntimeException e) {
             warnOnce("toast-install", "toasts", e);
         }
     }
 
     private static Object toastComponent() throws ReflectiveOperationException {
+        Object holder = toastHolder();
+        Field field = holder == null ? null : toastField(holder);
+        return field == null ? null : field.get(holder);
+    }
+
+    private static Field toastField(Object holder) {
+        return fieldOfType(holder.getClass(), "ToastComponent", "ToastManager");
+    }
+
+    /** The object that keeps the toasts: the game itself, or its Gui from 26.2 on. */
+    private static Object toastHolder() throws ReflectiveOperationException {
         Object mc = minecraft();
-        Field field = fieldOfType(mc.getClass(), "ToastComponent", "ToastManager");
-        return field == null ? null : field.get(mc);
+        if (toastField(mc) != null) {
+            return mc;
+        }
+        Field gui = fieldOfType(mc.getClass(), "Gui");
+        return gui == null ? null : gui.get(mc);
     }
 
     private static String kindOf(Object toast) {
