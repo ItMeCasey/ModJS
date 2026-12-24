@@ -4,8 +4,6 @@ import com.itmecasey.modjs.event.EventGroups;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -14,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Client-only platform registration and click delivery for script key bindings. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ScriptedKeys {
     private static final Map<String, KeyMapping> KEYS = new LinkedHashMap<>();
     private ScriptedKeys() {}

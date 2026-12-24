@@ -13,13 +13,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Draws scripted entities with one of the game's models and the script's texture. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ScriptEntityRenderers {
     private ScriptEntityRenderers() {
     }

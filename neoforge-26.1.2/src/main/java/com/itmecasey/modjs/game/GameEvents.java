@@ -472,7 +472,7 @@ public final class GameEvents {
             if (changes == null) {
                 return;
             }
-            event.modify(item, builder -> {
+            event.modify(item, (builder, context, modified) -> {
                 if (changes.getMaxStackSize() != null) {
                     builder.set(DataComponents.MAX_STACK_SIZE, changes.getMaxStackSize());
                 }

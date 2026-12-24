@@ -4,13 +4,10 @@ import com.itmecasey.modjs.event.EventGroups;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
 /** Client-only adapter for ClientEvents.hud; absent handlers cost no script calls. */
-@EventBusSubscriber(modid = "modjs", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ScriptedHud {
     private ScriptedHud() {}
 
