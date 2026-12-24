@@ -97,9 +97,18 @@ public final class ClientBridge {
         });
 
         // Forge 52.1.21 never posts ScreenEvent.Opening (probed on 2026-11-09 with a listener on every event: the other screen
-        // events arrive, Opening does not), so the scripted title screen is swapped in when the vanilla one initializes.
+        // events arrive, Opening does not), so the scripted title screen is swapped in, and a warning to skip is answered, when the
+        // vanilla one initializes. Resizing the window initializes a screen again; one answer is enough.
+        java.util.Set<Object> answered = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ScreenEvent.Init.Pre e) -> {
             net.minecraft.client.gui.screens.Screen vanilla = e.getScreen();
+            if (answered.contains(vanilla)) {
+                return;
+            }
+            if (com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(vanilla)) {
+                answered.add(vanilla);
+                return;
+            }
             com.itmecasey.modjs.client.TitleScreenConfig config = com.itmecasey.modjs.client.TitleScreenConfig.current();
             if (config != null && vanilla.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
