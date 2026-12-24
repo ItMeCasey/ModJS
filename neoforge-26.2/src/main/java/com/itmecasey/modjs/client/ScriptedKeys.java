@@ -18,12 +18,13 @@ import java.util.Map;
 @EventBusSubscriber(modid = "modjs", value = Dist.CLIENT)
 public final class ScriptedKeys {
     private static final KeyMapping.Category CATEGORY =
-        KeyMapping.Category.register(Identifier.fromNamespaceAndPath("modjs", KeyBindingEventJS.CATEGORY_PATH));
+        new KeyMapping.Category(Identifier.fromNamespaceAndPath("modjs", KeyBindingEventJS.CATEGORY_PATH));
     private static final Map<String, KeyMapping> KEYS = new LinkedHashMap<>();
     private ScriptedKeys() {}
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.registerCategory(CATEGORY);
         var scripts = com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.CLIENT);
         if (scripts.scope() == null) scripts.reload();
         KeyBindingEventJS.rebuild();
