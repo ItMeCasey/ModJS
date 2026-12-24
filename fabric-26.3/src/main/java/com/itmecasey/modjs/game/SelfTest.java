@@ -157,6 +157,10 @@ public final class SelfTest {
         LOGGER.info("SELFTEST unify groups {}", unifier.groups());
         check("Unify picks our item as canonical", "modjs:tin_ingot".equals(unifier.canonicalFor("minecraft:iron_ingot")));
         check("Unify rewrote recipe outputs and inputs", unifier.outputsRewritten() > 0 && unifier.inputsRewritten() > 0);
+        check("Unify rewrites a recipe that also uses a tag", server.getRecipeManager().getRecipes().stream()
+            .filter(r -> r.id().identifier().toString().equals("minecraft:piston"))
+            .anyMatch(r -> r.value().placementInfo().ingredients().stream().anyMatch(i -> i.test(new ItemStack(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("modjs:tin_ingot")))))));
         check("Unify added a conversion recipe", unifier.conversionRecipes().containsKey("modjs:unify/modjs_tin_ingot_from_minecraft_iron_ingot")
             && server.getRecipeManager().getRecipes().stream().anyMatch(r -> r.id().identifier().toString().equals("modjs:unify/modjs_tin_ingot_from_minecraft_iron_ingot")));
 

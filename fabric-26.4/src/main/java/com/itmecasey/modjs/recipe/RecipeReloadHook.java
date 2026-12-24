@@ -44,7 +44,7 @@ public final class RecipeReloadHook {
 
     /** The listener that runs after vanilla's own; the reloadable resources mixin appends it. */
     public static net.minecraft.server.packs.resources.PreparableReloadListener listener(net.minecraft.server.ReloadableServerResources resources) {
-        return new Listener(resources.getRecipeManager(), resources.fullRegistries().lookup());
+        return new Listener(resources.getRecipeManager());
     }
 
     private static RecipeMap mapOf(List<RecipeHolder<?>> recipes) {
@@ -75,11 +75,16 @@ public final class RecipeReloadHook {
 
     private static final class Listener extends SimplePreparableReloadListener<Void> {
         private final RecipeManager manager;
-        private final net.minecraft.core.HolderLookup.Provider registries;
+        private net.minecraft.core.HolderLookup.Provider registries;
 
-        Listener(RecipeManager manager, net.minecraft.core.HolderLookup.Provider registries) {
+        Listener(RecipeManager manager) {
             this.manager = manager;
-            this.registries = registries;
+        }
+
+        /** The registries with the tags of this reload; the ones the server resources hold do not have those yet. */
+        @Override
+        public void prepareSharedState(SharedState state) {
+            registries = state.get(net.fabricmc.fabric.api.resource.v1.DataResourceLoader.REGISTRY_LOOKUP_KEY);
         }
 
         @Override

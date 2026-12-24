@@ -45,7 +45,7 @@ public final class RecipeReloadHook {
     }
 
     public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("modjs", "recipes"), new Listener(event.getServerResources().getRecipeManager(), event.getServerResources().fullRegistries().lookup()));
+        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("modjs", "recipes"), new Listener(event.getServerResources().getRecipeManager(), event.getServerResources().getRegistryLookup()));
     }
 
     private static Map<Identifier, JsonObject> readSources(ResourceManager resources) {

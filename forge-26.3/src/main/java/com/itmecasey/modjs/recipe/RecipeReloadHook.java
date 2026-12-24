@@ -46,7 +46,7 @@ public final class RecipeReloadHook {
 
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
         LOGGER.debug("ModJS reload: adding the recipe listener");
-        event.addListener(new Listener(event.getServerResources().getRecipeManager(), event.getServerResources().fullRegistries().lookup()));
+        event.addListener(new Listener(event.getServerResources().getRecipeManager(), event.getRegistries()));
     }
 
     private static Map<Identifier, JsonObject> readSources(ResourceManager resources) {
