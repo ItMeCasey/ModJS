@@ -14,7 +14,7 @@ KubeJS-style scripting for Forge, powered by Rhino.
 [[dependencies.${mod_id}]]
 modId = "forge"
 mandatory = true
-versionRange = "[52,)"
+versionRange = "[52.0.50,)"
 ordering = "NONE"
 side = "BOTH"
 

@@ -385,7 +385,7 @@ public final class ClientTweaks {
                     return true;
                 }
             }
-            if (doBypassable && name.equals("BackupConfirmScreen")) {
+            if (name.equals("BackupConfirmScreen") && (doBypassable || "selectWorld.backupQuestion.experimental".equals(titleKey(screen)))) {
                 Field listenerField = fieldOfType(screen.getClass(), "Listener");
                 if (listenerField != null) {
                     Object listener = listenerField.get(screen);
@@ -405,13 +405,9 @@ public final class ClientTweaks {
             }
             boolean warning = name.equals("ConfirmExperimentalFeaturesScreen");
             if (!warning && name.equals("ConfirmScreen")) {
-                Object title = NameMap.method(screen.getClass(), "getTitle").invoke(screen);
-                Object contents = NameMap.method(title.getClass(), "getContents").invoke(title);
-                if (NameMap.simpleName(contents.getClass()).equals("TranslatableContents")) {
-                    String key = (String) NameMap.method(contents.getClass(), "getKey").invoke(contents);
-                    // the second is Forge's own screen, shown when a world is opened
-                    warning = key.equals("selectWorld.warning.experimental.title") || key.equals("selectWorld.backupQuestion.experimental");
-                }
+                String key = titleKey(screen);
+                // the second is Forge 1.20.1's own screen, shown when a world is opened
+                warning = "selectWorld.warning.experimental.title".equals(key) || "selectWorld.backupQuestion.experimental".equals(key);
             }
             if (!warning) {
                 return false;
@@ -435,6 +431,14 @@ public final class ClientTweaks {
             warnOnce("experimental", "skipping the experimental warning", e);
             return false;
         }
+    }
+
+    /** The translation key of a screen's title, or null when it has none. */
+    private static String titleKey(Object screen) throws ReflectiveOperationException {
+        Object title = NameMap.method(screen.getClass(), "getTitle").invoke(screen);
+        Object contents = NameMap.method(title.getClass(), "getContents").invoke(title);
+        return NameMap.simpleName(contents.getClass()).equals("TranslatableContents")
+                ? (String) NameMap.method(contents.getClass(), "getKey").invoke(contents) : null;
     }
 
     // ---- screenshot tours ----

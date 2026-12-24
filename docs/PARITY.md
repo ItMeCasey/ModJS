@@ -61,7 +61,7 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 | | decorateChat, inventoryChanged | yes (checked in the self test) |
 | Commands (ModJS only) | `commandRegistry` add, remove, edit, alias, rename (usage strings with typed arguments) | checked in the self test on all six builds |
 | Scoreboard global (ModJS only) | objectives, scores, display slots, teams | checked in the self test on all six builds |
-| Toasts (ModJS only) | `Client.hideToasts`, `ClientEvents.toast`, `Client.showToast`, `Client.disableTutorial`, `Client.skipExperimentalWarning` | compiled; not seen on a client |
+| Toasts (ModJS only) | `Client.hideToasts`, `ClientEvents.toast`, `Client.showToast`, `Client.disableTutorial`, `Client.skipExperimentalWarning` | toasts and the warning checked in a client on every build; the tutorial option compiled only |
 | World types (ModJS only) | `StartupEvents.worldTypes` add, edit, duplicate, hide, rename, drop | JSON parsed by the game's world preset codec in the self test on all six builds; the button not seen on a client |
 | Dimensions global (ModJS only) | create, exists, list, teleport, delete at run time; saved per world | created, loaded as real levels, edited and deleted in the headless self test; a real client entered a run-time dimension on all ten builds (frames `docs/frames/dim-<build>.png`); restart restoration and saved block verified across two clean launches on all ten builds |
 | DimensionEvents (ModJS only) | add, edit, duplicate, drop; dimension types | JSON checked against the game's codec; not seen in a real world |

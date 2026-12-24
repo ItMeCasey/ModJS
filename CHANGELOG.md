@@ -5,7 +5,7 @@
 - Fixed: the mod logged a mixin configuration error at startup.
 - Fixed: on Minecraft 26.3 and 26.4, changes to a recipe that uses an item tag, such as the piston or the smithing table, could be left out, with an error in the log.
 - Fixed: on Forge and NeoForge, the script time limit (`[script] timeoutSeconds`) was removed from `modjs-common.toml` at startup, so a changed value was lost.
-- Fixed: on Forge, the Skip Experimental Warning setting and `Client.skipExperimentalWarning` did not skip the warning when a world was opened.
+- Fixed: the Skip Experimental Warning setting and `Client.skipExperimentalWarning` did not skip the experimental settings warning shown when an existing world is opened.
 - Fixed: `Client.hideToasts`, `Client.showToast` and `ClientEvents.toast` had no effect on Minecraft 26.2 and later.
 - Fixed: on Minecraft 26.3 and 26.4, chances set in `ServerEvents.compostableRecipes` were lost after `/reload`.
 - Fixed: `ServerEvents.compostableRecipes` had no effect on NeoForge for Minecraft 1.21.1, 26.1.2 and 26.2.
