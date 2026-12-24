@@ -38,6 +38,7 @@ public final class ConfigFormat {
     // -- reading ----------------------------------------------------------------------------------------------------------
 
     /** Parses file text into plain Java values (map, list, string, double, boolean, null). Empty text is an empty object. */
+    @SuppressWarnings("deprecation") // the replacement, setStrictness, is not in the Gson of older Minecraft versions
     public static Object parse(String text) throws ParseException {
         if (text.isBlank()) {
             return new LinkedHashMap<String, Object>();

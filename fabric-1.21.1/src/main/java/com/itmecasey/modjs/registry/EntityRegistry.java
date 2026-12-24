@@ -59,7 +59,7 @@ final class EntityRegistry {
         if (def.isFireImmune()) {
             builder.fireImmune();
         }
-        return builder.build(def.id());
+        return builder.build(); // with an id, Minecraft logs an error for every entity it has no data fixer for
     }
 
     /** Attributes and spawn placements need the entity types, so they are added once the types are in the registry. */

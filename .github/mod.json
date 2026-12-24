@@ -21,7 +21,9 @@
       { "match": "^\\[SERVER\\] ServerEvents\\.selftest(Runaway|Throw):", "reason": "the self test runs a script that never ends and one that throws, to check that both are stopped" },
       { "match": "^\\[config\\] config 'selftest_collide' was registered again", "reason": "the self test registers one config twice, to check the message" },
       { "match": "^\\[config:selftest_config\\] (set speed: 99 is above the maximum|mode: missing)", "reason": "the self test sets a value that is too high and leaves one out, to check the message" },
-      { "match": "^\\[sound_event\\] modjs_test:(chime|rustle): the file ", "reason": "the self test registers sounds without their files, to check the message" }
+      { "match": "^\\[sound_event\\] modjs_test:(chime|rustle): the file ", "reason": "the self test registers sounds without their files, to check the message" },
+      { "match": "^Dev warning - Untranslated Item Tags detected", "reason": "ModJS has no item tags of its own; the test scripts make them" },
+      { "match": "^The resource listener at com\\.itmecasey\\.modjs\\.recipe\\.RecipeReloadHook\\$Listener does not use identifiable registration", "reason": "Fabric's way to register has no access to the recipe manager being loaded; the message is for developers only" }
     ]
   },
   "forbidden_in_jar": "/ShotTour"

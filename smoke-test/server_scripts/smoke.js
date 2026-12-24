@@ -11,7 +11,8 @@ ServerEvents.commandRegistry(event => {
   event.register(Commands.literal('smoke').executes(ctx => { console.log('smoke command ran'); return 1; }));
 });
 ServerEvents.loaded(event => {
-  console.log('server loaded; recipes = ' + event.server.getRecipeManager().getRecipes().size());
+  const recipes = event.server.getRecipeManager().getRecipes(); // on Fabric 26.x this can be Fabric API's own getRecipes(), which gives the recipe map
+  console.log('server loaded; recipes = ' + (recipes.values ? recipes.values() : recipes).size());
   Utils.runAfter(5, () => console.log('scheduled task ran'));
 });
 WorldgenEvents.add(event => {

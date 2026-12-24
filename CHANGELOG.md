@@ -4,7 +4,7 @@
 
 - Fixed: the mod logged a mixin configuration error at startup.
 - Fixed: `ServerEvents.compostableRecipes` had no effect on NeoForge for Minecraft 1.21.1, 26.1.2 and 26.2.
-- Fixed: on Fabric for Minecraft 1.20.1, every entity a script added logged an error about a missing data fixer.
+- Fixed: on Fabric for Minecraft 1.20.1 and 1.21.1, every entity a script added logged an error about a missing data fixer.
 - Replaced calls that Minecraft and the loaders have deprecated. On Minecraft 1.20.1, Forge 47.3.10 or later is needed.
 
 ## 2026.12.18
