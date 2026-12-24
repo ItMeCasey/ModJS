@@ -16,7 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 
 /** Draws scripted entities with one of the game's models and the script's texture. */
 public final class ScriptEntityRenderers {
@@ -29,7 +29,7 @@ public final class ScriptEntityRenderers {
             EntityType<Mob> type = (EntityType<Mob>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(def.fullId()));
             Identifier texture = Identifier.parse(def.textureId());
             // the renderer is built after each resource reload, when the custom model files have been read
-            EntityRendererRegistry.register(type, context -> {
+            EntityRenderers.register(type, context -> {
                 com.itmecasey.modjs.model.EntityModels.Bundle bundle = com.itmecasey.modjs.model.EntityModels.get(def.fullId());
                 if (bundle != null) {
                     return new Custom(context, texture, bundle, def.width());
