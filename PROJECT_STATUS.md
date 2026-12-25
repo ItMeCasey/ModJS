@@ -156,4 +156,4 @@ Spend: none
 - [x] Code review by an independent reviewer, findings fixed (w:1)
 - [x] Jar check and server start with the log read, on 17 builds (w:1)
 - [x] Client start and joining a server with the log read, on 17 builds (w:2)
-- [ ] Released as 2026.12.19 (w:1)
+- [x] Released as 2026.12.19 (w:1)
