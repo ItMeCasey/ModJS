@@ -458,6 +458,21 @@ Buttons without `x`/`y`/`anchor` stack down the middle. `button`, `text` and `in
 The `panorama` background draws the vanilla one on 1.21.1; on 26.1.2 it uses the game's default menu background.
 `Client.setWindowTitle(title)` and `Client.setWindowIcon('namespace:textures/gui/icon.png')` change the game window's title and icon (in `startup_scripts` from launch, or immediately in `client_scripts`; pass `null` to restore the default).
 
+### Pause screen
+
+```js
+ClientEvents.pauseScreen(event => {
+  event.background('default');             // the game dimmed behind it (the usual pause look); or 'dirt', a texture id, or a color like 0x101018
+  event.button('Back to Game', 'resume');
+  event.button('Options', 'options');
+  event.button('Our Discord', 'url:https://discord.gg/example', { width: 120 });
+  event.button('Say hi', () => console.log('hi'), { x: 130, y: 60, width: 60 });   // x: from center, y: from top
+  event.button('Quit to Title', 'quit');
+  event.text('Paused', { y: 8, anchor: 'top', color: 0xFFD700 });
+});
+```
+Edits the in-game Pause menu exactly the way `ClientEvents.titleScreen` edits the main menu: the same `button`, `text`, `input`, `buttonSprites`, `background`, `rotateBackground` and anchor options, and a button callback receives the screen (`getValue`, `setValue`, `close`, `open`). Button actions: `resume` (back to the game; `back` and `backToGame` do the same), `options`, `mods`, `languages`, `quit`, `connect:host`, `url:https://...`, `open:<name>`, `close`, or a function. Buttons without `x`/`y`/`anchor` stack down the middle. Escape resumes the game (`closeOnEsc(false)` to keep it open). If no `pauseScreen` handler exists the vanilla pause menu stays. F3+T applies changes.
+
 ### Your own screens
 
 ```js

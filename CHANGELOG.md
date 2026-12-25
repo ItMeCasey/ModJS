@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.20
+
+- Added: `ClientEvents.pauseScreen` edits the in-game Pause menu the same way `ClientEvents.titleScreen` edits the main menu — add, move, hide and restyle buttons, add text and text boxes, with the same anchors and backgrounds. A new `resume` action (also `back` and `backToGame`) returns to the game.
+
 ## 2026.12.19
 
 - Fixed: the mod logged a mixin configuration error at startup.

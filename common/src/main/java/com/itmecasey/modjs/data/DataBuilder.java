@@ -131,6 +131,9 @@ public final class DataBuilder {
         EventGroups.CLIENT.post("titleScreen", title);
         com.itmecasey.modjs.client.ScriptedScreens.rebuild(EventGroups.CLIENT);
         com.itmecasey.modjs.client.TitleScreenConfig.set(EventGroups.CLIENT.hasHandlers("titleScreen") ? title : null);
+        com.itmecasey.modjs.client.TitleScreenConfig pause = com.itmecasey.modjs.client.TitleScreenConfig.forPause();
+        EventGroups.CLIENT.post("pauseScreen", pause);
+        com.itmecasey.modjs.client.PauseScreenConfig.set(EventGroups.CLIENT.hasHandlers("pauseScreen") ? pause : null);
 
         EventGroups.CLIENT.post("generateAssets", new DataEventJS(data));
         LOGGER.info("ModJS generated {} asset file(s)", data.size());

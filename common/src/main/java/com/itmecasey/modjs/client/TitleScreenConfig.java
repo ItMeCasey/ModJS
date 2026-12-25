@@ -114,6 +114,15 @@ public final class TitleScreenConfig extends EventJS {
         return config;
     }
 
+    /**
+     * A config with the defaults for the in-game Pause menu: the game dimmed behind it, no logo, splash or version text,
+     * closes with Escape (which resumes the game). The same screen defaults as {@link #forScreen()}; kept as its own
+     * factory so {@code ClientEvents.pauseScreen} mirrors {@code ClientEvents.titleScreen}.
+     */
+    public static TitleScreenConfig forPause() {
+        return forScreen();
+    }
+
     public static TitleScreenConfig current() {
         return current;
     }

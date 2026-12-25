@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** The main menu or another screen described by {@code ClientEvents.titleScreen} and {@code ClientEvents.screens}. */
-public final class ScriptedTitleScreen extends Screen implements ScriptedScreens.Context {
+public class ScriptedTitleScreen extends Screen implements ScriptedScreens.Context {
     private final java.util.List<java.util.Map.Entry<net.minecraft.client.gui.components.AbstractWidget, TitleScreenConfig.Button>> iconButtons = new java.util.ArrayList<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
@@ -183,7 +183,13 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
             open(action.substring("open:".length()).strip());
         } else if (action.startsWith("url:")) {
             Util.getPlatform().openUri(action.substring("url:".length()).strip());
-        } else {
+        } else if (!runAction(action)) {
+            LOGGER.warn("Unknown title screen action '{}'", action);
+        }
+    }
+
+    /** Runs a built-in named action; returns false when the name is not one this screen knows (a subclass can add its own). */
+    protected boolean runAction(String action) {
             switch (action) {
                 case "singleplayer" -> minecraft.setScreen(new SelectWorldScreen(this));
                 case "multiplayer" -> minecraft.setScreen(new JoinMultiplayerScreen(this));
@@ -191,9 +197,11 @@ public final class ScriptedTitleScreen extends Screen implements ScriptedScreens
                 case "languages" -> minecraft.setScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()));
                 case "mods" -> openModList();
                 case "quit" -> minecraft.stop();
-                default -> LOGGER.warn("Unknown title screen action '{}'", action);
+                default -> {
+                    return false;
+                }
             }
-        }
+        return true;
     }
 
     /** Fabric has no mod list of its own: the button opens Mod Menu's screen when that mod is installed. */

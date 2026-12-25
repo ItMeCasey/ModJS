@@ -94,6 +94,10 @@ public final class ClientBridge {
             if (config != null && e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new ScriptedTitleScreen(config));
             }
+            com.itmecasey.modjs.client.TitleScreenConfig pconfig = PauseScreenConfig.current();
+            if (pconfig != null && e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.PauseScreen.class) {
+                e.setNewScreen(new ScriptedPauseScreen(pconfig));
+            }
         });
 
         // Forge 52.1.21 never posts ScreenEvent.Opening (probed on 2026-11-09 with a listener on every event: the other screen

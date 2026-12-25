@@ -108,6 +108,10 @@ public final class ClientBridge {
             if (config != null && e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new ScriptedTitleScreen(config));
             }
+            com.itmecasey.modjs.client.TitleScreenConfig pconfig = PauseScreenConfig.current();
+            if (pconfig != null && e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.PauseScreen.class) {
+                e.setNewScreen(new ScriptedPauseScreen(pconfig));
+            }
         });
 
         MinecraftForge.EVENT_BUS.addListener((ItemTooltipEvent e) -> {

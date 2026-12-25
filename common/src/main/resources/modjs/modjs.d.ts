@@ -966,6 +966,22 @@ interface TitleScreenEvent extends EventBase {
   onClose(callback: () => void): void;
 }
 
+interface PauseScreenEvent extends EventBase {
+  /** 'default' (the game dimmed behind it, the usual pause look), 'dirt', a texture id ('mymod:textures/gui/bg.png'), or an ARGB color. */
+  background(value: string | number): void;
+  /** Crossfade through background textures in a shuffled order each time the menu opens (seconds each, fade seconds). */
+  rotateBackground(textures: string | string[], seconds?: number, fadeSeconds?: number): void;
+  /** Nine-slice sprite ids for screen buttons (`hover` defaults to `idle`, `pressed` to `hover`). */
+  buttonSprites(options: { idle: string; hover?: string; pressed?: string }): void;
+  button(label: string, action: string | (() => void), options?: TitleScreenSpotOptions & { width?: number; height?: number; icon?: string; iconSize?: number; iconSide?: 'left' | 'right' | 'center'; id?: string }): void;
+  text(text: string, options?: TitleScreenSpotOptions & { color?: number | string; centered?: boolean }): void;
+  input(id: string, options?: TitleScreenSpotOptions & { placeholder?: string; initial?: string; width?: number; height?: number; maxLength?: number }): void;
+  /** Whether Escape closes this screen and resumes the game (default true). */
+  closeOnEsc(close: boolean): void;
+  onOpen(callback: () => void): void;
+  onClose(callback: () => void): void;
+}
+
 /** The Client global (client scripts). */
 declare const Client: {
   /** The block under the crosshair, or null. */
@@ -989,6 +1005,7 @@ declare const ClientEvents: {
   hud: EventRegistrar<HudEvent>;
   lang: EventRegistrar<LangEvent>;
   titleScreen: EventRegistrar<TitleScreenEvent>;
+  pauseScreen: EventRegistrar<PauseScreenEvent>;
   highPriorityAssets: EventRegistrar<DataEvent>;
   generateAssets: EventRegistrar<DataEvent>;
   tick: EventRegistrar<ClientEvent>;
