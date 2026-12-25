@@ -385,7 +385,10 @@ public final class ClientTweaks {
                     return true;
                 }
             }
-            if (name.equals("BackupConfirmScreen") && (doBypassable || "selectWorld.backupQuestion.experimental".equals(titleKey(screen)))) {
+            String question = name.equals("BackupConfirmScreen") || name.equals("ConfirmScreen") ? titleKey(screen) : null;
+            boolean experimental = "selectWorld.backupQuestion.experimental".equals(question);
+            // only the questions asked when a world is opened: Optimize World asks for its backup with the same screen
+            if (name.equals("BackupConfirmScreen") && (experimental || doBypassable && question != null && question.startsWith("selectWorld.backupQuestion."))) {
                 Field listenerField = fieldOfType(screen.getClass(), "Listener");
                 if (listenerField != null) {
                     Object listener = listenerField.get(screen);
@@ -400,15 +403,9 @@ public final class ClientTweaks {
                     return true;
                 }
             }
-            if (!doExperimental) {
-                return false;
-            }
-            boolean warning = name.equals("ConfirmExperimentalFeaturesScreen");
-            if (!warning && name.equals("ConfirmScreen")) {
-                String key = titleKey(screen);
-                // the second is Forge 1.20.1's own screen, shown when a world is opened
-                warning = "selectWorld.warning.experimental.title".equals(key) || "selectWorld.backupQuestion.experimental".equals(key);
-            }
+            // Forge 1.20.1 asks the experimental question with its own ConfirmScreen when a world is opened
+            boolean warning = name.equals("ConfirmScreen") && experimental
+                    || doExperimental && (name.equals("ConfirmExperimentalFeaturesScreen") || "selectWorld.warning.experimental.title".equals(question));
             if (!warning) {
                 return false;
             }

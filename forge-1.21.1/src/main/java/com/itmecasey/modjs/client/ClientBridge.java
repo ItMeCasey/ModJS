@@ -98,13 +98,17 @@ public final class ClientBridge {
 
         // Forge 52.1.21 never posts ScreenEvent.Opening (probed on 2026-11-09 with a listener on every event: the other screen
         // events arrive, Opening does not), so the scripted title screen is swapped in, and a warning to skip is answered, when the
-        // vanilla one initializes; both wait until that is over.
+        // vanilla one initializes; both wait until that is over. A screen initializes again when the window is resized or a loading
+        // overlay ends, and a warning answered twice would open its world twice, so the last one answered is remembered.
+        java.util.concurrent.atomic.AtomicReference<java.lang.ref.WeakReference<net.minecraft.client.gui.screens.Screen>> answered =
+                new java.util.concurrent.atomic.AtomicReference<>(new java.lang.ref.WeakReference<>(null));
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ScreenEvent.Init.Pre e) -> {
             net.minecraft.client.gui.screens.Screen vanilla = e.getScreen();
             net.minecraft.client.Minecraft game = net.minecraft.client.Minecraft.getInstance();
             game.tell(() -> {
-                if (game.screen == vanilla) {
-                    com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(vanilla);
+                if (game.screen == vanilla && answered.get().get() != vanilla
+                        && com.itmecasey.modjs.client.ClientTweaks.autoConfirmExperimental(vanilla)) {
+                    answered.set(new java.lang.ref.WeakReference<>(vanilla));
                 }
             });
             com.itmecasey.modjs.client.TitleScreenConfig config = com.itmecasey.modjs.client.TitleScreenConfig.current();
