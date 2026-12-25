@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 Summary: ModJS 2026.12.17 (script-channel hardening) is released on NeoForge, Forge and Fabric for Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (17 files; Forge 1.20.1 covers both Forge and NeoForge 1.20.1), as CurseForge Release and GitHub Latest. ModJS 2026.12.18 (performance tidy plus script-robustness hardening, with per-loader self-test coverage) is released the same way.
 Spend: none
 
@@ -153,7 +153,7 @@ Spend: none
 
 ## 2026.12.19 checks (17 builds)
 - [x] Fixes listed in the changelog; startup log and deprecated calls cleaned up (w:2)
-- [~] Code review by an independent reviewer, findings fixed (w:1)
-- [x] Jar check and server start with the log read, on 17 builds (w:1)
-- [x] Client start and joining a server with the log read, on 17 builds (w:2)
+- [x] Code review by an independent reviewer, findings fixed (w:1)
+- [ ] Jar check and server start with the log read, on 17 builds (w:1)
+- [ ] Client start and joining a server with the log read, on 17 builds (w:2)
 - [ ] Released as 2026.12.19 (w:1)
