@@ -48,13 +48,44 @@ public final class RecipeReloadHook {
     }
 
     private static RecipeMap mapOf(List<RecipeHolder<?>> recipes) {
-        com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.item.crafting.RecipeType<?>, RecipeHolder<?>> byType = com.google.common.collect.ImmutableMultimap.builder();
-        com.google.common.collect.ImmutableMap.Builder<net.minecraft.resources.ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey = com.google.common.collect.ImmutableMap.builder();
+        Map<net.minecraft.resources.ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey = new java.util.LinkedHashMap<>();
         for (RecipeHolder<?> holder : recipes) {
-            byType.put(holder.value().getType(), holder);
             byKey.put(holder.id(), holder);
         }
-        return new RecipeMap(byType.build(), byKey.buildKeepingLast());
+        net.minecraft.core.HolderOwner<Recipe<?>> owner = new net.minecraft.core.HolderOwner<>() {
+        };
+        List<net.minecraft.core.Holder.Reference<Recipe<?>>> refs = new ArrayList<>(byKey.size());
+        for (RecipeHolder<?> holder : byKey.values()) {
+            refs.add(new BoundRecipeReference(owner, holder.id(), holder.value()));
+        }
+        // Go through RecipeMap.create so Fabric API's RecipeMapMixin initializes bySyncedSerializer.
+        return RecipeMap.create(new net.minecraft.core.HolderLookup<>() {
+            @Override
+            public java.util.stream.Stream<net.minecraft.core.Holder.Reference<Recipe<?>>> listElements() {
+                return refs.stream();
+            }
+
+            @Override
+            public java.util.stream.Stream<net.minecraft.core.HolderSet.Named<Recipe<?>>> listTags() {
+                return java.util.stream.Stream.empty();
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.core.Holder.Reference<Recipe<?>>> get(net.minecraft.resources.ResourceKey<Recipe<?>> key) {
+                return java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.core.HolderSet.Named<Recipe<?>>> get(net.minecraft.tags.TagKey<Recipe<?>> tag) {
+                return java.util.Optional.empty();
+            }
+        });
+    }
+
+    private static final class BoundRecipeReference extends net.minecraft.core.Holder.Reference<Recipe<?>> {
+        BoundRecipeReference(net.minecraft.core.HolderOwner<Recipe<?>> owner, net.minecraft.resources.ResourceKey<Recipe<?>> key, Recipe<?> value) {
+            super(Type.STAND_ALONE, owner, key, value);
+        }
     }
 
     private static Map<Identifier, JsonObject> readSources(ResourceManager resources) {

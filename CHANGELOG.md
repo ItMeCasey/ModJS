@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.21
+
+- Fixed (Fabric 26.3 & 26.4): modifying or removing recipes crashed on world join (`NullPointerException` because `bySyncedSerializer` was `null`) when other mods registered synced recipe serializers, such as Farmer's Delight Refabricated (#10).
+
 ## 2026.12.20
 
 - Added: `ClientEvents.pauseScreen` edits the in-game Pause menu the same way `ClientEvents.titleScreen` edits the main menu — add, move, hide and restyle buttons, add text and text boxes, with the same anchors and backgrounds. A new `resume` action (also `back` and `backToGame`) returns to the game.
