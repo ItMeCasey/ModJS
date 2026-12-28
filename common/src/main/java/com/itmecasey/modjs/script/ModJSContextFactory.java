@@ -141,7 +141,7 @@ public final class ModJSContextFactory extends ContextFactory {
     protected Context makeContext() {
         Context cx = super.makeContext();
         cx.setLanguageVersion(Context.VERSION_ES6);
-        cx.setOptimizationLevel(-1);
+        cx.setInterpretedMode(true);
         // Count instructions so observeInstructionCount can enforce the execution budget (only works interpreted, which we are).
         cx.setInstructionObserverThreshold(OBSERVER_THRESHOLD);
         cx.setWrapFactory(WRAP_FACTORY);
