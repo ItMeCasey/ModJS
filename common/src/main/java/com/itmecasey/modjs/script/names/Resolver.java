@@ -172,13 +172,13 @@ final class Resolver {
                 if (p.isPrimitive() ? p != boolean.class && p != char.class : Number.class.isAssignableFrom(p)) {
                     return 1;
                 }
-                return p == String.class || p == CharSequence.class ? 8 : (org.mozilla.javascript.NativeJavaObject.canConvert(raw, p) ? 6 : 10_000);
+                return p == String.class || p == CharSequence.class ? 8 : (org.mozilla.javascript.NativeJavaObject.canConvert(raw, org.mozilla.javascript.lc.type.TypeInfoFactory.GLOBAL.create(p)) ? 6 : 10_000);
             }
             if (a instanceof CharSequence) {
                 if (p == String.class || p == CharSequence.class) {
                     return 1;
                 }
-                return org.mozilla.javascript.NativeJavaObject.canConvert(raw, p) ? 6 : 10_000;
+                return org.mozilla.javascript.NativeJavaObject.canConvert(raw, org.mozilla.javascript.lc.type.TypeInfoFactory.GLOBAL.create(p)) ? 6 : 10_000;
             }
             if (a instanceof Boolean) {
                 if (p == boolean.class || p == Boolean.class) {
@@ -189,7 +189,7 @@ final class Resolver {
             if (p.isInstance(a)) {
                 return 1;
             }
-            return org.mozilla.javascript.NativeJavaObject.canConvert(raw, p) ? 6 : 10_000;
+            return org.mozilla.javascript.NativeJavaObject.canConvert(raw, org.mozilla.javascript.lc.type.TypeInfoFactory.GLOBAL.create(p)) ? 6 : 10_000;
         }
 
         @Override
