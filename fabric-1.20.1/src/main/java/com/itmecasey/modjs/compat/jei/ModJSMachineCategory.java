@@ -39,7 +39,7 @@ public final class ModJSMachineCategory implements IRecipeCategory<MachineRecipe
     public ModJSMachineCategory(String typeId, IGuiHelper guiHelper, List<MachineRecipe> sampleRecipes) {
         ResourceLocation uid = ResourceLocation.tryParse(typeId);
         if (uid == null) {
-            uid = ResourceLocation.fromNamespaceAndPath("modjs", "custom_machine");
+            uid = new ResourceLocation("modjs", "custom_machine");
         }
         this.recipeType = RecipeType.create(uid.getNamespace(), uid.getPath(), MachineRecipe.class);
         this.title = Component.literal(MachineRecipeViewer.displayName(typeId));

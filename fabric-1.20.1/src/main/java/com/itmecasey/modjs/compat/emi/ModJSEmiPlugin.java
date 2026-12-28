@@ -59,7 +59,7 @@ public final class ModJSEmiPlugin implements EmiPlugin {
             registry.addCategory(cat);
             int idx = 0;
             for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
-                ResourceLocation rId = ResourceLocation.fromNamespaceAndPath("modjs",
+                ResourceLocation rId = new ResourceLocation("modjs",
                     "machine/" + catId.getNamespace() + "/" + catId.getPath() + "/" + idx++);
                 registry.addRecipe(new ModJSMachineEmiRecipe(cat, rId, r));
             }
