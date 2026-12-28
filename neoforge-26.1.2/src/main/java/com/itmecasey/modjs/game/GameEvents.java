@@ -211,7 +211,7 @@ public final class GameEvents {
 
     private static void registerPlayers() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) {
                 com.itmecasey.modjs.network.ModJSNetwork.sendToPlayer(sp, "modjs:sync_machine_recipes",
                     com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson()));
             }
