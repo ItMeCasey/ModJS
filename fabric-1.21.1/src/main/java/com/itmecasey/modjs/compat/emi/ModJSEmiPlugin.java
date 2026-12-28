@@ -55,7 +55,12 @@ public final class ModJSEmiPlugin implements EmiPlugin {
                     }
                 }
             }
-            dev.emi.emi.api.recipe.EmiRecipeCategory cat = new dev.emi.emi.api.recipe.EmiRecipeCategory(catId, icon);
+            dev.emi.emi.api.recipe.EmiRecipeCategory cat = new dev.emi.emi.api.recipe.EmiRecipeCategory(catId, icon) {
+                @Override
+                public Component getName() {
+                    return Component.literal(com.itmecasey.modjs.recipe.MachineRecipeViewer.displayName(typeId));
+                }
+            };
             registry.addCategory(cat);
             int idx = 0;
             for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {

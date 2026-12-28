@@ -55,6 +55,17 @@ public final class ModJSMachineReiDisplay implements Display {
         return categoryId;
     }
 
+    
+    @Override
+    public java.util.Optional<net.minecraft.resources.Identifier> getDisplayLocation() {
+        return java.util.Optional.empty();
+    }
+
+    @Override
+    public me.shedaniel.rei.api.common.display.DisplaySerializer<? extends me.shedaniel.rei.api.common.display.Display> getSerializer() {
+        return null;
+    }
+
     private static Item resolveSingle(String id) {
         Identifier parsed = Identifier.tryParse(id);
         return parsed == null ? null : BuiltInRegistries.ITEM.getOptional(parsed).orElse(null);
