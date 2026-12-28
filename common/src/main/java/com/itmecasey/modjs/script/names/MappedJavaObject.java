@@ -2,13 +2,14 @@ package com.itmecasey.modjs.script.names;
 
 import org.mozilla.javascript.NativeJavaObject;
 import org.mozilla.javascript.Scriptable;
+import org.mozilla.javascript.lc.type.TypeInfoFactory;
 
 /** A wrapped Java object that also answers to the official Minecraft member names when the game only has its own. */
 public final class MappedJavaObject extends NativeJavaObject {
     private final NameMap map;
 
     public MappedJavaObject(NameMap map, Scriptable scope, Object javaObject, Class<?> staticType) {
-        super(scope, javaObject, staticType);
+        super(scope, javaObject, staticType == null ? null : TypeInfoFactory.GLOBAL.create(staticType));
         this.map = map;
     }
 
