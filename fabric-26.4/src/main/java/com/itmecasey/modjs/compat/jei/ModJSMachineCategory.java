@@ -110,7 +110,7 @@ public final class ModJSMachineCategory implements IRecipeCategory<MachineRecipe
             IRecipeSlotBuilder slot = builder.addSlot(RecipeIngredientRole.OUTPUT, outX + col * 18, outY + row * 18);
             Item item = resolveSingle(output.id());
             if (item != null) {
-                slot.addItemStack(new ItemStack(item, Math.max(1, output.count())));
+                slot.addIngredients(VanillaTypes.ITEM_STACK, List.of(new ItemStack(item, Math.max(1, output.count()))));
                 if (output.chance() < 1.0) {
                     int pct = (int) Math.round(output.chance() * 100.0);
                     slot.addRichTooltipCallback((view, tooltip) ->
