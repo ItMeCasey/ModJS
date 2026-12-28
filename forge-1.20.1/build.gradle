@@ -119,6 +119,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
     compileOnly fg.deobf("dev.architectury:architectury-forge:9.2.14")
     if (project.hasProperty('reiTour')) {
         runtimeOnly fg.deobf("dev.architectury:architectury-forge:9.2.14")
