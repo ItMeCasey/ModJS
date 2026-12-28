@@ -104,7 +104,7 @@ public final class ScriptInspectorScreen extends Screen {
     @Override
     public void onClose() {
         if (minecraft != null) {
-            minecraft.gui.setScreen(previous);
+            minecraft.setScreen(previous);
         }
     }
 }

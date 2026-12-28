@@ -94,7 +94,7 @@ public final class RecipeReloadHook {
                     idleSources.put(entry.getKey().toString(), entry.getValue());
                 }
                 cachedSources = java.util.Collections.unmodifiableMap(idleSources);
-                com.itmecasey.modjs.network.ModJSNetwork.sendToAll("modjs:sync_machine_recipes", com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson()));
+                if (com.itmecasey.modjs.game.ServerState.get() != null) { com.itmecasey.modjs.network.ModJSNetwork.sendToAll("modjs:sync_machine_recipes", com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson())); }
                 EventGroups.SERVER.post("afterRecipes", new EventJS());
                 return;
             }
@@ -155,7 +155,7 @@ public final class RecipeReloadHook {
                     LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}'. Did you mean: {}", missingId, String.join(", ", suggestions));
                 }
             }
-            com.itmecasey.modjs.network.ModJSNetwork.sendToAll("modjs:sync_machine_recipes", com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson()));
+            if (com.itmecasey.modjs.game.ServerState.get() != null) { com.itmecasey.modjs.network.ModJSNetwork.sendToAll("modjs:sync_machine_recipes", com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson())); }
             EventGroups.SERVER.post("afterRecipes", new EventJS());
             LOGGER.info("ModJS recipes: {} loaded, {} removed, {} rewritten, {} without a source file; unify rewrote {} outputs and {} inputs, added {} conversions",
                 before, changes.removedCount(), changes.replacedCount(), withoutSource, unifier.outputsRewritten(), unifier.inputsRewritten(),
