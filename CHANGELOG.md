@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.25
+
+- Added: `.displayName(title)` and `.icon(itemId)` builders on `StartupEvents.registry('recipe_type', ...)`, wired across all 13 JEI, 10 REI, and 4 EMI adapters (BEI picks up `.displayName()` automatically).
+- Fixed: EMI custom icon fallback now falls back to the first recipe output if `.icon(...)` does not resolve to an item.
+- Fixed (Forge 1.20.1): replaced deprecated `new ResourceLocation("modjs", ...)` calls with `com.itmecasey.modjs.ResourceIds.of("modjs", ...)` (0 `[removal]` warnings).
+- Updated: bundled VS Code extension (`modjs-2026.12.25.vsix`) with `generated_ids.d.ts`/`tests/**/*.js` project setup, Quick Start README, and autocomplete for `hideRecipes`, `event.custom`, and `recipe_type`.
+
 ## 2026.12.24
 
 - Added: native graphical custom-slot recipe categories for script-registered `recipe_type` recipes in JEI (all 13 builds), REI (all 10 builds, with 26.x `Display` overrides), and EMI (all 4 builds, with readable `getName()` titles).
