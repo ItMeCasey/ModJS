@@ -154,6 +154,13 @@ public final class RecipeReloadHook {
                 } else {
                     LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}'. Did you mean: {}", missingId, String.join(", ", suggestions));
                 }
+            }            for (String missingId : changes.unmatchedReplacementIds()) {
+                List<String> suggestions = RecipeDiscovery.suggest(missingId, stringSources, 5);
+                if (suggestions.isEmpty()) {
+                    LOGGER.warn("ModJS recipe replacement matched 0 recipes: '{}' (check the recipe id or use /modjs recipes)", missingId);
+                } else {
+                    LOGGER.warn("ModJS recipe replacement matched 0 recipes: '{}'. Did you mean: {}", missingId, String.join(", ", suggestions));
+                }
             }
             if (com.itmecasey.modjs.game.ServerState.get() != null) { com.itmecasey.modjs.network.ModJSNetwork.sendToAll("modjs:sync_machine_recipes", com.google.gson.JsonParser.parseString(com.itmecasey.modjs.recipe.MachineRecipeViewer.toSyncJson())); }
             EventGroups.SERVER.post("afterRecipes", new EventJS());

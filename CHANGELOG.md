@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.27
+
+- Upgraded: `org.mozilla:rhino` from `1.7.15.1` to **`1.9.3`** across all 17 builds (Java 11 bytecode, 0 transitive deps; widened `jarJar` range to `[1.9.3,2.0)` on Forge 1.x/NeoForge).
+- Adapted: `MappedJavaObject` (`TypeInfoFactory.GLOBAL.create` / `TypeInfo.NONE`), `ModJSContextFactory` (`setInterpretedMode(true)`), and `Resolver` (`TypeInfo` overload of `NativeJavaObject.canConvert`) with zero Rhino deprecations left.
+- Added: `MachineViewerLayout` shared slot/geometry helper in `common/`.
+- Added: `event.modded('create' | 'mekanism' | 'thermal' | 'farmersdelight')` lightweight dependency-free JSON recipe builders (`ModdedRecipes`).
+- Added: `RecipeChanges.unmatchedReplacementIds()` warning logs across all 17 `RecipeReloadHook.java` modules for `replaceInput`/`replaceOutput` calls that match 0 recipes.
+- Added: `RealModpackRecipesTest` covering Create, Farmer's Delight, Mekanism, Thermal, Immersive Engineering, and AE2 recipe JSONs, plus `JsonUtil.property` support for plain Java `Map`.
+- Fixed: replaced deprecated JEI `slot.addItemStack(...)` with `slot.addIngredients(VanillaTypes.ITEM_STACK, List.of(...))` across all 8 `26.x` `ModJSMachineCategory.java` adapters.
+
 ## 2026.12.26
 
 - Fixed (#11): `RecipeFilter` now supports array values for `id`, `mod`, `type`, `group`, `output`, and `input` instead of silently ignoring arrays (added Rhino-backed `RecipeFilterTest`).
