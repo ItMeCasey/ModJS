@@ -35,6 +35,39 @@ public final class MachineRecipeViewer {
         return List.copyOf(RECIPES);
     }
 
+    /** Groups recorded custom machine recipes by their full type ID (e.g. {@code modjs:crushing}). */
+    public static synchronized Map<String, List<MachineRecipe>> byType() {
+        Map<String, List<MachineRecipe>> grouped = new LinkedHashMap<>();
+        for (MachineRecipe recipe : RECIPES) {
+            grouped.computeIfAbsent(recipe.type(), k -> new ArrayList<>()).add(recipe);
+        }
+        return grouped;
+    }
+
+    /** Converts a type ID like {@code modjs:ore_crushing} into a readable category title like {@code Ore Crushing}. */
+    public static String displayName(String typeId) {
+        if (typeId == null || typeId.isBlank()) {
+            return "Custom Recipe";
+        }
+        int colon = typeId.indexOf(':');
+        String path = colon >= 0 ? typeId.substring(colon + 1) : typeId;
+        int slash = path.lastIndexOf('/');
+        if (slash >= 0) {
+            path = path.substring(slash + 1);
+        }
+        StringBuilder out = new StringBuilder();
+        for (String part : path.split("[_.-]+")) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return out.length() == 0 ? typeId : out.toString();
+    }
+
     /** Replaces the recorded custom machine recipes with pre-formatted lines received from a server sync packet. */
     private static final Map<String, List<String>> SYNCED_PAGES = new LinkedHashMap<>();
 

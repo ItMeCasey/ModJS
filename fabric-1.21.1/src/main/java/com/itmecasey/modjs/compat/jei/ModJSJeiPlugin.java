@@ -31,6 +31,7 @@ import java.util.Set;
 @JeiPlugin
 public final class ModJSJeiPlugin implements IModPlugin {
     private static final Logger LOGGER = LoggerFactory.getLogger("modjs");
+        private final java.util.Map<String, ModJSMachineCategory> machineCategories = new java.util.LinkedHashMap<>();
     private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath("modjs", "jei");
 
     @Override
@@ -38,8 +39,26 @@ public final class ModJSJeiPlugin implements IModPlugin {
         return UID;
     }
 
+
+    @Override
+    public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
+        machineCategories.clear();
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.byType().forEach((typeId, recipes) -> {
+            ModJSMachineCategory category = new ModJSMachineCategory(typeId, registration.getJeiHelpers().getGuiHelper(), recipes);
+            machineCategories.put(typeId, category);
+            registration.addRecipeCategories(category);
+        });
+    }
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.byType().forEach((typeId, recipes) -> {
+            ModJSMachineCategory category = machineCategories.get(typeId);
+            if (category != null && !recipes.isEmpty()) {
+                registration.addRecipes(category.getRecipeType(), recipes);
+            }
+        });
+
         if (!EventGroups.RECIPE_VIEWER.hasHandlers("addInformation") && !com.itmecasey.modjs.recipe.MachineRecipeViewer.hasAny()) {
             return;
         }

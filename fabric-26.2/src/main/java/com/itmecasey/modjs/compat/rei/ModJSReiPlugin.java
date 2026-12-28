@@ -23,6 +23,15 @@ public final class ModJSReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerDisplays(DisplayRegistry registry) {
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.byType().forEach((typeId, recipes) -> {
+            ModJSMachineReiCategory cat = new ModJSMachineReiCategory(typeId, recipes);
+            @SuppressWarnings("unchecked")
+            var cid = (me.shedaniel.rei.api.common.category.CategoryIdentifier<ModJSMachineReiDisplay>) cat.getCategoryIdentifier();
+            for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
+                registry.add(new ModJSMachineReiDisplay(cid, r));
+            }
+        });
+
         ViewerItems.information().forEach((selector, lines) -> ViewerItems.resolve(selector).forEach(item ->
             registry.add(DefaultInformationDisplay.createFromEntry(EntryStacks.of(item), Component.literal("Information"))
                 .lines(lines.stream().<Component>map(Component::literal).toList()))));
@@ -48,6 +57,9 @@ public final class ModJSReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerCategories(CategoryRegistry registry) {
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.byType().forEach((typeId, recipes) ->
+            registry.add(new ModJSMachineReiCategory(typeId, recipes)));
+
         var hidden = ViewerItems.hiddenCategories();
         registry.registerVisibilityPredicate(category -> {
             String id = category.getCategoryIdentifier().getIdentifier().toString();

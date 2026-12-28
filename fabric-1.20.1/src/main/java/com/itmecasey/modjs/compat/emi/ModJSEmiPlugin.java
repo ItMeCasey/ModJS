@@ -36,5 +36,33 @@ public final class ModJSEmiPlugin implements EmiPlugin {
                 return ids != null && recipe.getId() != null && ids.contains(recipe.getId().toString());
             });
         }
+    
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.byType().forEach((typeId, recipes) -> {
+            ResourceLocation catId = ResourceLocation.tryParse(typeId);
+            if (catId == null) {
+                return;
+            }
+            dev.emi.emi.api.stack.EmiStack icon = dev.emi.emi.api.stack.EmiStack.of(net.minecraft.world.item.Items.CRAFTING_TABLE);
+            for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
+                if (!r.results().isEmpty()) {
+                    ResourceLocation outId = ResourceLocation.tryParse(r.results().get(0).id());
+                    if (outId != null) {
+                        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(outId).orElse(null);
+                        if (item != null) {
+                            icon = dev.emi.emi.api.stack.EmiStack.of(item);
+                            break;
+                        }
+                    }
+                }
+            }
+            dev.emi.emi.api.recipe.EmiRecipeCategory cat = new dev.emi.emi.api.recipe.EmiRecipeCategory(catId, icon);
+            registry.addCategory(cat);
+            int idx = 0;
+            for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
+                ResourceLocation rId = ResourceLocation.fromNamespaceAndPath("modjs",
+                    "machine/" + catId.getNamespace() + "/" + catId.getPath() + "/" + idx++);
+                registry.addRecipe(new ModJSMachineEmiRecipe(cat, rId, r));
+            }
+        });
     }
 }
