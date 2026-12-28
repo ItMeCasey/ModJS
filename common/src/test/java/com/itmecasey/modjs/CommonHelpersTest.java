@@ -33,6 +33,9 @@ class CommonHelpersTest {
         var lava = fluid.tag("#c:lava", 250);
         assertEquals("c:lava", lava.tag);
         assertEquals(250, lava.amount);
+        var serialized = com.itmecasey.modjs.json.JsonUtil.toJson(water).getAsJsonObject();
+        assertEquals("minecraft:water", serialized.get("fluid").getAsString());
+        assertEquals(1000, serialized.get("amount").getAsInt());
         assertThrows(IllegalArgumentException.class, () -> fluid.of("water", 0));
     }
 

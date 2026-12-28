@@ -51,6 +51,9 @@ public final class JsonUtil {
         if (value instanceof ItemRef ref) {
             return new JsonPrimitive(ref.id());
         }
+        if (value instanceof com.itmecasey.modjs.script.FluidBinding.FluidDescriptor fd) {
+            return toJson(fd.toMap());
+        }
         if (value instanceof NativeArray array) {
             JsonArray out = new JsonArray();
             for (int i = 0; i < array.getLength(); i++) {

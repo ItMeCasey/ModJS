@@ -58,6 +58,11 @@ public final class ModJSNetwork {
             context.setPacketHandled(true);
             return;
         }
+        if ("modjs:open_inspector".equals(message.channel()) && sender == null) {
+            context.enqueueWork(() -> com.itmecasey.modjs.client.ClientBridge.openInspectorScreen(message.json()));
+            context.setPacketHandled(true);
+            return;
+        }
         context.enqueueWork(() ->
             NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender)));
         context.setPacketHandled(true);
