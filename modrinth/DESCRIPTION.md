@@ -21,7 +21,7 @@ ServerEvents.recipes(event => event.shaped('modjs:ruby', ['DD', 'DD'], { D: 'min
 - **HUDs, world overlays & custom menus:** draw progress bars, text, item icons and textures in-world or on screen, and customize the title and pause screens.
 - **Script Library:** browse, enable, update and configure 25 bundled versioned packs in game—including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Personal Waypoints* and *Right-Click Harvest*—or drop in your own `.zip` packs.
 - **Unify:** pick one canonical ingot, ore, dust or fluid across mods automatically.
-- **Built-in dev tools & editor support:** powered by Rhino 1.9.3, with an in-game Script Inspector UI, event profiler, pack test runner, recipe removal snippet dumper, pack exporter, live client script reload, generated TypeScript typings (`modjs.d.ts` and `generated_ids.d.ts`), and a VS Code extension.
+- **Built-in dev tools & editor support:** powered by Rhino, with an in-game Script Inspector UI, event profiler, pack test runner, recipe removal snippet dumper, pack exporter, live client script reload, generated TypeScript typings (`modjs.d.ts` and `generated_ids.d.ts`), and a VS Code extension.
 
 ![Compatibility](https://raw.githubusercontent.com/ItMeCasey/ModJS/main/branding/banners/h_compat.png)
 
