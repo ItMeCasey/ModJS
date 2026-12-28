@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.23
+
+- Added: script profiler (`/modjs profile [on|off|report|reset]`) with zero overhead when disabled.
+- Added: real-ID TypeScript generator (`/modjs types` -> `modjs/generated_ids.d.ts`).
+- Added: recipe snippet exporter (`/modjs dump recipes <modid>` -> `modjs/exported/recipes_<modid>.js`, admin-only).
+- Added: pack self-test runner (`/modjs test` for `modjs/tests/*.js`).
+- Added: shareable pack exporter (`/modjs export [name]` -> `modjs/exported/<name>.zip`).
+- Added: client script hot-reload (`/modjs reload client`).
+- Added: `RecipeViewerEvents.hideRecipes` wired into all 10 REI plugins (dual-key `minecraft:` / `minecraft:plugins/` lookup) and all 4 EMI plugins, with O(1) `Set<String>` lookups in `ViewerItems.hiddenRecipes()`.
+
 ## 2026.12.22
 
 - Added: `Color`, `Fluid` (with JS-accessible `FluidDescriptor` fields and JSON serialization), and `BlockStatePredicate` global helpers on all 17 builds, with `modjs.d.ts` typings.
