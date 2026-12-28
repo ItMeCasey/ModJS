@@ -45,6 +45,10 @@ public final class ModJSNetwork {
             context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::openLibraryScreen);
             return;
         }
+        if ("modjs:sync_machine_recipes".equals(message.channel()) && sender == null) {
+            context.enqueueWork(() -> com.itmecasey.modjs.recipe.MachineRecipeViewer.applySyncJson(message.json()));
+            return;
+        }
         ServerPlayer sender = context.player() instanceof ServerPlayer player ? player : null;
         NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
     }

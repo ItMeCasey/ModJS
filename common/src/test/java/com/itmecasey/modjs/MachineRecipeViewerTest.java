@@ -39,5 +39,13 @@ class MachineRecipeViewerTest {
         RecipeViewerEventJS.HideRecipes hide = new RecipeViewerEventJS.HideRecipes();
         hide.hide("crafting", "bread", "modjs:foo");
         assertEquals(List.of("minecraft:bread", "modjs:foo"), hide.byCategory().get("minecraft:crafting"));
+
+        String encoded = MachineRecipeViewer.toSyncJson();
+        MachineRecipeViewer.reset();
+        assertFalse(MachineRecipeViewer.hasAny());
+        MachineRecipeViewer.applySyncJson(encoded);
+        assertTrue(MachineRecipeViewer.hasAny());
+        assertEquals("modjs:crushing: minecraft:iron_ore -> 2x minecraft:raw_iron (50%) [100t]",
+            MachineRecipeViewer.viewerInformation().get("minecraft:iron_ore").get(0));
     }
 }

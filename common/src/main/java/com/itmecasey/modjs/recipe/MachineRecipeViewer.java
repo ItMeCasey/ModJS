@@ -35,12 +35,75 @@ public final class MachineRecipeViewer {
         return List.copyOf(RECIPES);
     }
 
+    /** Replaces the recorded custom machine recipes with pre-formatted lines received from a server sync packet. */
+    private static final Map<String, List<String>> SYNCED_PAGES = new LinkedHashMap<>();
+
+    public static synchronized void replaceSynced(Map<String, List<String>> pages) {
+        SYNCED_PAGES.clear();
+        if (pages != null) {
+            pages.forEach((item, lines) -> {
+                if (item != null && lines != null && !lines.isEmpty()) {
+                    SYNCED_PAGES.put(item, new ArrayList<>(lines));
+                }
+            });
+        }
+    }
+
+    public static synchronized boolean hasAny() {
+        return !RECIPES.isEmpty() || !SYNCED_PAGES.isEmpty();
+    }
+
+    /** Encodes current recipe viewer information pages as a JSON object string for server-to-client sync. */
+    public static synchronized String toSyncJson() {
+        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+        viewerInformation().forEach((item, lines) -> {
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            for (String line : lines) {
+                arr.add(line);
+            }
+            root.add(item, arr);
+        });
+        return root.toString();
+    }
+
+    /** Decodes and stores recipe viewer information pages sent from the server. */
+    public static synchronized void applySyncJson(String json) {
+        if (json == null || json.isBlank()) {
+            replaceSynced(Map.of());
+            return;
+        }
+        try {
+            com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(json);
+            if (!parsed.isJsonObject()) {
+                return;
+            }
+            Map<String, List<String>> pages = new LinkedHashMap<>();
+            for (Map.Entry<String, com.google.gson.JsonElement> entry : parsed.getAsJsonObject().entrySet()) {
+                if (entry.getValue().isJsonArray()) {
+                    List<String> lines = new ArrayList<>();
+                    for (com.google.gson.JsonElement el : entry.getValue().getAsJsonArray()) {
+                        if (el.isJsonPrimitive()) {
+                            lines.add(el.getAsString());
+                        }
+                    }
+                    if (!lines.isEmpty()) {
+                        pages.put(entry.getKey(), lines);
+                    }
+                }
+            }
+            replaceSynced(pages);
+        } catch (RuntimeException ignored) {
+            // Keep existing synced pages if a malformed packet arrives.
+        }
+    }
+
     /**
      * Builds viewer information pages keyed by item selector (inputs and outputs), using the same
      * format {@code WorldRecipes.viewerInformation()} supplies to {@code RecipeViewerEvents.AddInformation}.
      */
     public static synchronized Map<String, List<String>> viewerInformation() {
         Map<String, List<String>> pages = new LinkedHashMap<>();
+        SYNCED_PAGES.forEach((item, lines) -> pages.computeIfAbsent(item, k -> new ArrayList<>()).addAll(lines));
         for (MachineRecipe recipe : RECIPES) {
             RecipeTypeBuilderJS type = RegistryManager.recipeType(recipe.type());
             String title = type != null ? type.fullId() : recipe.type();

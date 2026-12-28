@@ -40,7 +40,7 @@ public final class ModJSJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        if (!EventGroups.RECIPE_VIEWER.hasHandlers("addInformation") && com.itmecasey.modjs.recipe.MachineRecipeViewer.recipes().isEmpty()) {
+        if (!EventGroups.RECIPE_VIEWER.hasHandlers("addInformation") && !com.itmecasey.modjs.recipe.MachineRecipeViewer.hasAny()) {
             return;
         }
         RecipeViewerEventJS.AddInformation event = new RecipeViewerEventJS.AddInformation();
@@ -100,6 +100,35 @@ public final class ModJSJeiPlugin implements IModPlugin {
                 }
             }
             wanted.forEach(id -> LOGGER.warn("RecipeViewerEvents.hideCategories: no recipe category '{}'", id));
+        }
+        if (EventGroups.RECIPE_VIEWER.hasHandlers("hideRecipes")) {
+            RecipeViewerEventJS.HideRecipes event = new RecipeViewerEventJS.HideRecipes();
+            EventGroups.RECIPE_VIEWER.post("hideRecipes", event);
+            IRecipeManager manager = runtime.getRecipeManager();
+            List<IRecipeCategory<?>> categories = manager.createRecipeCategoryLookup().includeHidden().get().toList();
+            for (Map.Entry<String, List<String>> entry : event.byCategory().entrySet()) {
+                Set<String> wanted = new LinkedHashSet<>(entry.getValue());
+                for (IRecipeCategory<?> category : categories) {
+                    if (category.getRecipeType().getUid().toString().equals(entry.getKey())) {
+                        hideMatchingRecipes(manager, category, wanted);
+                    }
+                }
+                wanted.forEach(id -> LOGGER.warn("RecipeViewerEvents.hideRecipes: no recipe '{}' in '{}'", id, entry.getKey()));
+            }
+        }
+    }
+
+    
+    private static <T> void hideMatchingRecipes(IRecipeManager manager, IRecipeCategory<T> category, Set<String> wanted) {
+        List<T> toHide = new ArrayList<>();
+        manager.createRecipeLookup(category.getRecipeType()).includeHidden().get().forEach(recipe -> {
+            var id = category.getIdentifier(recipe);
+            if (id != null && wanted.remove(id.toString())) {
+                toHide.add(recipe);
+            }
+        });
+        if (!toHide.isEmpty()) {
+            manager.hideRecipes(category.getRecipeType(), toHide);
         }
     }
 

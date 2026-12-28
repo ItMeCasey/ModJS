@@ -52,6 +52,10 @@ public final class ModJSNetwork {
             com.itmecasey.modjs.client.ClientBridge.openLibraryScreen();
             return;
         }
+        if ("modjs:sync_machine_recipes".equals(message.channel())) {
+            com.itmecasey.modjs.recipe.MachineRecipeViewer.applySyncJson(message.json());
+            return;
+        }
         NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), null));
     }
 
