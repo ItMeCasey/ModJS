@@ -59,40 +59,93 @@ public final class RecipeFilter {
         Object id = JsonUtil.property(value, "id");
         String singleExactId = null;
         if (id != null) {
-            String wanted = JsonUtil.asString(id);
-            if (wanted != null) {
-                String normalized = wanted.contains(":") ? wanted : "minecraft:" + wanted;
-                singleExactId = normalized;
-                all.add(t -> t.id().equals(normalized));
+            List<String> wantedIds = new ArrayList<>();
+            for (Object entry : RecipeJson.asList(id)) {
+                String wanted = JsonUtil.asString(entry);
+                if (wanted == null || wanted.isBlank()) {
+                    throw new IllegalArgumentException("Expected a recipe id string for 'id', got " + entry);
+                }
+                wantedIds.add(wanted.contains(":") ? wanted : "minecraft:" + wanted);
+            }
+            if (wantedIds.isEmpty()) {
+                throw new IllegalArgumentException("Empty 'id' list in recipe filter");
+            }
+            if (wantedIds.size() == 1) {
+                singleExactId = wantedIds.get(0);
+            }
+            java.util.Set<String> idSet = java.util.Set.copyOf(wantedIds);
+            all.add(t -> idSet.contains(t.id()));
+        }
+        Object modRaw = JsonUtil.property(value, "mod");
+        if (modRaw != null) {
+            List<String> prefixes = new ArrayList<>();
+            for (Object entry : RecipeJson.asList(modRaw)) {
+                String m = JsonUtil.asString(entry);
+                if (m != null && !m.isBlank()) {
+                    prefixes.add(m + ":");
+                }
+            }
+            if (!prefixes.isEmpty()) {
+                all.add(t -> prefixes.stream().anyMatch(p -> t.id().startsWith(p)));
             }
         }
-        String mod = JsonUtil.asString(JsonUtil.property(value, "mod"));
-        if (mod != null) {
-            all.add(t -> t.id().startsWith(mod + ":"));
+        Object typeRaw = JsonUtil.property(value, "type");
+        if (typeRaw != null) {
+            java.util.Set<String> types = new java.util.HashSet<>();
+            for (Object entry : RecipeJson.asList(typeRaw)) {
+                String tp = JsonUtil.asString(entry);
+                if (tp != null && !tp.isBlank()) {
+                    types.add(tp.contains(":") ? tp : "minecraft:" + tp);
+                }
+            }
+            if (!types.isEmpty()) {
+                all.add(t -> types.contains(string(t.json(), "type")));
+            }
         }
-        String type = JsonUtil.asString(JsonUtil.property(value, "type"));
-        if (type != null) {
-            String full = type.contains(":") ? type : "minecraft:" + type;
-            all.add(t -> full.equals(string(t.json(), "type")));
-        }
-        String group = JsonUtil.asString(JsonUtil.property(value, "group"));
-        if (group != null) {
-            all.add(t -> group.equals(string(t.json(), "group")));
+        Object groupRaw = JsonUtil.property(value, "group");
+        if (groupRaw != null) {
+            java.util.Set<String> groups = new java.util.HashSet<>();
+            for (Object entry : RecipeJson.asList(groupRaw)) {
+                String g = JsonUtil.asString(entry);
+                if (g != null && !g.isBlank()) {
+                    groups.add(g);
+                }
+            }
+            if (!groups.isEmpty()) {
+                all.add(t -> groups.contains(string(t.json(), "group")));
+            }
         }
         Object output = JsonUtil.property(value, "output");
         if (output != null) {
-            String wanted = outputId(output);
-            all.add(t -> wanted.equals(resultId(t.json())) || (MachineRecipeJson.isCustom(t.json()) && MachineRecipeJson.outputIds(t.json()).contains(wanted)));
+            java.util.Set<String> wantedOutputs = new java.util.HashSet<>();
+            for (Object entry : RecipeJson.asList(output)) {
+                wantedOutputs.add(outputId(entry));
+            }
+            if (!wantedOutputs.isEmpty()) {
+                all.add(t -> wantedOutputs.contains(resultId(t.json()))
+                    || (MachineRecipeJson.isCustom(t.json()) && MachineRecipeJson.outputIds(t.json()).stream().anyMatch(wantedOutputs::contains)));
+            }
         }
         Object input = JsonUtil.property(value, "input");
         if (input != null) {
-            List<Object> options = RecipeJson.asList(input);
-            String first = options.isEmpty() ? null : JsonUtil.asString(options.get(0));
-            if (first == null) {
-                throw new IllegalArgumentException("Expected an item id or #tag for 'input', got " + input);
+            List<String> wantedInputs = new ArrayList<>();
+            for (Object entry : RecipeJson.asList(input)) {
+                String textIn = JsonUtil.asString(entry);
+                if (textIn == null) {
+                    throw new IllegalArgumentException("Expected an item id or #tag for 'input', got " + entry);
+                }
+                wantedInputs.add(textIn.startsWith("#") ? textIn : com.itmecasey.modjs.item.ItemRef.of(textIn).id());
             }
-            String wanted = first.startsWith("#") ? first : com.itmecasey.modjs.item.ItemRef.of(first).id();
-            all.add(t -> MachineRecipeJson.isCustom(t.json()) ? MachineRecipeJson.inputTokens(t.json()).contains(wanted) : containsIngredient(t.json(), wanted));
+            if (wantedInputs.isEmpty()) {
+                throw new IllegalArgumentException("Empty 'input' list in recipe filter");
+            }
+            all.add(t -> {
+                if (MachineRecipeJson.isCustom(t.json())) {
+                    List<String> tokens = MachineRecipeJson.inputTokens(t.json());
+                    return wantedInputs.stream().anyMatch(tokens::contains);
+                }
+                return wantedInputs.stream().anyMatch(w -> containsIngredient(t.json(), w));
+            });
         }
         Object not = JsonUtil.property(value, "not");
         if (not != null) {
