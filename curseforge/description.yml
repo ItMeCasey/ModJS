@@ -1,7 +1,7 @@
 folder: ModJS
 name: ModJS
 discord: https://discord.gg/zHU4EbpvNU
-summary: 'Script Minecraft in JavaScript: items, blocks, recipes, dimensions, HUDs and menus from plain text files.'
+summary: 'Script Minecraft in JavaScript: items, blocks, entities, recipes, custom machine pages, dimensions, HUDs and menus from plain text files.'
 intro: 'Drop `.js` files in a `modjs/` folder and the game runs them. No Java, no build step. If you know KubeJS, you already know the
   layout.
 
@@ -16,29 +16,35 @@ intro: 'Drop `.js` files in a `modjs/` folder and the game runs them. No Java, n
 sections:
 - header: features
   title: Features
-  text: '- **Content:** items, fluids and blocks with real inventories and screens.
+  text: '- **Custom content:** items, fluids, tools, armor, creative tabs, mob effects, enchantments, entities and blocks with real inventories, tick handlers and screens.
 
-    - **Recipes, tags, loot and world generation.**
+    - **Recipes, tags, loot & world generation:** add, remove and rewrite recipes, define custom machine recipe types, or add in-world crafting (item-on-block, water, anvil, lightning, random tick and block break).
 
-    - **Gameplay events** you can react to, cancel or rewrite.
+    - **Custom recipe viewer pages:** script-registered machine recipes render as full graphical categories with real input/output slots inside JEI, REI, EMI and BEI.
 
-    - **Dimensions,** including ones created while the server runs.
+    - **Gameplay events:** react to, cancel or rewrite block, item, player, entity, chat and server events.
 
-    - **HUDs, world overlays and custom menus,** up to the title screen.
+    - **Dimensions:** define dimensions in scripts or create and remove them while the server runs.
 
-    - **Script Library:** turn ready-made features on and off in game, such as a vein miner or waypoints.
+    - **HUDs, world overlays & custom menus:** draw progress bars, text, item icons and textures in-world or on screen, and customize the title and pause screens.
 
-    - **Unify:** one tin ingot instead of three.'
+    - **Script Library:** browse, enable, update and configure 25 bundled versioned packs in game—including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Personal Waypoints* and *Right-Click Harvest*—or drop in your own `.zip` packs.
+
+    - **Unify:** pick one canonical ingot, ore, dust or fluid across mods automatically.
+
+    - **Built-in dev tools & editor support:** in-game Script Inspector UI, event profiler, pack test runner, recipe removal snippet dumper, pack exporter, live client script reload, generated TypeScript typings (`modjs.d.ts` and `generated_ids.d.ts`), and a bundled VS Code extension.'
 - header: compat
   title: Compatibility
-  text: '- Show Me What This Is and Jade
+  text: '- Show Me What This Is and Jade (`InfoEvents`)
 
-    - JEI, EMI, REI and BEI'
+    - JEI, REI, EMI and BEI (`RecipeViewerEvents`: hide items, hide recipes, hide categories, add information, group items, and custom machine recipe pages)'
 faq:
 - - Is it KubeJS?
-  - No. It shares KubeJS's structure, so scripts translate with few changes, but it is its own mod.
+  - No. It shares KubeJS's folder layout and style so scripts translate with few changes, but it is its own mod with its own engine.
 - - Can I add a new mob?
-  - Not yet.
+  - Yes. Register custom entities with models, animations, AI goals and spawning rules in startup scripts.
+- - How do I edit scripts with autocomplete?
+  - ModJS writes TypeScript definitions to `modjs/probe/` and bundles a VS Code extension in `modjs/vscode/` automatically on launch.
 - - Can I use it in my modpack?
   - Yes.
 series: ItMeCasey

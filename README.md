@@ -2,7 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHU4EbpvNU)
 
-KubeJS-style scripting for NeoForge, Forge and Fabric, powered by Rhino. Supports Minecraft 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 on all three loaders.
+KubeJS-style scripting for NeoForge, Forge and Fabric, powered by Rhino 1.7.15.1. Supports Minecraft 26.4 (including 26.4.1), 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 across 17 builds.
 
 ## Layout
 
@@ -43,9 +43,18 @@ bars and textures in the world over a block, with distance and visibility cullin
 with a different texture on every face, real slots, a tick handler, saved and synced data, and a screen with bars and buttons
 (`examples/world-overlay`). On Forge 1.21.1 the scripted title screen is swapped in
 by ModJS itself, because Forge 52.1.21 never delivers its screen-opening event.
-Examples: `examples/client/client_scripts`. JEI, EMI and REI adapters support item hiding,
-information pages and category hiding where each viewer supports the target loader and version;
-see the [viewer matrix](docs/REFERENCE.md#recipe-viewers-jei-emi-and-rei).
+Examples: `examples/client/client_scripts`.
+
+JEI (13 builds), REI (10 builds), EMI (4 builds) and BEI (every build via reflection) support item hiding (`hideItems`),
+recipe hiding (`hideRecipes`), information pages (`addInformation`), category hiding (`hideCategories`), and **native graphical
+custom-slot recipe categories** for script-registered `recipe_type` recipes (with BEI also supporting `groupItems`).
+See the [wiki](https://itmecasey.com/wiki/modjs/recipe-viewers/) for the full matrix.
+
+## Helpers and developer tools
+
+- **Cross-version globals:** `Color`, `Fluid`, and `BlockStatePredicate` alongside `Item`, `Ingredient`, `Text`, and `Utils`.
+- **In-game dev commands:** `/modjs ui` (scrollable Script Inspector), `/modjs recipes [query]`, `/modjs profile on|off|report|reset`, `/modjs types` (generates `modjs/generated_ids.d.ts` union types), `/modjs dump recipes <modid>` (exports removal snippets), `/modjs test` (runs `modjs/tests/*.js`), `/modjs export <name>` (zips a shareable pack), and `/modjs reload client`.
+- **Recipe diagnostics:** unmatched `event.remove(...)` calls warn with close-match suggestions.
 
 ## Scripts and Minecraft classes
 
