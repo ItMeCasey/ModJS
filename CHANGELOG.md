@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24
+
+- Added: native graphical custom-slot recipe categories for script-registered `recipe_type` recipes in JEI (all 13 builds), REI (all 10 builds, with 26.x `Display` overrides), and EMI (all 4 builds, with readable `getName()` titles).
+- Fixed (1.20.1): use `new ResourceLocation(...)` instead of `fromNamespaceAndPath` in custom recipe category plugins.
+
 ## 2026.12.23
 
 - Added: script profiler (`/modjs profile [on|off|report|reset]`) with zero overhead when disabled.
