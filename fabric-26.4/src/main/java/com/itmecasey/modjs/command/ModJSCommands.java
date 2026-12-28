@@ -180,7 +180,7 @@ public final class ModJSCommands {
             c.getSource().sendFailure(Component.literal("Run /modjs reload client as a player.")); return 0;
         })));
 
-        root.then(Commands.literal("dump").requires(admin).then(Commands.literal("recipes")
+        root.then(Commands.literal("dump").then(Commands.literal("recipes").requires(admin)
             .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, String>argument("modid", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .executes(c -> {
                     String modId = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "modid");

@@ -35,8 +35,10 @@ public final class ModJSReiPlugin implements REIClientPlugin {
                 }
                 String catId = category.getCategoryIdentifier().getIdentifier().toString();
                 String vanillaCatId = catId.replace("minecraft:plugins/", "minecraft:");
-                var ids = hiddenRecipes.getOrDefault(catId, hiddenRecipes.get(vanillaCatId));
-                if (ids != null && ids.contains(loc.get().toString())) {
+                String rId = loc.get().toString();
+                var ids = hiddenRecipes.get(catId);
+                var vanillaIds = hiddenRecipes.get(vanillaCatId);
+                if ((ids != null && ids.contains(rId)) || (vanillaIds != null && vanillaIds.contains(rId))) {
                     return EventResult.interruptFalse();
                 }
                 return EventResult.pass();
