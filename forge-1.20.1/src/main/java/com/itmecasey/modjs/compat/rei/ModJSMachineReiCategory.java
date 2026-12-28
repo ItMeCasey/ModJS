@@ -29,12 +29,17 @@ public final class ModJSMachineReiCategory implements DisplayCategory<ModJSMachi
     public ModJSMachineReiCategory(String typeId, List<MachineRecipe> sampleRecipes) {
         ResourceLocation id = ResourceLocation.tryParse(typeId);
         if (id == null) {
-            id = new ResourceLocation("modjs", "custom_machine");
+            id = ResourceLocation.tryParse("modjs:custom_machine");
         }
         this.categoryId = CategoryIdentifier.of(id);
         this.title = Component.literal(MachineRecipeViewer.displayName(typeId));
         ItemStack iconStack = new ItemStack(Items.CRAFTING_TABLE);
-        if (sampleRecipes != null) {
+        String customIcon = MachineRecipeViewer.icon(typeId);
+        ResourceLocation customIconId = customIcon != null ? ResourceLocation.tryParse(customIcon) : null;
+        Item customIconItem = customIconId != null ? BuiltInRegistries.ITEM.getOptional(customIconId).orElse(null) : null;
+        if (customIconItem != null) {
+            iconStack = new ItemStack(customIconItem);
+        } else if (sampleRecipes != null) {
             for (MachineRecipe r : sampleRecipes) {
                 if (!r.results().isEmpty()) {
                     ResourceLocation outId = ResourceLocation.tryParse(r.results().get(0).id());

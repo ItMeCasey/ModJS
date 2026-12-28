@@ -44,10 +44,23 @@ public final class MachineRecipeViewer {
         return grouped;
     }
 
-    /** Converts a type ID like {@code modjs:ore_crushing} into a readable category title like {@code Ore Crushing}. */
+    /** Returns the custom item id configured via {@code .icon(...)} for this type, or {@code null}. */
+    public static String icon(String typeId) {
+        if (typeId == null || typeId.isBlank()) {
+            return null;
+        }
+        RecipeTypeBuilderJS type = RegistryManager.recipeType(typeId);
+        return type != null ? type.icon() : null;
+    }
+
+    /** Returns the custom title configured via {@code .displayName(...)}, or formats the type ID cleanly. */
     public static String displayName(String typeId) {
         if (typeId == null || typeId.isBlank()) {
             return "Custom Recipe";
+        }
+        RecipeTypeBuilderJS type = RegistryManager.recipeType(typeId);
+        if (type != null && type.displayName() != null && !type.displayName().isBlank()) {
+            return type.displayName();
         }
         int colon = typeId.indexOf(':');
         String path = colon >= 0 ? typeId.substring(colon + 1) : typeId;

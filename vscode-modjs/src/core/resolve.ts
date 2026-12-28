@@ -52,7 +52,7 @@ export function resolveTarget(ctx: CallContext | undefined, before: string): Tar
     return target({ tagRegistryNames: true, label: 'tag registry' });
   }
   if (callee === 'StartupEvents.registry' && argIndex === 0) {
-    return target({ registryNames: ['item', 'block', 'creative_tab', 'fluid'], label: 'registry' });
+    return target({ registryNames: ['item', 'block', 'creative_tab', 'fluid', 'recipe_type'], label: 'registry' });
   }
   if ((method === 'add' || method === 'remove' || method === 'removeAll') && owner !== '' && !owner.includes('.')) {
     const tags = lastMatch(before, /ServerEvents\.tags\(\s*(['"])([^'"]+)\1/g);
@@ -98,8 +98,11 @@ export function resolveTarget(ctx: CallContext | undefined, before: string): Tar
     }
     return ITEMS_AND_TAGS();
   }
-  if (method === 'custom' && property === 'type') {
+  if (method === 'custom' && (property === 'type' || (property === '' && argIndex === 0))) {
     return target({ registries: ['recipe_type'], label: 'recipe type' });
+  }
+  if (method === 'hide' && before.includes('RecipeViewerEvents.hideRecipes')) {
+    return target({ recipes: true, label: 'recipe' });
   }
   if ((owner === 'Item' || owner === 'Ingredient') && method === 'of' && argIndex === 0) {
     return owner === 'Item' ? ITEMS() : ITEMS_AND_TAGS();

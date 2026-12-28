@@ -44,7 +44,11 @@ public final class ModJSMachineCategory implements IRecipeCategory<MachineRecipe
         this.recipeType = IRecipeType.create(uid, MachineRecipe.class);
         this.title = Component.literal(MachineRecipeViewer.displayName(typeId));
         ItemStack iconStack = new ItemStack(Items.CRAFTING_TABLE);
-        if (sampleRecipes != null) {
+        String customIcon = MachineRecipeViewer.icon(typeId);
+        Item customIconItem = customIcon != null ? resolveSingle(customIcon) : null;
+        if (customIconItem != null) {
+            iconStack = new ItemStack(customIconItem);
+        } else if (sampleRecipes != null) {
             for (MachineRecipe r : sampleRecipes) {
                 if (!r.results().isEmpty()) {
                     Item item = resolveSingle(r.results().get(0).id());

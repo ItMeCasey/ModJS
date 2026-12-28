@@ -12,6 +12,8 @@ public final class RecipeTypeBuilderJS {
     private final String namespace;
     private int maxInputs;
     private int maxOutputs;
+    private String displayName;
+    private String icon;
 
     RecipeTypeBuilderJS(String rawId) {
         RegistryNames.Id parsed = RegistryNames.parse(rawId);
@@ -53,6 +55,28 @@ public final class RecipeTypeBuilderJS {
     /** Recipes of this type may have at most this many ingredients (1 to 256); longer ones are rejected when they load. */
     public RecipeTypeBuilderJS maxInputs(int count) {
         this.maxInputs = limit(count, "maxInputs");
+        return this;
+    }
+
+    /** Optional custom display title shown in recipe viewer categories (JEI, REI, EMI, BEI). */
+    public String displayName() {
+        return displayName;
+    }
+
+    /** Optional custom item id used as the icon for recipe viewer categories (JEI, REI, EMI, BEI). */
+    public String icon() {
+        return icon;
+    }
+
+    /** Sets a custom category title shown in recipe viewers instead of the auto-formatted type id. */
+    public RecipeTypeBuilderJS displayName(String name) {
+        this.displayName = (name == null || name.isBlank()) ? null : name.trim();
+        return this;
+    }
+
+    /** Sets a custom item id used as the category tab icon in recipe viewers. */
+    public RecipeTypeBuilderJS icon(String itemId) {
+        this.icon = (itemId == null || itemId.isBlank()) ? null : itemId.trim();
         return this;
     }
 
