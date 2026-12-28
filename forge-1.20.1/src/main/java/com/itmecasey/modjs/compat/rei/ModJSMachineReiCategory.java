@@ -29,7 +29,7 @@ public final class ModJSMachineReiCategory implements DisplayCategory<ModJSMachi
     public ModJSMachineReiCategory(String typeId, List<MachineRecipe> sampleRecipes) {
         ResourceLocation id = ResourceLocation.tryParse(typeId);
         if (id == null) {
-            id = ResourceLocation.tryParse("modjs:custom_machine");
+            id = com.itmecasey.modjs.compat.ResourceIds.of("modjs", "custom_machine");
         }
         this.categoryId = CategoryIdentifier.of(id);
         this.title = Component.literal(MachineRecipeViewer.displayName(typeId));

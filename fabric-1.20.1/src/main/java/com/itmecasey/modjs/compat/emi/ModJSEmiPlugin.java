@@ -43,6 +43,7 @@ public final class ModJSEmiPlugin implements EmiPlugin {
                 return;
             }
             dev.emi.emi.api.stack.EmiStack icon = dev.emi.emi.api.stack.EmiStack.of(net.minecraft.world.item.Items.CRAFTING_TABLE);
+            boolean hasCustomIcon = false;
             String customIcon = com.itmecasey.modjs.recipe.MachineRecipeViewer.icon(typeId);
             if (customIcon != null) {
                 var cId = ResourceLocation.tryParse(customIcon);
@@ -50,10 +51,11 @@ public final class ModJSEmiPlugin implements EmiPlugin {
                     var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(cId).orElse(null);
                     if (item != null) {
                         icon = dev.emi.emi.api.stack.EmiStack.of(item);
+                        hasCustomIcon = true;
                     }
                 }
             }
-            if (customIcon == null) for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
+            if (!hasCustomIcon) for (com.itmecasey.modjs.recipe.MachineRecipe r : recipes) {
                 if (!r.results().isEmpty()) {
                     ResourceLocation outId = ResourceLocation.tryParse(r.results().get(0).id());
                     if (outId != null) {
