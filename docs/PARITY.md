@@ -94,8 +94,9 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 ## Recipes
 
 shaped, shapeless, smelting, blasting, smoking, campfireCooking, stonecutting, smithing, custom JSON, remove,
-replaceInput, replaceOutput: yes. Filters support `id`, `mod`, `type`, `group`, `output`, `input`, `not`, `or`.
-Mod-specific recipe schemas (for example Create): no.
+replaceInput, replaceOutput: yes. Filters support `id`, `mod`, `type`, `group`, `output`, `input`, `not`, `or` (including array values).
+Unmatched `remove`, `replaceInput` and `replaceOutput` filters log warnings with close-match suggestions.
+Lightweight dependency-free `event.modded(modId)` helpers are included for `create` (`crushing`, `milling`, `pressing`, `mixing`, `cutting`), `mekanism` (`crushing`, `enriching`), `thermal` (`pulverizer`, `smelter`), and `farmersdelight` (`cutting`).
 
 ## Global scope
 
@@ -119,5 +120,5 @@ Mod-specific recipe schemas (for example Create): no.
 - **Entity types:** supported through one generic scripted mob (see `docs/REFERENCE.md`, Entities): a preset or scripted AI, attributes, a game model or a Blockbench (Bedrock) model with animations, flying and swimming movement, and natural spawning. Custom entity classes written in Java are not part of it.
 - **Block detectors** (`detectorChanged`, `detectorPowered`, `detectorUnpowered`): they belong to a KubeJS-only detector block. Use a normal block with `BlockEvents` or a container block.
 - **`specialRecipeSerializers`:** bespoke Java recipe serializers remain outside scripts; use `StartupEvents.registry('recipe_type', ...)` for data-driven custom machine recipe types (with native JEI/REI/EMI/BEI categories).
-- **Create and other mod recipe schemas:** their JSON formats change between mod versions and cannot be checked here. Use `event.custom({...})` with the mod's own JSON.
+- **Other mod recipe schemas:** `event.modded(...)` provides dependency-free JSON helpers for `create`, `mekanism`, `thermal`, and `farmersdelight`. For any other mod's recipe type, use `event.custom({...})` with that mod's own JSON.
 - **Bucket unification, custom-code ores, custom-code structures:** see the unification section of the reference.

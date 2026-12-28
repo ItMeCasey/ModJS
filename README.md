@@ -2,7 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHU4EbpvNU)
 
-KubeJS-style scripting for NeoForge, Forge and Fabric, powered by Rhino 1.7.15.1. Supports Minecraft 26.4 (including 26.4.1), 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 across 17 builds.
+KubeJS-style scripting for NeoForge, Forge and Fabric, powered by Rhino 1.9.3. Supports Minecraft 26.4 (including 26.4.1), 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 across 17 builds.
 
 ## Layout
 
@@ -54,7 +54,7 @@ See the [wiki](https://itmecasey.com/wiki/modjs/recipe-viewers/) for the full ma
 
 - **Cross-version globals:** `Color`, `Fluid`, and `BlockStatePredicate` alongside `Item`, `Ingredient`, `Text`, and `Utils`.
 - **In-game dev commands:** `/modjs ui` (scrollable Script Inspector), `/modjs recipes [query]`, `/modjs profile on|off|report|reset`, `/modjs types` (generates `modjs/generated_ids.d.ts` union types), `/modjs dump recipes <modid>` (exports removal snippets), `/modjs test` (runs `modjs/tests/*.js`), `/modjs export <name>` (zips a shareable pack), and `/modjs reload client`.
-- **Recipe diagnostics:** unmatched `event.remove(...)` calls warn with close-match suggestions.
+- **Recipe helpers & diagnostics:** dependency-free `event.modded('create' | 'mekanism' | 'thermal' | 'farmersdelight')` builders, array values in recipe filters, and unmatched `event.remove(...)` / `replaceInput` / `replaceOutput` warnings with close-match suggestions.
 
 ## Scripts and Minecraft classes
 

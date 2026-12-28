@@ -14,14 +14,14 @@ ServerEvents.recipes(event => event.shaped('modjs:ruby', ['DD', 'DD'], { D: 'min
 ![Features](https://raw.githubusercontent.com/ItMeCasey/ModJS/main/branding/banners/h_features.png)
 
 - **Custom content:** items, fluids, tools, armor, creative tabs, mob effects, enchantments, entities and blocks with real inventories, tick handlers and screens.
-- **Recipes, tags, loot & world generation:** add, remove and rewrite recipes, define custom machine recipe types, or add in-world crafting (item-on-block, water, anvil, lightning, random tick and block break).
+- **Recipes, tags, loot & world generation:** add, remove and rewrite recipes, use built-in `event.modded(...)` helpers for Create, Mekanism, Thermal and Farmer's Delight, define custom machine recipe types, or add in-world crafting (item-on-block, water, anvil, lightning, random tick and block break). Unmatched removals and replacements warn you automatically.
 - **Custom recipe viewer pages:** script-registered machine recipes render as full graphical categories with real input/output slots inside JEI, REI, EMI and BEI.
 - **Gameplay events:** react to, cancel or rewrite block, item, player, entity, chat and server events.
 - **Dimensions:** define dimensions in scripts or create and remove them while the server runs.
 - **HUDs, world overlays & custom menus:** draw progress bars, text, item icons and textures in-world or on screen, and customize the title and pause screens.
 - **Script Library:** browse, enable, update and configure 25 bundled versioned packs in game—including *InGame Info HUD*, *Vein Miner*, *Light Level Overlay*, *Personal Waypoints* and *Right-Click Harvest*—or drop in your own `.zip` packs.
 - **Unify:** pick one canonical ingot, ore, dust or fluid across mods automatically.
-- **Built-in dev tools & editor support:** in-game Script Inspector UI, event profiler, pack test runner, recipe removal snippet dumper, pack exporter, live client script reload, generated TypeScript typings (`modjs.d.ts` and `generated_ids.d.ts`), and a bundled VS Code extension.
+- **Built-in dev tools & editor support:** powered by Rhino 1.9.3, with an in-game Script Inspector UI, event profiler, pack test runner, recipe removal snippet dumper, pack exporter, live client script reload, generated TypeScript typings (`modjs.d.ts` and `generated_ids.d.ts`), and a VS Code extension.
 
 ![Compatibility](https://raw.githubusercontent.com/ItMeCasey/ModJS/main/branding/banners/h_compat.png)
 
