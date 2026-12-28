@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.22
+
+- Added: `Color`, `Fluid` (with JS-accessible `FluidDescriptor` fields and JSON serialization), and `BlockStatePredicate` global helpers on all 17 builds, with `modjs.d.ts` typings.
+- Added: recipe discovery command `/modjs recipes [query]` and unmatched removal warnings with output/substring suggestions when a literal ID or `{ id: '...' }` removal matches 0 recipes.
+- Added: automatic viewer pages for custom machine recipe types (`MachineRecipeViewer`), synced to clients on reload and player login (`modjs:sync_machine_recipes`).
+- Added: `RecipeViewerEvents.hideRecipes` wired into JEI on all 13 JEI-enabled builds (and `ViewerItems.hiddenRecipes()` for optional viewer adapters); replaced deprecated `getRegistryName` with `getIdentifier` on 26.x JEI plugins.
+- Added: graphical Script Inspector screen (`ScriptInspectorScreen`) for `/modjs ui` across all 17 builds (scrollable, client status, Reload button).
+- Updated: `org.mozilla:rhino` from `1.7.15` to `1.7.15.1` (CVE-2025-66453) across all 17 builds.
+- Fixed (Fabric 26.3 & 26.4): removed duplicate `FabricBiomeModifiers.capture` call and added a `bySyncedSerializer` non-null self-test check.
+
 ## 2026.12.21
 
 - Fixed (Fabric 26.3 & 26.4): modifying or removing recipes crashed on world join (`NullPointerException` because `bySyncedSerializer` was `null`) when other mods registered synced recipe serializers, such as Farmer's Delight Refabricated (#10).
