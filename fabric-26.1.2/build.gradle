@@ -102,6 +102,7 @@ dependencies {
     compileOnly "mezz.jei:jei-26.1.2-fabric-api:29.47.0.111"
     if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.1.2-fabric:29.47.0.111" }
     compileOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.1.819"
+    compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
     compileOnly "dev.architectury:architectury-fabric:20.0.6"
     if (project.hasProperty('reiTour')) {
         runtimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:26.1.819"
