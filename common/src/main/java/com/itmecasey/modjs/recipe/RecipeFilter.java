@@ -57,10 +57,13 @@ public final class RecipeFilter {
         }
         List<Predicate<Target>> all = new ArrayList<>();
         Object id = JsonUtil.property(value, "id");
+        String singleExactId = null;
         if (id != null) {
             String wanted = JsonUtil.asString(id);
             if (wanted != null) {
-                all.add(t -> t.id().equals(wanted.contains(":") ? wanted : "minecraft:" + wanted));
+                String normalized = wanted.contains(":") ? wanted : "minecraft:" + wanted;
+                singleExactId = normalized;
+                all.add(t -> t.id().equals(normalized));
             }
         }
         String mod = JsonUtil.asString(JsonUtil.property(value, "mod"));
@@ -104,7 +107,7 @@ public final class RecipeFilter {
         if (all.isEmpty()) {
             throw new IllegalArgumentException("Empty recipe filter");
         }
-        return new RecipeFilter(target -> all.stream().allMatch(p -> p.test(target)));
+        return new RecipeFilter(target -> all.stream().allMatch(p -> p.test(target)), all.size() == 1 ? singleExactId : null);
     }
 
     private static String outputId(Object output) {

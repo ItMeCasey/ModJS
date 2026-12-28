@@ -89,6 +89,11 @@ public final class RecipeReloadHook {
             RecipeChanges changes = RecipeChanges.current();
             com.itmecasey.modjs.unify.Unifier unifier = com.itmecasey.modjs.unify.UnifyReload.prepare(resources);
             if (changes.isEmpty() && !unifier.active()) {
+                Map<String, JsonObject> idleSources = new java.util.LinkedHashMap<>();
+                for (Map.Entry<ResourceLocation, JsonObject> entry : readSources(resources).entrySet()) {
+                    idleSources.put(entry.getKey().toString(), entry.getValue());
+                }
+                cachedSources = java.util.Collections.unmodifiableMap(idleSources);
                 EventGroups.SERVER.post("afterRecipes", new EventJS());
                 return;
             }
@@ -142,7 +147,7 @@ public final class RecipeReloadHook {
             for (String missingId : changes.unmatchedRemovalIds()) {
                 List<String> suggestions = RecipeDiscovery.suggest(missingId, stringSources, 5);
                 if (suggestions.isEmpty()) {
-                    LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}' (try event.remove({{ output: '...' }}) or /modjs recipes)", missingId);
+                    LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}' (try event.remove({ output: '...' }) or /modjs recipes)", missingId);
                 } else {
                     LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}'. Did you mean: {}", missingId, String.join(", ", suggestions));
                 }

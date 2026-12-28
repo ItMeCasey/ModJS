@@ -40,7 +40,7 @@ public final class ModJSJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        if (!EventGroups.RECIPE_VIEWER.hasHandlers("addInformation")) {
+        if (!EventGroups.RECIPE_VIEWER.hasHandlers("addInformation") && com.itmecasey.modjs.recipe.MachineRecipeViewer.recipes().isEmpty()) {
             return;
         }
         RecipeViewerEventJS.AddInformation event = new RecipeViewerEventJS.AddInformation();

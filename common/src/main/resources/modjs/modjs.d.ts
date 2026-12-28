@@ -1449,3 +1449,11 @@ declare const BlockStatePredicate: {
   any(): BlockStateMatcher;
   none(): BlockStateMatcher;
 };
+
+declare const RecipeViewerEvents: {
+  hideItems(handler: (event: { hide(...items: string[]): void }) => void): void;
+  hideCategories(handler: (event: { hide(...categories: string[]): void }) => void): void;
+  hideRecipes(handler: (event: { hide(categoryId: string, ...recipeIds: string[]): void }) => void): void;
+  addInformation(handler: (event: { add(items: string, ...paragraphs: string[]): void }) => void): void;
+  groupItems(handler: (event: { group(name: string, items: string | string[], options?: { icon?: string }): void }) => void): void;
+};

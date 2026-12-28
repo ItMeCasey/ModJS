@@ -27,12 +27,12 @@ class CommonHelpersTest {
     void fluidBuildsDescriptors() {
         FluidBinding fluid = new FluidBinding();
         var water = fluid.of("water");
-        assertEquals("minecraft:water", water.get("fluid").getAsString());
-        assertEquals(1000, water.get("amount").getAsInt());
+        assertEquals("minecraft:water", water.fluid);
+        assertEquals(1000, water.amount);
 
         var lava = fluid.tag("#c:lava", 250);
-        assertEquals("c:lava", lava.get("tag").getAsString());
-        assertEquals(250, lava.get("amount").getAsInt());
+        assertEquals("c:lava", lava.tag);
+        assertEquals(250, lava.amount);
         assertThrows(IllegalArgumentException.class, () -> fluid.of("water", 0));
     }
 
