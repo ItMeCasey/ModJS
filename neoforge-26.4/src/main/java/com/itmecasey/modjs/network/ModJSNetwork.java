@@ -54,6 +54,10 @@ public final class ModJSNetwork {
             context.enqueueWork(() -> com.itmecasey.modjs.recipe.MachineRecipeViewer.applySyncJson(message.json()));
             return;
         }
+        if ("modjs:open_inspector".equals(message.channel()) && sender == null) {
+            context.enqueueWork(() -> com.itmecasey.modjs.client.ClientBridge.openInspectorScreen(message.json()));
+            return;
+        }
         NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
     }
 

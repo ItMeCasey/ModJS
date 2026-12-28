@@ -149,4 +149,10 @@ public final class ClientBridge {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         mc.execute(() -> mc.setScreen(new ScriptLibraryScreen(mc.screen)));
     }
+
+    /** Opens the ModJS Script Inspector screen on the client thread. */
+    public static void openInspectorScreen(String serverLinesJson) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> mc.setScreen(new ScriptInspectorScreen(mc.screen, serverLinesJson)));
+    }
 }

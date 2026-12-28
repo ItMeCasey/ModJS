@@ -134,6 +134,10 @@ public final class ModJSCommands {
         root.then(Commands.literal("ui").requires(admin).executes(context -> {
             CommandSourceStack source = context.getSource();
             java.util.List<String> lines = com.itmecasey.modjs.script.ScriptInspector.capture().lines();
+            if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                com.itmecasey.modjs.network.ModJSNetwork.sendToPlayer(player, "modjs:open_inspector", lines);
+                return 1;
+            }
             for (String line : lines) {
                 source.sendSuccess(() -> Component.literal(line), false);
             }
