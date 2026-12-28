@@ -33,6 +33,12 @@ public final class ViewerItems {
         EventGroups.RECIPE_VIEWER.post("hideCategories", event);
         return new LinkedHashSet<>(event.ids());
     }
+
+    public static Map<String, List<String>> hiddenRecipes() {
+        RecipeViewerEventJS.HideRecipes event = new RecipeViewerEventJS.HideRecipes();
+        EventGroups.RECIPE_VIEWER.post("hideRecipes", event);
+        return event.byCategory();
+    }
     /** Items for an id, a {@code #tag}, or an {@code @mod} selector. */
     public static List<Item> resolve(String selector) {
         List<Item> out = new ArrayList<>();
