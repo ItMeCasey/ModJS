@@ -5,8 +5,9 @@ event and it either passed an in-game check or is the same bridge as one that di
 and registers but nobody has triggered it in a running game; `no` means not implemented.
 
 How things were checked: server-side data (recipes, tags, loot, worldgen files and registry) and the event bridges listed in
-the self test ran in a real Forge game-test server. Real-client tours now cover gameplay events, networking, scripted
-screens, generated assets and run-time dimensions on all ten builds; individual rows retain any limits.
+the self test ran in headless game-test servers across **17 builds** (Forge, NeoForge and Fabric for 26.4, 26.3, 26.2, 26.1.2,
+and 1.21.1; Forge and Fabric for 1.20.1, where the Forge jar also loads on NeoForge 1.20.1). Real-client tours cover gameplay
+events, networking, scripted screens, generated assets, run-time dimensions and recipe viewer adapters.
 
 See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to provide.
 
@@ -16,7 +17,8 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 |---|---|
 | `startup_scripts`, `server_scripts`, `client_scripts` | yes (`modjs/` in the game folder) |
 | `assets`, `data` (resource and data pack folders) | yes, copied into the generated packs |
-| `config`, `exported` | no |
+| `config`, `exported` | yes (`config/` via `Config`, `exported/` via `/modjs export` and `/modjs dump recipes`) |
+| `tests`, `library` (ModJS additions) | yes (`tests/` via `/modjs test`, `library/` via `/modjs library` with 25 bundled packs) |
 
 ## Events
 
@@ -32,7 +34,8 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 | | command | compiled |
 | | basicCommand | compiled |
 | | compostableRecipes | yes (checked) |
-| | recipeTypeRegistry, specialRecipeSerializers | no |
+| | recipeTypeRegistry | yes, as `StartupEvents.registry('recipe_type', ...)` with data-driven serializers and native JEI/REI/EMI/BEI categories |
+| | specialRecipeSerializers | no |
 | ClientEvents | lang, highPriorityAssets, tick | yes; generated assets and client callbacks checked |
 | | loggedIn, loggedOut | yes; client login and clean logout |
 | | splashes, titleScreen (ModJS only) | seen on nine builds; Forge 1.21.1 development first-menu limitation remains in PORTING.md |
@@ -66,10 +69,10 @@ See [PORTING.md](PORTING.md) for what a new Minecraft version or loader has to p
 | Dimensions global (ModJS only) | create, exists, list, teleport, delete at run time; saved per world | created, loaded as real levels, edited and deleted in the headless self test; a real client entered a run-time dimension on all ten builds (frames `docs/frames/dim-<build>.png`); restart restoration and saved block verified across two clean launches on all ten builds |
 | DimensionEvents (ModJS only) | add, edit, duplicate, drop; dimension types | JSON checked against the game's codec; not seen in a real world |
 | NetworkEvents | dataReceived | yes; client/server ping and reply checked in the existing all-ten-build tours |
-| RecipeViewerEvents | hideItems, addInformation, hideCategories | native JEI, EMI and REI adapters; supported targets and exact client evidence in docs/testing/2026.11.30.md |
-| | groupItems (for viewers with grouping, such as Barely Enough Items) | event defined and unit tested; read by BEI, ignored by JEI |
-| | the other four (custom categories, recipe hiding, and so on) | no |
-| | Barely Enough Items (26.1.2) | reads hideItems, addInformation, hideCategories and groupItems by reflection; all four events, including grouping, spot-tested with BEI 2026.11.7 on Forge 26.1.2 and ModJS 2026.11.30; other targets were not rerun |
+| RecipeViewerEvents | hideItems, hideRecipes, addInformation, hideCategories | native JEI (13 builds), REI (10 builds) and EMI (4 builds) adapters |
+| | groupItems (for viewers with grouping, such as Barely Enough Items) | event defined and unit tested; read by BEI, ignored by JEI/REI/EMI |
+| | custom machine recipe categories | yes; script-registered `recipe_type` recipes render as native graphical categories with real input/output slots in JEI, REI, EMI and BEI (`MachineRecipeViewer.byType()`) |
+| | Barely Enough Items (all builds) | reads `hideItems`, `hideRecipes`, `addInformation`, `hideCategories`, `groupItems` and custom machine categories by reflection (`ModJsCompat`) |
 
 ## Registry builders
 
@@ -98,10 +101,10 @@ Mod-specific recipe schemas (for example Create): no.
 
 | Name | Status |
 |---|---|
-| `console`, `global`, `Java`, `Item`, `Ingredient`, `Text`, `JsonIO`, `Utils`, `Platform`, `SECOND`, `MINUTE`, `HOUR` | yes (partial APIs) |
-| `Persistent` (ModJS only), `Network`, `GameRule` (ModJS only) | yes |
+| `console`, `global`, `Java`, `Item`, `Ingredient`, `Fluid`, `Color`, `BlockStatePredicate`, `Text`, `JsonIO`, `Utils`, `Platform`, `SECOND`, `MINUTE`, `HOUR` | yes |
+| `Persistent` (ModJS only), `Network`, `GameRule` (ModJS only), `Scoreboard` (ModJS only), `Dimensions` (ModJS only), `Unify` (ModJS only), `Client`, `Config`, `Villagers`, `Keys`, `Overlay` | yes |
 | `UUID`, `ResourceLocation`, `Direction`, `Facing`, `AABB`, `BlockPos`, `Vec3`, `JavaMath`, `Blocks`, `Items`, `Fluids`, `EntityType`, `MobEffects`, `Mth` and a few more | yes, as Java classes (checked: `Vec3`, `BlockPos`, `UUID`, `Direction`) |
-| `Block`, `NBT`, `NBTIO`, `Fluid`, `Color`, `BlockStatePredicate`, `Stats`, `DamageSource`, `string#namespace` | no |
+| `Block`, `NBT`, `NBTIO`, `Stats`, `DamageSource`, `string#namespace` | no |
 
 ## Known behavior differences
 
@@ -115,7 +118,6 @@ Mod-specific recipe schemas (for example Create): no.
 
 - **Entity types:** supported through one generic scripted mob (see `docs/REFERENCE.md`, Entities): a preset or scripted AI, attributes, a game model or a Blockbench (Bedrock) model with animations, flying and swimming movement, and natural spawning. Custom entity classes written in Java are not part of it.
 - **Block detectors** (`detectorChanged`, `detectorPowered`, `detectorUnpowered`): they belong to a KubeJS-only detector block. Use a normal block with `BlockEvents` or a container block.
-- **`recipeTypeRegistry`, `specialRecipeSerializers`:** new recipe types need Java serializers; scripts cannot define them.
+- **`specialRecipeSerializers`:** bespoke Java recipe serializers remain outside scripts; use `StartupEvents.registry('recipe_type', ...)` for data-driven custom machine recipe types (with native JEI/REI/EMI/BEI categories).
 - **Create and other mod recipe schemas:** their JSON formats change between mod versions and cannot be checked here. Use `event.custom({...})` with the mod's own JSON.
-- **JEI custom categories and recipe hiding:** custom categories need drawing code; hiding single recipes needs each viewer's recipe ids. `hideItems` and `hideCategories` cover most needs.
 - **Bucket unification, custom-code ores, custom-code structures:** see the unification section of the reference.
