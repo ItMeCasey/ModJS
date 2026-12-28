@@ -29,5 +29,12 @@ public final class ModJSEmiPlugin implements EmiPlugin {
         }
         var categories = ViewerItems.hiddenCategories();
         registry.removeRecipes(recipe -> categories.contains(recipe.getCategory().getId().toString()));
+        var hiddenRecipes = ViewerItems.hiddenRecipes();
+        if (!hiddenRecipes.isEmpty()) {
+            registry.removeRecipes(recipe -> {
+                var ids = hiddenRecipes.get(recipe.getCategory().getId().toString());
+                return ids != null && recipe.getId() != null && ids.contains(recipe.getId().toString());
+            });
+        }
     }
 }

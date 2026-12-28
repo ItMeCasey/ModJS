@@ -28,6 +28,22 @@ public final class ModJSReiPlugin implements REIClientPlugin {
         ViewerItems.information().forEach((selector, lines) -> ViewerItems.resolve(selector).forEach(item ->
             registry.add(DefaultInformationDisplay.createFromEntry(EntryStacks.of(item), Component.literal("Information"))
                 .lines(lines.stream().<Component>map(Component::literal).toList()))));
+        var hiddenRecipes = ViewerItems.hiddenRecipes();
+        if (!hiddenRecipes.isEmpty()) {
+            registry.registerVisibilityPredicate((category, display) -> {
+                var loc = display.getDisplayLocation();
+                if (loc.isEmpty()) {
+                    return EventResult.pass();
+                }
+                String catId = category.getCategoryIdentifier().getIdentifier().toString();
+                String vanillaCatId = catId.replace("minecraft:plugins/", "minecraft:");
+                var ids = hiddenRecipes.getOrDefault(catId, hiddenRecipes.get(vanillaCatId));
+                if (ids != null && ids.contains(loc.get().toString())) {
+                    return EventResult.interruptFalse();
+                }
+                return EventResult.pass();
+            });
+        }
     }
 
     @Override
