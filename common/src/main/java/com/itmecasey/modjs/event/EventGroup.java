@@ -219,6 +219,7 @@ public final class EventGroup extends ScriptableObject {
             if (handler.once) {
                 unregisterHandler(handler);
             }
+            long startNanos = EventProfiler.enabled() ? System.nanoTime() : 0L;
             try {
                 ModJSContextFactory.INSTANCE.call(cx -> {
                     Object wrapped = Context.javaToJS(eventObject, handler.scope);
@@ -228,6 +229,10 @@ public final class EventGroup extends ScriptableObject {
                 // Catch Throwable, not only RhinoException: a handler can provoke a StackOverflowError or OutOfMemoryError, and the
                 // execution budget throws a ScriptAbortError. Log and drop the one handler so it never escapes into the game loop.
                 ScriptManager.of(handler.owner).reportError(name + "." + event, t);
+            } finally {
+                if (startNanos != 0L) {
+                    EventProfiler.record(name + "." + event, System.nanoTime() - startNanos);
+                }
             }
         }
     }

@@ -63,6 +63,11 @@ public final class ModJSNetwork {
             context.setPacketHandled(true);
             return;
         }
+        if ("modjs:reload_client".equals(message.channel()) && sender == null) {
+            context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::reloadClientScripts);
+            context.setPacketHandled(true);
+            return;
+        }
         context.enqueueWork(() ->
             NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender)));
         context.setPacketHandled(true);

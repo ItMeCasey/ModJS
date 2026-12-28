@@ -155,4 +155,13 @@ public final class ClientBridge {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         mc.execute(() -> mc.setScreen(new ScriptInspectorScreen(mc.screen, serverLinesJson)));
     }
+
+    /** Hot-reloads client_scripts on the client thread without restarting the game. */
+    public static void reloadClientScripts() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> {
+            com.itmecasey.modjs.script.ScriptManager.of(com.itmecasey.modjs.script.ScriptType.CLIENT).reload();
+            if (mc.player != null) { java.util.List<String> errs = com.itmecasey.modjs.script.ErrorNotice.lines(com.itmecasey.modjs.script.ScriptType.CLIENT); if (errs.isEmpty()) { mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("ModJS: client scripts reloaded (0 errors).")); } else { for (String line : errs) { mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line)); } } }
+        });
+    }
 }

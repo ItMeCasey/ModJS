@@ -142,6 +142,58 @@ public final class ModJSCommands {
             return lines.size();
         }));
 
+        root.then(Commands.literal("profile").requires(admin)
+            .executes(c -> sendLines(c.getSource(), com.itmecasey.modjs.event.EventProfiler.report(15)))
+            .then(Commands.literal("on").executes(c -> { com.itmecasey.modjs.event.EventProfiler.start(); c.getSource().sendSuccess(() -> Component.literal("ModJS profiler ON."), false); return 1; }))
+            .then(Commands.literal("off").executes(c -> { com.itmecasey.modjs.event.EventProfiler.stop(); c.getSource().sendSuccess(() -> Component.literal("ModJS profiler OFF."), false); return 1; }))
+            .then(Commands.literal("reset").executes(c -> { com.itmecasey.modjs.event.EventProfiler.reset(); c.getSource().sendSuccess(() -> Component.literal("ModJS profiler reset."), false); return 1; }))
+            .then(Commands.literal("report").executes(c -> sendLines(c.getSource(), com.itmecasey.modjs.event.EventProfiler.report(25)))));
+
+        root.then(Commands.literal("test").requires(admin).executes(c -> {
+            var res = com.itmecasey.modjs.script.ScriptPackTestRunner.runAll(com.itmecasey.modjs.script.ScriptManager.root());
+            return sendLines(c.getSource(), res.lines());
+        }));
+
+        root.then(Commands.literal("export").requires(admin)
+            .executes(c -> exportPack(c.getSource(), "modjs-pack"))
+            .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, String>argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .executes(c -> exportPack(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name")))));
+
+        root.then(Commands.literal("types").requires(admin).executes(c -> {
+            try {
+                String dts = com.itmecasey.modjs.script.GeneratedTypes.buildDts(net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().stream().map(Object::toString).toList(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet().stream().map(Object::toString).toList(), net.minecraft.core.registries.BuiltInRegistries.FLUID.keySet().stream().map(Object::toString).toList(), net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream().map(Object::toString).toList(), com.itmecasey.modjs.recipe.RecipeReloadHook.cachedSources().keySet());
+                java.nio.file.Path out = com.itmecasey.modjs.script.GeneratedTypes.write(com.itmecasey.modjs.script.ScriptManager.root(), dts);
+                c.getSource().sendSuccess(() -> Component.literal("Wrote " + out), false);
+                return 1;
+            } catch (java.io.IOException e) {
+                c.getSource().sendFailure(Component.literal("Failed to write generated_ids.d.ts: " + e.getMessage()));
+                return 0;
+            }
+        }));
+
+        root.then(Commands.literal("reload").requires(admin).then(Commands.literal("client").executes(c -> {
+            if (c.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                com.itmecasey.modjs.network.ModJSNetwork.sendToPlayer(player, "modjs:reload_client", java.util.Map.of());
+                c.getSource().sendSuccess(() -> Component.literal("Reloading client scripts..."), false);
+                return 1;
+            }
+            c.getSource().sendFailure(Component.literal("Run /modjs reload client as a player.")); return 0;
+        })));
+
+        root.then(Commands.literal("dump").requires(admin).then(Commands.literal("recipes")
+            .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, String>argument("modid", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .executes(c -> {
+                    String modId = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "modid");
+                    try {
+                        java.nio.file.Path out = com.itmecasey.modjs.recipe.RecipeSnippets.dumpMod(com.itmecasey.modjs.script.ScriptManager.root(), modId, com.itmecasey.modjs.recipe.RecipeReloadHook.cachedSources());
+                        c.getSource().sendSuccess(() -> Component.literal("Wrote " + out), false);
+                        return 1;
+                    } catch (java.io.IOException e) {
+                        c.getSource().sendFailure(Component.literal("Failed to dump recipes: " + e.getMessage()));
+                        return 0;
+                    }
+                }))));
+
         dispatcher.register(root);
         EventGroups.SERVER.post("commandRegistry", new CommandRegistryEventJS(dispatcher));
         CommandCompat.adapt(dispatcher);
@@ -161,6 +213,24 @@ public final class ModJSCommands {
         }
         source.sendSuccess(() -> Component.literal("Showing " + matches.size() + " matching recipe(s) (max 25)."), false);
         return matches.size();
+    }
+
+    private static int sendLines(CommandSourceStack source, java.util.List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return lines.size();
+    }
+
+    private static int exportPack(CommandSourceStack source, String name) {
+        try {
+            java.nio.file.Path out = com.itmecasey.modjs.library.PackExporter.export(com.itmecasey.modjs.script.ScriptManager.root(), name);
+            source.sendSuccess(() -> Component.literal("Exported ModJS pack to " + out), false);
+            return 1;
+        } catch (java.io.IOException e) {
+            source.sendFailure(Component.literal("Failed to export pack: " + e.getMessage()));
+            return 0;
+        }
     }
 
     private static int startTrace(CommandSourceStack source, boolean ticks) {

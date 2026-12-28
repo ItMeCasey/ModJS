@@ -58,6 +58,10 @@ public final class ModJSNetwork {
             context.enqueueWork(() -> com.itmecasey.modjs.client.ClientBridge.openInspectorScreen(message.json()));
             return;
         }
+        if ("modjs:reload_client".equals(message.channel()) && sender == null) {
+            context.enqueueWork(com.itmecasey.modjs.client.ClientBridge::reloadClientScripts);
+            return;
+        }
         NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), sender));
     }
 

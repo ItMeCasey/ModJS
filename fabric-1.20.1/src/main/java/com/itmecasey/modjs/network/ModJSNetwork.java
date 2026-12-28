@@ -60,6 +60,10 @@ public final class ModJSNetwork {
             com.itmecasey.modjs.client.ClientBridge.openInspectorScreen(message.json());
             return;
         }
+        if ("modjs:reload_client".equals(message.channel())) {
+            com.itmecasey.modjs.client.ClientBridge.reloadClientScripts();
+            return;
+        }
         NetworkData.dispatch(message.channel(), new NetworkEventJS(message.channel(), message.json(), null));
     }
 
