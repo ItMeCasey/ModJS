@@ -1413,3 +1413,39 @@ declare const Unify: {
   swapInventories(enabled: boolean): void;
   convertRecipes(enabled: boolean): void;
 };
+
+/** Color parsing and manipulation helper. */
+declare const Color: {
+  /** Parses #RGB, #RRGGBB, #AARRGGBB, 0xRRGGBB, named color, or integer into packed ARGB. */
+  of(value: string | number): number;
+  rgb(r: number, g: number, b: number): number;
+  argb(a: number, r: number, g: number, b: number): number;
+  withAlpha(value: string | number, alpha: number): number;
+  hex(value: string | number): string;
+  hexAlpha(value: string | number): string;
+  lerp(from: string | number, to: string | number, t: number): number;
+};
+
+/** Fluid descriptor helper for recipes and data packs. */
+declare const Fluid: {
+  of(id: string, amount?: number): { fluid: string; amount: number };
+  bucket(id: string): { fluid: string; amount: number };
+  tag(tagId: string, amount: number): { tag: string; amount: number };
+};
+
+interface BlockStateMatcher {
+  isAny(): boolean;
+  isNone(): boolean;
+  blockId(): string | null;
+  tag(): string | null;
+  properties(): Record<string, string>;
+  test(id: string, props?: Record<string, string>): boolean;
+  toString(): string;
+}
+
+/** Block-state predicate helper for matching block IDs, state properties, and tags. */
+declare const BlockStatePredicate: {
+  of(spec: string): BlockStateMatcher;
+  any(): BlockStateMatcher;
+  none(): BlockStateMatcher;
+};

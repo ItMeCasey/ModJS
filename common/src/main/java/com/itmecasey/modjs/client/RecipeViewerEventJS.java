@@ -33,9 +33,11 @@ public final class RecipeViewerEventJS {
     public static final class AddInformation extends EventJS {
         private final Map<String, List<String>> info = new LinkedHashMap<>();
 
-        /** Starts with a page for every in-world recipe (see {@code ServerEvents.worldRecipes}) on the items it involves. */
+        /** Starts with a page for every in-world recipe and custom machine recipe on the items it involves. */
         public AddInformation() {
             info.putAll(com.itmecasey.modjs.worldcraft.WorldRecipes.viewerInformation());
+            com.itmecasey.modjs.recipe.MachineRecipeViewer.viewerInformation().forEach((item, lines) ->
+                info.computeIfAbsent(item, k -> new ArrayList<>()).addAll(lines));
         }
 
         /** Adds an info page for the items. Each extra argument is a paragraph. */
@@ -92,6 +94,32 @@ public final class RecipeViewerEventJS {
 
         public List<String> ids() {
             return ids;
+        }
+    }
+
+    /**
+     * {@code RecipeViewerEvents.hideRecipes(event => event.hide('minecraft:crafting', 'minecraft:bread'))}
+     * Hides individual recipes in recipe viewers without removing them from crafting.
+     */
+    public static final class HideRecipes extends EventJS {
+        private final Map<String, List<String>> byCategory = new LinkedHashMap<>();
+
+        /** Hides one or more recipe IDs under a specific recipe category (e.g. {@code minecraft:crafting}). */
+        public void hide(String categoryId, String... recipeIds) {
+            if (categoryId == null || categoryId.isBlank()) {
+                throw new IllegalArgumentException("Recipe category id must not be empty");
+            }
+            String fullCategory = categoryId.contains(":") ? categoryId : "minecraft:" + categoryId;
+            List<String> list = byCategory.computeIfAbsent(fullCategory, k -> new ArrayList<>());
+            for (String recipeId : recipeIds) {
+                if (recipeId != null && !recipeId.isBlank()) {
+                    list.add(recipeId.contains(":") ? recipeId : "minecraft:" + recipeId);
+                }
+            }
+        }
+
+        public Map<String, List<String>> byCategory() {
+            return byCategory;
         }
     }
 }

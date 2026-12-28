@@ -134,7 +134,8 @@ public final class RecipesEventJS extends EventJS {
         var builder = com.itmecasey.modjs.registry.RegistryManager.recipeType(typeId);
         if (builder != null) {
             try {
-                MachineRecipe.parse(typeId, json, builder.maxInputs(), builder.maxOutputs());
+                MachineRecipe parsed = MachineRecipe.parse(typeId, json, builder.maxInputs(), builder.maxOutputs());
+                MachineRecipeViewer.record(parsed);
             } catch (IllegalArgumentException e) {
                 throw Context.reportRuntimeError("recipe " + typeId + ": " + e.getMessage());
             }

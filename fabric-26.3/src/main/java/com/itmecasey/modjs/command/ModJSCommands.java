@@ -124,8 +124,38 @@ public final class ModJSCommands {
                     com.itmecasey.modjs.library.ScriptLibrary.list().stream().map(com.itmecasey.modjs.library.ScriptLibrary.Entry::id), builder))
                 .executes(context -> toggleLibrary(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "id"), "update")))));
 
+        root.then(Commands.literal("recipes").requires(admin)
+            .executes(context -> searchRecipes(context.getSource(), ""))
+            .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, String>argument("query", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                .executes(context -> searchRecipes(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "query")))));
+
+        root.then(Commands.literal("ui").requires(admin).executes(context -> {
+            CommandSourceStack source = context.getSource();
+            java.util.List<String> lines = com.itmecasey.modjs.script.ScriptInspector.capture().lines();
+            for (String line : lines) {
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
+            return lines.size();
+        }));
+
         dispatcher.register(root);
         EventGroups.SERVER.post("commandRegistry", new CommandRegistryEventJS(dispatcher));
+    }
+
+    private static int searchRecipes(CommandSourceStack source, String query) {
+        java.util.Collection<String> loaded = source.getServer().getRecipeManager().getRecipes().stream()
+            .map(h -> h.id().identifier().toString()).toList();
+        java.util.List<String> matches = com.itmecasey.modjs.recipe.RecipeDiscovery.search(
+            loaded, com.itmecasey.modjs.recipe.RecipeReloadHook.cachedSources(), query, 25);
+        if (matches.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No recipes matched '" + query + "'."), false);
+            return 0;
+        }
+        for (String line : matches) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        source.sendSuccess(() -> Component.literal("Showing " + matches.size() + " matching recipe(s) (max 25)."), false);
+        return matches.size();
     }
 
     private static int startTrace(CommandSourceStack source, boolean ticks) {

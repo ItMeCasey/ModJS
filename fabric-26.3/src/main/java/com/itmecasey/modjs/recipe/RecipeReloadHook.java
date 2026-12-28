@@ -38,6 +38,12 @@ import java.util.Map;
 public final class RecipeReloadHook {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final FileToIdConverter RECIPE_FILES = FileToIdConverter.json("recipe");
+    private static volatile Map<String, JsonObject> cachedSources = Map.of();
+
+    /** Last captured recipe source JSON map, keyed by full recipe ID. */
+    public static Map<String, JsonObject> cachedSources() {
+        return cachedSources;
+    }
 
     private RecipeReloadHook() {
     }
@@ -126,7 +132,6 @@ public final class RecipeReloadHook {
         @Override
         protected void apply(Void prepared, ResourceManager resources, ProfilerFiller profiler) {
             com.itmecasey.modjs.fabric.FabricBiomeModifiers.capture(resources);
-            com.itmecasey.modjs.fabric.FabricBiomeModifiers.capture(resources);
             RecipeChanges changes = RecipeChanges.current();
             com.itmecasey.modjs.unify.Unifier unifier = com.itmecasey.modjs.unify.UnifyReload.prepare(resources);
             if (changes.isEmpty() && !unifier.active()) {
@@ -177,6 +182,18 @@ public final class RecipeReloadHook {
                 }
             }
             manager.recipes = mapOf(result);
+            Map<String, JsonObject> stringSources = new java.util.LinkedHashMap<>();
+            for (Map.Entry<Identifier, JsonObject> entry : sources.entrySet()) {
+                stringSources.put(entry.getKey().toString(), entry.getValue());
+            }
+            for (String missingId : changes.unmatchedRemovalIds()) {
+                List<String> suggestions = RecipeDiscovery.suggest(missingId, stringSources, 5);
+                if (suggestions.isEmpty()) {
+                    LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}' (try event.remove({{ output: '...' }}) or /modjs recipes)", missingId);
+                } else {
+                    LOGGER.warn("ModJS recipe removal matched 0 recipes: '{}'. Did you mean: {}", missingId, String.join(", ", suggestions));
+                }
+            }
             EventGroups.SERVER.post("afterRecipes", new EventJS());
             LOGGER.info("ModJS recipes: {} loaded, {} removed, {} rewritten, {} without a source file; unify rewrote {} outputs and {} inputs, added {} conversions",
                 before, changes.removedCount(), changes.replacedCount(), withoutSource, unifier.outputsRewritten(), unifier.inputsRewritten(),

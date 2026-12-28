@@ -21,6 +21,7 @@ public final class RecipeChanges {
     private static volatile RecipeChanges current = new RecipeChanges();
 
     private final List<RecipeFilter> removals = new ArrayList<>();
+    private final java.util.Set<RecipeFilter> matchedRemovals = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final List<Replacement> replacements = new ArrayList<>();
     private int removedCount;
     private int replacedCount;
@@ -57,10 +58,22 @@ public final class RecipeChanges {
         return replacedCount;
     }
 
+    /** Returns literal recipe IDs passed to {@code event.remove('namespace:id')} that matched zero loaded recipes. */
+    public synchronized List<String> unmatchedRemovalIds() {
+        List<String> unmatched = new ArrayList<>();
+        for (RecipeFilter filter : removals) {
+            if (!matchedRemovals.contains(filter) && filter.exactId() != null) {
+                unmatched.add(filter.exactId());
+            }
+        }
+        return unmatched;
+    }
+
     /** Returns null when the recipe must be removed, otherwise the (possibly rewritten) JSON. */
     public synchronized JsonObject apply(String id, JsonObject json) {
         for (RecipeFilter filter : removals) {
             if (filter.matches(id, json)) {
+                matchedRemovals.add(filter);
                 removedCount++;
                 return null;
             }

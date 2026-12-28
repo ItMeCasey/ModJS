@@ -21,9 +21,20 @@ public final class RecipeFilter {
     }
 
     private final Predicate<Target> predicate;
+    private final String exactId;
 
     private RecipeFilter(Predicate<Target> predicate) {
+        this(predicate, null);
+    }
+
+    private RecipeFilter(Predicate<Target> predicate, String exactId) {
         this.predicate = predicate;
+        this.exactId = exactId;
+    }
+
+    /** Returns the normalized recipe ID when this filter matches a single literal ID, or {@code null} otherwise. */
+    public String exactId() {
+        return exactId;
     }
 
     public boolean matches(String id, JsonObject json) {
@@ -41,7 +52,8 @@ public final class RecipeFilter {
         }
         String text = JsonUtil.asString(value);
         if (text != null) {
-            return new RecipeFilter(target -> target.id().equals(text.contains(":") ? text : "minecraft:" + text));
+            String normalized = text.contains(":") ? text : "minecraft:" + text;
+            return new RecipeFilter(target -> target.id().equals(normalized), normalized);
         }
         List<Predicate<Target>> all = new ArrayList<>();
         Object id = JsonUtil.property(value, "id");

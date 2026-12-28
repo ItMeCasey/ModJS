@@ -204,6 +204,15 @@ final class FabricSelfTest {
         copy.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
         check("persistent entity data is saved and loaded with the entity",
             com.itmecasey.modjs.fabric.PersistentEntityData.of(copy).getIntOr("modjs_selftest", 0) == 42);
+        try {
+            var recipeMap = server.getRecipeManager().recipes;
+            var syncedField = recipeMap.getClass().getDeclaredField("bySyncedSerializer");
+            syncedField.setAccessible(true);
+            check("rebuilt RecipeMap initializes Fabric bySyncedSerializer map", syncedField.get(recipeMap) != null);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("SELFTEST exception checking bySyncedSerializer", e);
+            check("rebuilt RecipeMap initializes Fabric bySyncedSerializer map", false);
+        }
         return failures;
     }
 }

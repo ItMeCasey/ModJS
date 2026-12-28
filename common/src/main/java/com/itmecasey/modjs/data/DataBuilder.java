@@ -42,6 +42,7 @@ public final class DataBuilder {
     public static void buildServerData(GeneratedData data) {
         data.clear();
         RecipeChanges.reset();
+        com.itmecasey.modjs.recipe.MachineRecipeViewer.reset();
         TagChanges.reset();
         for (java.nio.file.Path packRoot : ScriptManager.roots()) {
             FolderImporter.importInto(packRoot.resolve("data"), data, true);
