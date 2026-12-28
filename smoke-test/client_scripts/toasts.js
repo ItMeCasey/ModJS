@@ -1,4 +1,5 @@
 // Toasts of our own on joining a world must come through the event, which can read, change and hide them.
+Client.skipExperimentalWarning(true);
 let toastSteps = 0;
 ClientEvents.toast(event => {
   if (event.title === 'ModJS selftest' && event.message === 'first text') {

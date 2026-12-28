@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.26
+
+- Fixed (#11): `RecipeFilter` now supports array values for `id`, `mod`, `type`, `group`, `output`, and `input` instead of silently ignoring arrays (added Rhino-backed `RecipeFilterTest`).
+- Fixed: `smoke-test/client_scripts/toasts.js` now calls `Client.skipExperimentalWarning(true)` so automated client test runs do not stall on the experimental world warning screen.
+
 ## 2026.12.25
 
 - Added: `.displayName(title)` and `.icon(itemId)` builders on `StartupEvents.registry('recipe_type', ...)`, wired across all 13 JEI, 10 REI, and 4 EMI adapters (BEI picks up `.displayName()` automatically).
