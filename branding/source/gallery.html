@@ -1,0 +1,563 @@
+<!doctype html>
+<!--
+  Renders high-resolution 1920x1080 ModJS gallery cards and video slides using
+  real in-game frames from docs/frames/ paired with ModJS's exact branding palette.
+  Each card is selected by the URL hash, e.g. gallery.html#01-custom-machines.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg0: #0f0e1a; --bg1: #1a1830; --bg2: #231f3d; --edge: #3a3360;
+    --gold: #f2b33d; --gold-hi: #ffe28c; --gold-lo: #b27420;
+    --text: #f4f2ff; --muted: #a9a4c8; --blue: #7aa8ff; --green: #7ed957; --orange: #ff9f6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg0); overflow: hidden; }
+  body { font-family: "Bahnschrift", "Segoe UI", sans-serif; color: var(--text); }
+
+  .stage {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 16% 24%, rgba(242,179,61,.16), transparent 52%),
+      radial-gradient(ellipse at 86% 78%, rgba(122,168,255,.15), transparent 50%),
+      linear-gradient(155deg, var(--bg1), var(--bg0));
+  }
+  .stage::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.032) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .stage > * { position: relative; }
+
+  .icon { image-rendering: pixelated; display: block; filter: drop-shadow(0 12px 26px rgba(0,0,0,.55)); }
+  canvas { image-rendering: pixelated; display: block; }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 36px 64px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .badge {
+    font-size: 20px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    padding: 8px 18px; border-radius: 999px;
+    border: 1px solid rgba(242,179,61,.45); background: rgba(242,179,61,.12); color: var(--gold-hi);
+  }
+  .badge-row { display: flex; gap: 10px; align-items: center; }
+
+  .title-block { padding: 18px 64px 0; }
+  .eyebrow {
+    font-size: 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 6px;
+  }
+  h1 { font-size: 56px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; color: var(--text); }
+  .sub { font-size: 25px; color: var(--muted); margin-top: 10px; max-width: 1500px; }
+  .sub b { color: var(--text); font-weight: 600; }
+
+  .content {
+    display: flex; gap: 40px; padding: 34px 64px 48px; align-items: stretch; flex: 1; min-height: 0;
+  }
+  .col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+
+  .shot {
+    position: relative; border-radius: 14px; overflow: hidden;
+    border: 2px solid var(--edge);
+    background: #0b0a14;
+    box-shadow: 0 22px 54px rgba(0,0,0,.55);
+  }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .shot .label {
+    position: absolute; left: 14px; bottom: 14px;
+    font-size: 16px; font-weight: 600; letter-spacing: .3px;
+    padding: 6px 13px; border-radius: 8px;
+    background: rgba(15,14,26,.84); border: 1px solid rgba(255,255,255,.14); color: var(--text);
+  }
+
+  .win {
+    display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
+    background: #13111f; border: 2px solid var(--edge);
+    box-shadow: 0 18px 46px rgba(0,0,0,.5);
+  }
+  .win .bar0 {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: #221f38; border-bottom: 1px solid #090812;
+  }
+  .win .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .win .dot:nth-child(1) { background: #e5594a; }
+  .win .dot:nth-child(2) { background: var(--gold); }
+  .win .dot:nth-child(3) { background: var(--green); }
+  .win .file { margin-left: 8px; font-size: 16px; color: var(--muted); font-family: "Cascadia Mono", Consolas, monospace; }
+  .win pre {
+    font: 21px/1.55 "Cascadia Mono", Consolas, monospace;
+    padding: 18px 22px; color: #e8e5fb; white-space: pre;
+  }
+  .win.compact pre { font-size: 16.5px; line-height: 1.44; padding: 14px 18px; }
+  .k { color: var(--blue); } .s { color: var(--green); } .f { color: var(--gold); }
+  .c { color: #75709b; font-style: italic; } .n { color: var(--orange); }
+
+  .bullets {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  .bullets.one { grid-template-columns: 1fr; }
+  .chip {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 18px; border-radius: 12px;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
+    font-size: 20px; color: var(--muted); line-height: 1.3;
+  }
+  .chip b { color: var(--text); display: block; font-size: 21px; margin-bottom: 2px; }
+  .chip .dot-accent {
+    width: 10px; height: 10px; border-radius: 3px; background: var(--gold);
+    margin-top: 7px; flex: 0 0 auto;
+  }
+
+  .grid-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;
+    padding: 36px 64px 50px; flex: 1; align-content: center;
+  }
+  .card {
+    padding: 24px 26px; border-radius: 14px;
+    background: rgba(20,18,36,.88); border: 2px solid var(--edge);
+    box-shadow: 0 16px 40px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card .cmd {
+    font: 22px/1.2 "Cascadia Mono", Consolas, monospace;
+    color: var(--gold-hi); font-weight: 700;
+  }
+  .card .ctitle { font-size: 24px; font-weight: 700; color: var(--text); }
+  .card .cdesc { font-size: 19px; color: var(--muted); line-height: 1.38; }
+
+  .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 64px 28px; font-size: 19px; color: var(--muted);
+  }
+  .footer b { color: var(--gold-hi); font-weight: 600; }
+
+  /* Full-screen intro/outro */
+  .center-hero {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; text-align: center; gap: 26px; padding: 60px;
+  }
+  .hero-pills { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .hero-pill {
+    font-size: 22px; font-weight: 600; padding: 10px 22px; border-radius: 999px;
+    background: rgba(255,255,255,.06); border: 1.5px solid var(--edge); color: var(--text);
+  }
+  .hero-pill.gold {
+    background: var(--gold); border-color: var(--gold); color: var(--bg0);
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const FONT = {
+  A:[".###.","#...#","#...#","#####","#...#","#...#","#...#"],
+  B:["####.","#...#","#...#","####.","#...#","#...#","####."],
+  C:[".###.","#...#","#....","#....","#....","#...#",".###."],
+  D:["####.","#...#","#...#","#...#","#...#","#...#","####."],
+  E:["#####","#....","#....","####.","#....","#....","#####"],
+  F:["#####","#....","#....","####.","#....","#....","#...."],
+  G:[".###.","#...#","#....","#.###","#...#","#...#",".###."],
+  H:["#...#","#...#","#...#","#####","#...#","#...#","#...#"],
+  I:["###",".#.",".#.",".#.",".#.",".#.","###"],
+  J:["..###","...#.","...#.","...#.","#..#.","#..#.",".##.."],
+  K:["#...#","#..#.","#.#..","##...","#.#..","#..#.","#...#"],
+  L:["#....","#....","#....","#....","#....","#....","#####"],
+  M:["#...#","##.##","#.#.#","#.#.#","#...#","#...#","#...#"],
+  N:["#...#","##..#","#.#.#","#..##","#...#","#...#","#...#"],
+  O:[".###.","#...#","#...#","#...#","#...#","#...#",".###."],
+  P:["####.","#...#","#...#","####.","#....","#....","#...."],
+  Q:[".###.","#...#","#...#","#...#","#.#.#","#..#.",".##.#"],
+  R:["####.","#...#","#...#","####.","#.#..","#..#.","#...#"],
+  S:[".####","#....","#....",".###.","....#","....#","####."],
+  T:["#####","..#..","..#..","..#..","..#..","..#..","..#.."],
+  U:["#...#","#...#","#...#","#...#","#...#","#...#",".###."],
+  V:["#...#","#...#","#...#","#...#","#...#",".#.#.","..#.."],
+  W:["#...#","#...#","#...#","#.#.#","#.#.#","##.##","#...#"],
+  X:["#...#","#...#",".#.#.","..#..",".#.#.","#...#","#...#"],
+  Y:["#...#","#...#",".#.#.","..#..","..#..","..#..","..#.."],
+  Z:["#####","....#","...#.","..#..",".#...","#....","#####"],
+  ".":[".",".",".",".",".",".","#"],
+  " ":["...","...","...","...","...","...","..."],
+};
+const BEVEL = ["#ffe28c","#ffe28c","#f7c95a","#f2b33d","#f2b33d","#d8952e","#b27420"];
+
+function pixelText(str, s, colors = BEVEL) {
+  const cols = [];
+  for (const ch of str.toUpperCase()) { const g = FONT[ch] || FONT[" "]; cols.push(g, null); }
+  const w = cols.reduce((n, g) => n + (g ? g[0].length : 1), 0);
+  const c = document.createElement("canvas");
+  c.width = (w + 1) * s; c.height = 8 * s;
+  const ctx = c.getContext("2d");
+  for (const pass of ["shadow", "face"]) {
+    let x = 0;
+    for (const g of cols) {
+      if (!g) { x += 1; continue; }
+      g.forEach((row, y) => [...row].forEach((p, i) => {
+        if (p !== "#") return;
+        ctx.fillStyle = pass === "shadow" ? "rgba(0,0,0,.55)" : colors[y];
+        ctx.fillRect((x + i) * s + (pass === "shadow" ? s * .55 : 0), y * s + (pass === "shadow" ? s * .55 : 0), s, s);
+      }));
+      x += g[0].length;
+    }
+  }
+  return c;
+}
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [key, val] of Object.entries(attrs)) key === "style" ? (e.style.cssText = val) : e.setAttribute(key, val);
+  for (const kid of kids) e.append(kid);
+  return e;
+}
+const k = t => `<span class="k">${t}</span>`, s = t => `<span class="s">${t}</span>`,
+      f = t => `<span class="f">${t}</span>`, c = t => `<span class="c">${t}</span>`,
+      n = t => `<span class="n">${t}</span>`;
+
+function codeWin(file, html, compact = false) {
+  const pre = el("pre"); pre.innerHTML = html;
+  return el("div", { class: compact ? "win compact" : "win" },
+    el("div", { class: "bar0" }, el("i", { class: "dot" }), el("i", { class: "dot" }), el("i", { class: "dot" }), el("span", { class: "file" }, file)),
+    pre
+  );
+}
+function header(badges = ["Rhino 1.9.3", "NeoForge · Forge · Fabric"]) {
+  const b = el("div", { class: "badge-row" });
+  for (const t of badges) b.append(el("span", { class: "badge" }, t));
+  return el("div", { class: "header" },
+    el("div", { class: "brand" },
+      el("img", { class: "icon", src: "../icon/icon_512.png", width: 58, height: 58 }),
+      pixelText("ModJS", 5)
+    ),
+    b
+  );
+}
+function footer(right = "itmecasey.com/wiki/modjs  ·  No Java, no build step") {
+  return el("div", { class: "footer" },
+    el("span", {}, "Minecraft ", el("b", {}, "1.20.1 – 26.4"), "  ·  17 builds"),
+    el("span", {}, right)
+  );
+}
+function shot(rel, label, style = "") {
+  const d = el("div", { class: "shot", style }, el("img", { src: "../../docs/frames/" + rel }));
+  if (label) d.append(el("span", { class: "label" }, label));
+  return d;
+}
+function chip(title, desc) {
+  return el("div", { class: "chip" }, el("i", { class: "dot-accent" }), el("div", {}, el("b", {}, title), desc));
+}
+function shell(r, eyebrow, title, subHtml, contentEl, badges) {
+  r.style.cssText += "display:flex;flex-direction:column";
+  const sub = el("div", { class: "sub" }); sub.innerHTML = subHtml;
+  r.append(
+    header(badges),
+    el("div", { class: "title-block" }, el("div", { class: "eyebrow" }, eyebrow), el("h1", {}, title), sub),
+    contentEl,
+    footer()
+  );
+}
+
+const SLIDES = {
+  "00-intro": [1920, 1080, r => {
+    r.append(el("div", { class: "center-hero" },
+      el("img", { class: "icon", src: "../icon/icon_512.png", width: 220, height: 220 }),
+      pixelText("ModJS", 14),
+      el("div", { style: "font-size:38px;color:#d6d2ee;font-weight:600;max-width:1180px;line-height:1.25" },
+        "Script Minecraft in JavaScript — items, machines, recipes, menus, HUDs & dimensions from plain text files."),
+      el("div", { class: "hero-pills" },
+        el("span", { class: "hero-pill gold" }, "Rhino 1.9.3"),
+        el("span", { class: "hero-pill" }, "NeoForge · Forge · Fabric"),
+        el("span", { class: "hero-pill" }, "1.20.1 – 26.4"),
+        el("span", { class: "hero-pill" }, "No Java Required")
+      )
+    ));
+  }],
+
+  "01-custom-machines": [1920, 1080, r => {
+    const content = el("div", { class: "content" },
+      el("div", { class: "col", style: "flex:1.12" },
+        shot("worldoverlay-neoforge-26.3-world.png", "Live in-world overlays: floating items & progress bars", "flex:1"),
+        shot("worldoverlay-neoforge-26.3-screen.png", "Scripted container GUI with real slots & button", "flex:1")
+      ),
+      el("div", { class: "col", style: "flex:1;justify-content:center" },
+        codeWin("client_scripts/overlay.js",
+`${f("Overlay")}.at(x, y, z)
+  .item(${s("'minecraft:diamond'")}, { y: ${n("1.65")} })
+  .text(${s("'Demo Smelter'")}, { y: ${n("1.32")} })
+  .bar({ value: ${n("65")}, max: ${n("100")}, color: ${s("'#f2b33d'")} });
+
+${c("// Custom machine screen with real slots")}
+${f("StartupEvents")}.registry(${s("'block'")}, e ${k("=>")} {
+  e.create(${s("'demo_smelter'")})
+    .container(${n("2")})
+    .screen(${s("'Demo Smelter'")}, s ${k("=>")} s.button(${s("'Pause'")}));
+});`, true),
+        el("div", { class: "bullets one" },
+          chip("Real Inventories & Tick Logic", "Face textures, synced block data, slots, and clickable buttons defined in JS."),
+          chip("Distance-Culled World Overlays", "Render crisp text, item icons, textures, and animated progress bars above any block.")
+        )
+      )
+    );
+    shell(r, "Feature 01  ·  Custom Content", "Custom Machines & World Overlays",
+      "Build working machines with <b>real inventories, GUIs, tick handlers</b> and live floating overlays — all in plain JavaScript.",
+      content);
+  }],
+
+  "02-in-world-crafting": [1920, 1080, r => {
+    const content = el("div", { class: "content" },
+      el("div", { class: "col", style: "flex:1.1" },
+        shot("worldrecipes-neoforge-26.3.png", "In-world water & block crafting recipes", "flex:1")
+      ),
+      el("div", { class: "col", style: "flex:1.05;justify-content:center" },
+        codeWin("server_scripts/recipes.js",
+`${f("ServerEvents")}.worldRecipes(event ${k("=>")} {
+  event.inWater(${s("'minecraft:diamond'")}, ${s("'minecraft:coal'")});
+  event.onBlock(${s("'minecraft:gold_block'")}, ${s("'minecraft:gravel'")},
+    ${s("'minecraft:diamond'")});
+});
+
+${c("// NEW in v2026.12.27 — modded recipe helpers!")}
+${f("ServerEvents")}.recipes(event ${k("=>")} {
+  event.modded(${s("'create'")})
+    .crushing(${s("'2x minecraft:gravel'")}, ${s("'minecraft:cobblestone'")});
+  event.modded(${s("'mekanism'")})
+    .enriching(${s("'2x minecraft:iron_ingot'")}, ${s("'minecraft:raw_iron'")});
+  event.modded(${s("'thermal'")})
+    .pulverizer(${s("'2x minecraft:sand'")}, ${s("'minecraft:sandstone'")});
+  event.modded(${s("'farmersdelight'")})
+    .cutting(${s("'4x minecraft:oak_planks'")}, ${s("'minecraft:oak_log'")}, ${s("'#c:tools/axe'")});
+});`, true),
+        el("div", { class: "bullets" },
+          chip("6 In-World Triggers", "Item-on-block, water, anvil, lightning, random tick & block break."),
+          chip("Smart Warnings", "Unmatched remove & replaceInput/Output warn with suggestions.")
+        )
+      )
+    );
+    shell(r, "Feature 02  ·  Recipes", "In-World Crafting & Modded Helpers",
+      "Add <b>world-space recipes</b> and use dependency-free <b>event.modded(...)</b> builders for Create, Mekanism, Thermal & Farmer's Delight.",
+      content);
+  }],
+
+  "03-block-info": [1920, 1080, r => {
+    const content = el("div", { class: "content" },
+      el("div", { class: "col", style: "flex:1.15" },
+        shot("info-forge-26.3-crate.png", "Live SMWTI overlay driven by InfoEvents", "flex:1")
+      ),
+      el("div", { class: "col", style: "flex:0.95;justify-content:center" },
+        codeWin("client_scripts/info.js",
+`${f("InfoEvents")}.block(event ${k("=>")} {
+  ${k("if")} (event.id !== ${s("'modjs:info_crate'")}) ${k("return")};
+  event.item(${s("'minecraft:coal'")}, ${n("23")});
+  event.text(${s("'Holding 23'")});
+  event.bar(${s("'Filled'")}, ${n("23")}, ${n("64")}, {
+    color: ${s("'#57d957'")}
+  });
+});`),
+        el("div", { class: "bullets one" },
+          chip("Works with SMWTI & Jade", "One script drives custom lines, item icons, and progress bars across supported overlays."),
+          chip("Blocks & Entities", "Inspect inventories, custom machine states, mobs, and live synced data cleanly.")
+        )
+      )
+    );
+    shell(r, "Feature 03  ·  Block & Entity Info", "Custom SMWTI & Jade Tooltips",
+      "Surface live <b>machine status, item counts, and progress bars</b> directly in Show Me What This Is and Jade.",
+      content);
+  }],
+
+  "04-custom-menus": [1920, 1080, r => {
+    const content = el("div", { class: "content" },
+      el("div", { class: "col", style: "flex:1.15" },
+        shot("titleicon-neoforge-26.3.png", "Item-icon buttons, anchors & text inputs on Title Screen", "flex:1")
+      ),
+      el("div", { class: "col", style: "flex:0.95;justify-content:center" },
+        codeWin("client_scripts/title.js",
+`${f("ClientEvents")}.titleScreen(event ${k("=>")} {
+  event.title(${s("'Anchored title'")});
+  event.button(${s("'Singleplayer'")}, ${s("'singleplayer'")}, {
+    icon: ${s("'minecraft:diamond'")}
+  });
+  event.button(${s("'Left top'")}, ${s("'connect:play.srv'")}, {
+    icon: ${s("'minecraft:emerald'")}, anchor: ${s("'left'")}
+  });
+  event.input(${s("'bottom input'")});
+});`),
+        el("div", { class: "bullets one" },
+          chip("Title, Pause & Custom Screens", "Anchor buttons, swap logos, add item or texture icons, and bind custom actions."),
+          chip("HUDs & Key Bindings", "Persistent overlays with bars, text, images, and rebindable Controls keys.")
+        )
+      )
+    );
+    shell(r, "Feature 04  ·  Client Scripting", "Custom Menus, HUDs & Overlays",
+      "Rebuild the <b>title screen, pause menu, and custom GUIs</b> with anchored item-icon buttons, text boxes, and live HUD overlays.",
+      content);
+  }],
+
+  "05-recipe-viewers": [1920, 1080, r => {
+    const content = el("div", { class: "content" },
+      el("div", { class: "col", style: "flex:1.12" },
+        shot("rei-neoforge-26.3.png", "Scripted info pages & recipe control in REI (also JEI, EMI & BEI)", "flex:1")
+      ),
+      el("div", { class: "col", style: "flex:1;justify-content:center" },
+        codeWin("client_scripts/viewers.js",
+`${f("RecipeViewerEvents")}.hideItems(e ${k("=>")} {
+  e.hide(${s("'#minecraft:wool'")}, ${s("'minecraft:barrier'")});
+});
+${f("RecipeViewerEvents")}.hideRecipes(e ${k("=>")} {
+  e.hide(${s("'minecraft:wooden_pickaxe'")});
+});
+${f("RecipeViewerEvents")}.addInformation(e ${k("=>")} {
+  e.add(${s("'minecraft:diamond'")},
+    ${s("'Found deep underground.'")});
+});
+${f("RecipeViewerEvents")}.groupItems(e ${k("=>")} {
+  e.group(${s("'Gems'")}, [${s("'#c:gems'")}]);
+});`, true),
+        el("div", { class: "bullets one" },
+          chip("Native Custom Machine Categories", "Script-registered recipe_type entries render real input/output slots in JEI, REI, EMI & BEI."),
+          chip("BEI Item Grouping", "Full Barely Enough Items support on every build, including groupItems and hideRecipes.")
+        )
+      )
+    );
+    shell(r, "Feature 05  ·  Recipe Viewers", "JEI, REI, EMI & BEI Integration",
+      "Control <b>every major recipe viewer</b> from one script: hide items/recipes/categories, add info pages, group items & custom machine pages.",
+      content);
+  }],
+
+  "06-dev-tools": [1920, 1080, r => {
+    const grid = el("div", { class: "grid-cards" },
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs ui"),
+        el("div", { class: "ctitle" }, "Script Inspector Screen"),
+        el("div", { class: "cdesc" }, "Browse loaded scripts, errors, timings, and active handlers right inside the game.")
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs library"),
+        el("div", { class: "ctitle" }, "25 Bundled Packs"),
+        el("div", { class: "cdesc" }, "Toggle, update, and configure Vein Miner, Light Overlay, Waypoints, InGame Info HUD & more.")
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs profile"),
+        el("div", { class: "ctitle" }, "Event Profiler"),
+        el("div", { class: "cdesc" }, "Measure millisecond timings per script and event so heavy packs stay silky smooth.")
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs dump recipes"),
+        el("div", { class: "ctitle" }, "Recipe Snippet Dumper"),
+        el("div", { class: "cdesc" }, "Export ready-to-paste event.remove(...) snippets for any mod with one command.")
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs types"),
+        el("div", { class: "ctitle" }, "TypeScript Autocomplete"),
+        el("div", { class: "cdesc" }, "Generates modjs.d.ts & generated_ids.d.ts union types for the VS Code extension.")
+      ),
+      el("div", { class: "card" },
+        el("div", { class: "cmd" }, "/modjs test & export"),
+        el("div", { class: "ctitle" }, "Pack Testing & Sharing"),
+        el("div", { class: "cdesc" }, "Run automated modjs/tests/*.js checks and zip clean shareable script packs instantly.")
+      )
+    );
+    shell(r, "Feature 06  ·  Developer Experience", "Built-in Dev Tools & VS Code Extension",
+      "Powered by <b>Rhino 1.9.3</b> with real diagnostics, live client reload, pack testing, and full editor completion out of the box.",
+      grid, ["v2026.12.27", "25 Library Packs"]);
+  }],
+
+  "07-outro": [1920, 1080, r => {
+    r.append(el("div", { class: "center-hero" },
+      el("img", { class: "icon", src: "../icon/icon_512.png", width: 170, height: 170 }),
+      pixelText("ModJS", 12),
+      el("div", { style: "font-size:36px;color:#f4f2ff;font-weight:700" }, "Download & Start Scripting Today"),
+      el("div", { class: "hero-pills" },
+        el("span", { class: "hero-pill gold" }, "itmecasey.com/wiki/modjs"),
+        el("span", { class: "hero-pill" }, "CurseForge"),
+        el("span", { class: "hero-pill" }, "Modrinth"),
+        el("span", { class: "hero-pill" }, "VS Code Marketplace")
+      ),
+      el("div", { style: "font-size:24px;color:#a9a4c8;margin-top:12px" }, "github.com/ItMeCasey/ModJS  ·  discord.gg/zHU4EbpvNU")
+    ));
+  }],
+
+  /* ---------- VERTICAL 1080x1920 REEL SLIDES ---------- */
+  "v-00-intro": [1080, 1920, r => {
+    r.append(el("div", { class: "center-hero", style: "gap:38px" },
+      el("img", { class: "icon", src: "../icon/icon_512.png", width: 260, height: 260 }),
+      pixelText("ModJS", 13),
+      el("div", { style: "font-size:48px;color:#f4f2ff;font-weight:700;line-height:1.2" },
+        "Script Minecraft\nin JavaScript."),
+      el("div", { style: "font-size:32px;color:#a9a4c8;line-height:1.35" },
+        "No Java. No Gradle.\nJust plain .js files."),
+      el("div", { class: "hero-pills" },
+        el("span", { class: "hero-pill gold", style: "font-size:28px;padding:12px 26px" }, "Rhino 1.9.3"),
+        el("span", { class: "hero-pill", style: "font-size:28px;padding:12px 26px" }, "17 Builds")
+      )
+    ));
+  }],
+  "v-01-machines": [1080, 1920, r => {
+    r.style.cssText += "display:flex;flex-direction:column;justify-content:center;gap:32px;padding:70px 56px";
+    r.append(
+      el("div", { class: "eyebrow", style: "font-size:26px" }, "Custom Machines"),
+      el("h1", { style: "font-size:66px" }, "Inventories, GUIs &\nWorld Overlays"),
+      shot("worldoverlay-neoforge-26.3-world.png", "Live floating icons & progress bars", "height:490px"),
+      shot("worldoverlay-neoforge-26.3-screen.png", "Scripted container screen", "height:490px"),
+      codeWin("client_scripts/overlay.js",
+`${f("Overlay")}.at(x, y, z)
+  .item(${s("'minecraft:diamond'")})
+  .text(${s("'Demo Smelter'")})
+  .bar({ value: ${n("65")}, max: ${n("100")} });`)
+    );
+  }],
+  "v-02-recipes": [1080, 1920, r => {
+    r.style.cssText += "display:flex;flex-direction:column;justify-content:center;gap:32px;padding:70px 56px";
+    r.append(
+      el("div", { class: "eyebrow", style: "font-size:26px" }, "Recipes & Modded Helpers"),
+      el("h1", { style: "font-size:66px" }, "In-World Crafting &\nOne-Line Mod Recipes"),
+      shot("worldrecipes-neoforge-26.3.png", "Water & block crafting in the world", "height:520px"),
+      codeWin("server_scripts/recipes.js",
+`${f("ServerEvents")}.recipes(event ${k("=>")} {
+  event.modded(${s("'create'")})
+    .crushing(${s("'2x minecraft:gravel'")},
+              ${s("'minecraft:cobblestone'")});
+  event.modded(${s("'mekanism'")})
+    .enriching(${s("'2x minecraft:iron_ingot'")},
+               ${s("'minecraft:raw_iron'")});
+});`)
+    );
+  }],
+  "v-03-menus": [1080, 1920, r => {
+    r.style.cssText += "display:flex;flex-direction:column;justify-content:center;gap:32px;padding:70px 56px";
+    r.append(
+      el("div", { class: "eyebrow", style: "font-size:26px" }, "Client & Viewers"),
+      el("h1", { style: "font-size:66px" }, "Custom Title Screens,\nSMWTI & JEI/REI/EMI/BEI"),
+      shot("titleicon-neoforge-26.3.png", "Custom title screen with icon buttons", "height:480px"),
+      shot("info-forge-26.3-crate.png", "Scripted SMWTI / Jade block info", "height:480px"),
+      el("div", { class: "hero-pills", style: "margin-top:8px" },
+        el("span", { class: "hero-pill gold", style: "font-size:28px" }, "25 Library Packs"),
+        el("span", { class: "hero-pill", style: "font-size:28px" }, "VS Code Extension")
+      )
+    );
+  }],
+  "v-04-outro": [1080, 1920, r => {
+    r.append(el("div", { class: "center-hero", style: "gap:36px" },
+      el("img", { class: "icon", src: "../icon/icon_512.png", width: 220, height: 220 }),
+      pixelText("ModJS", 12),
+      el("div", { style: "font-size:44px;color:#f4f2ff;font-weight:700" }, "NeoForge · Forge · Fabric"),
+      el("div", { style: "font-size:32px;color:#a9a4c8" }, "Minecraft 1.20.1 – 26.4"),
+      el("div", { class: "hero-pill gold", style: "font-size:30px;padding:14px 32px;margin-top:16px" }, "itmecasey.com/wiki/modjs"),
+      el("div", { style: "font-size:28px;color:#d6d2ee" }, "CurseForge  ·  Modrinth  ·  GitHub")
+    ));
+  }],
+};
+
+const name = location.hash.slice(1) || "01-custom-machines";
+const [w, h, build] = SLIDES[name];
+const root = document.getElementById("root");
+root.className = "stage";
+root.style.cssText = `width:${w}px;height:${h}px`;
+build(root);
+window.SLIDE_SIZES = Object.fromEntries(Object.entries(SLIDES).map(([k, v]) => [k, [v[0], v[1]]]));
+</script>
+</body>
+</html>
