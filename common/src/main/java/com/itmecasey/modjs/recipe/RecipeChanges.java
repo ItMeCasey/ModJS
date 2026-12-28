@@ -95,12 +95,12 @@ public final class RecipeChanges {
             if (!replacement.filter.matches(id, out)) {
                 continue;
             }
+            matchedReplacements.add(replacement);
             JsonObject copy = out.deepCopy();
             boolean changed = replacement.output
                 ? replaceResult(copy, replacement.from, replacement.to)
                 : replaceIngredients(copy, replacement.from, replacement.to);
             if (changed) {
-                matchedReplacements.add(replacement);
                 replacedCount++;
                 out = copy;
             }
