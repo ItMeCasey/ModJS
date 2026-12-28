@@ -106,7 +106,7 @@ dependencies {
     compileOnly 'com.itmecasey:smwti-api:26.2-neoforge-2026.11.3'
     compileOnly 'curse.maven:jade-324717:8755115'
     implementation "org.mozilla:rhino:${rhino_version}"
-    jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {
+    jarJar("org.mozilla:rhino:[${rhino_version},2.0)") {
         version { prefer rhino_version }
     }
 

@@ -23,6 +23,7 @@ public final class RecipeChanges {
     private final List<RecipeFilter> removals = new ArrayList<>();
     private final java.util.Set<RecipeFilter> matchedRemovals = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final List<Replacement> replacements = new ArrayList<>();
+    private final java.util.Set<Replacement> matchedReplacements = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private int removedCount;
     private int replacedCount;
 
@@ -69,6 +70,17 @@ public final class RecipeChanges {
         return unmatched;
     }
 
+    /** Returns literal recipe IDs passed to {@code event.replaceInput}/{@code replaceOutput} that matched zero recipes. */
+    public synchronized List<String> unmatchedReplacementIds() {
+        List<String> unmatched = new ArrayList<>();
+        for (Replacement replacement : replacements) {
+            if (!matchedReplacements.contains(replacement) && replacement.filter.exactId() != null) {
+                unmatched.add(replacement.filter.exactId());
+            }
+        }
+        return unmatched;
+    }
+
     /** Returns null when the recipe must be removed, otherwise the (possibly rewritten) JSON. */
     public synchronized JsonObject apply(String id, JsonObject json) {
         for (RecipeFilter filter : removals) {
@@ -88,6 +100,7 @@ public final class RecipeChanges {
                 ? replaceResult(copy, replacement.from, replacement.to)
                 : replaceIngredients(copy, replacement.from, replacement.to);
             if (changed) {
+                matchedReplacements.add(replacement);
                 replacedCount++;
                 out = copy;
             }

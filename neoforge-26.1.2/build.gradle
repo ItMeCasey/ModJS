@@ -102,7 +102,7 @@ dependencies {
     compileOnly "mezz.jei:jei-26.1.2-neoforge-api:29.47.0.111"
     if (project.hasProperty('jeiTour')) { runtimeOnly "mezz.jei:jei-26.1.2-neoforge:29.47.0.111" }
     implementation "org.mozilla:rhino:${rhino_version}"
-    jarJar("org.mozilla:rhino:[${rhino_version},1.8)") {
+    jarJar("org.mozilla:rhino:[${rhino_version},2.0)") {
         version { prefer rhino_version }
     }
 

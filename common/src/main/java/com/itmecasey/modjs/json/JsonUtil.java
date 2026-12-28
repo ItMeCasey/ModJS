@@ -104,12 +104,16 @@ public final class JsonUtil {
         return null;
     }
 
-    /** Reads a property of a script object, or null when the value is not an object or lacks the property. */
+    /** Reads a property of a script object or Java {@link Map}, or null when absent. */
     public static Object property(Object raw, String name) {
         Object value = unwrap(raw);
         if (value instanceof Scriptable scriptable) {
             Object child = scriptable.get(name, scriptable);
             return child == Scriptable.NOT_FOUND ? null : unwrap(child);
+        }
+        if (value instanceof Map<?, ?> map) {
+            Object child = map.get(name);
+            return child == null ? null : unwrap(child);
         }
         return null;
     }

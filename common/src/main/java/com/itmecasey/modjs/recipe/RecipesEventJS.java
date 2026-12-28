@@ -165,6 +165,11 @@ public final class RecipesEventJS extends EventJS {
         return text.startsWith("#") ? text : ItemRef.of(text).id();
     }
 
+    /** Returns lightweight JSON recipe builders for popular content mods (no hard dependency required). */
+    public ModdedRecipes modded(String modId) {
+        return new ModdedRecipes(this, modId);
+    }
+
     public int count() {
         return builders.size();
     }
