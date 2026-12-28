@@ -11,7 +11,7 @@ export const DEFAULT_JSCONFIG = `{
     "checkJs": true,
     "noEmit": true
   },
-  "include": ["probe/**/*.d.ts", "startup_scripts/**/*.js", "server_scripts/**/*.js", "client_scripts/**/*.js"]
+  "include": ["probe/**/*.d.ts", "generated_ids.d.ts", "startup_scripts/**/*.js", "server_scripts/**/*.js", "client_scripts/**/*.js", "tests/**/*.js"]
 }
 `;
 

@@ -82,5 +82,58 @@
     "prefix": "modjs-commands",
     "body": ["ServerEvents.commandRegistry(event => {", "\t$0", "});"],
     "description": "ServerEvents.commandRegistry"
+  },
+  "ModJS custom recipe type": {
+    "prefix": "modjs-recipe-type",
+    "body": [
+      "StartupEvents.registry('recipe_type', event => {",
+      "\tevent.create('${1:crushing}').maxInputs(${2:3}).maxOutputs(${3:2});",
+      "});"
+    ],
+    "description": "StartupEvents.registry('recipe_type')"
+  },
+  "ModJS custom machine recipe": {
+    "prefix": "modjs-custom-recipe",
+    "body": [
+      "event.custom('${1:modjs:crushing}', {",
+      "\tingredients: ['${2:minecraft:cobblestone}'],",
+      "\tresults: ['${3:minecraft:gravel*2}'],",
+      "\ttime: ${4:100}",
+      "});"
+    ],
+    "description": "event.custom recipe for a script-registered recipe_type"
+  },
+  "ModJS hide recipes": {
+    "prefix": "modjs-hide-recipes",
+    "body": [
+      "RecipeViewerEvents.hideRecipes(event => {",
+      "\tevent.hide('${1:minecraft:wooden_pickaxe}');",
+      "});"
+    ],
+    "description": "RecipeViewerEvents.hideRecipes"
+  },
+  "ModJS fluid descriptor": {
+    "prefix": "modjs-fluid",
+    "body": ["Fluid.of('${1:minecraft:water}', ${2:1000})"],
+    "description": "Fluid.of(id, amount)"
+  },
+  "ModJS color helper": {
+    "prefix": "modjs-color",
+    "body": ["Color.of('${1:#3399FF}')"],
+    "description": "Color.of(hexOrName)"
+  },
+  "ModJS block state predicate": {
+    "prefix": "modjs-blockstate",
+    "body": ["BlockStatePredicate.of('${1:minecraft:furnace[lit=true]}')"],
+    "description": "BlockStatePredicate.of(spec)"
+  },
+  "ModJS pack self-test": {
+    "prefix": "modjs-test",
+    "body": [
+      "test('${1:check name}', () => {",
+      "\tassert(${2:true}, '${3:expected condition}');",
+      "});"
+    ],
+    "description": "test(name, fn) for modjs/tests/*.js"
   }
 }

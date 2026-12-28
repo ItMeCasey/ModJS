@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24
+
+- Added `generated_ids.d.ts` (`/modjs types`) and `tests/**/*.js` (`/modjs test`) to the default `jsconfig.json` include list.
+- Added `"fabric"` to extension keywords.
+- Added snippets for `recipe_type`, `event.custom`, `RecipeViewerEvents.hideRecipes`, `Fluid.of`, `Color.of`, `BlockStatePredicate.of`, and pack `test()`.
+
 ## 2026.11.37
 
 - Completion inside string literals for item, block, fluid, entity, effect, sound, particle and enchantment ids, tag ids, recipe ids, mod ids, game rule names and language keys.

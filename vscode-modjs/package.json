@@ -2,7 +2,7 @@
   "name": "modjs",
   "displayName": "ModJS",
   "description": "IntelliSense for ModJS Minecraft scripts: typings, ids, tags, recipes and language keys from a dump of the running game.",
-  "version": "2026.11.37",
+  "version": "2026.12.24",
   "publisher": "itmecasey",
   "license": "MIT",
   "icon": "icon.png",
@@ -16,6 +16,7 @@
     "mod",
     "forge",
     "neoforge",
+    "fabric",
     "javascript",
     "intellisense",
     "scripting"
