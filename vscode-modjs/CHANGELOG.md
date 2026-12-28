@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.25
+
+- Expanded Marketplace README with a step-by-step Quick Start guide for setting up a ModJS script project.
+
 ## 2026.12.24
 
 - Added `generated_ids.d.ts` (`/modjs types`) and `tests/**/*.js` (`/modjs test`) to the default `jsconfig.json` include list.

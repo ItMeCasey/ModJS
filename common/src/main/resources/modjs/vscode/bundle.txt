@@ -1,1 +1,1 @@
-modjs-2026.12.24.vsix
+modjs-2026.12.25.vsix
