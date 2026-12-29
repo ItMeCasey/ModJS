@@ -55,11 +55,16 @@ public final class BlockFacades {
     }
 
     /** A block state as scripts see it. */
-    public static final class StateFacade {
+    public static final class StateFacade implements org.mozilla.javascript.Wrapper {
         private final BlockState state;
 
         StateFacade(BlockState state) {
             this.state = state;
+        }
+
+        @Override
+        public Object unwrap() {
+            return state;
         }
 
         public String getBlockId() {

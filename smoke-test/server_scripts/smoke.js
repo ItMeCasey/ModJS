@@ -37,6 +37,14 @@ ServerEvents.loaded(event => {
   const Items = Java.loadClass('net.minecraft.world.item.Items');
   console.log('ender pearl max stack: ' + Items.ENDER_PEARL.getDefaultInstance().getMaxStackSize());
 });
+ServerEvents.loaded(event => {
+  const BlockPos = Java.loadClass('net.minecraft.core.BlockPos');
+  const level = event.server.overworld();
+  const pos = new BlockPos(0, 64, 0);
+  const state = level.getBlockState(pos);
+  level.sendBlockUpdated(pos, state, state, 3);
+  console.log('sendBlockUpdated ok: ' + (state.getBlockId ? state.getBlockId() : state));
+});
 
 // In-world crafting, checked by the self test.
 ServerEvents.worldRecipes(event => {

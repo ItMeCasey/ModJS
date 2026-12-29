@@ -134,7 +134,7 @@ events and moves lines from server to client for Jade. The per-version files are
 | Recipe viewers | Create recipe types: not planned | Create has no build for most supported versions and its recipe types are a large separate API. |
 | Recipe viewers | `hideItems` and `hideCategories` not seen in a client | BEI's JEI bridge (2026.11.8) feeds ModJS's plugin `registerRecipes` (info pages work) but never calls `onRuntimeAvailable`; real JEI on 1.21.1 or 1.20.1 has not been run in a client. |
 | Recipe viewers | KubeJS events beyond hide items, add information, hide categories | Not built (custom categories, hiding single recipes, and so on). |
-| Scripts | On 26.1.2 `Block` and `BlockState` are replaced by stand-ins (`BlockFacades`) | The script engine would inspect client-only classes and crash a dedicated server. Check whether each new version needs the same. |
+| Scripts | On 26.x `Block` and `BlockState` are replaced by stand-ins (`BlockFacades`) | The script engine would inspect client-only classes and crash a dedicated server. `StateFacade` implements Rhino's `Wrapper` (unwrapped by `ModJSContextFactory.UnwrappingJavaObject`) so Java methods expecting `BlockState` (such as `ServerLevel.sendBlockUpdated`) receive the underlying `BlockState`. Check whether each new version needs the same. |
 | Title screen | Vanilla panorama background only on 1.21.1 | `PanoramaRenderer` was removed in 26.1.2. |
 | Block info | Jade plugin missing on Forge 26.1.2, 26.2, 26.3 and Forge 1.21.1 | Jade publishes no Forge build for those versions (checked 2026-11-05 on CurseForge). `compat/jade/` is copied from the NeoForge module when one appears. |
 | Block info | `hideTag` only works in Jade | SMWTI's API only lets a mod add lines, not remove another mod's. |

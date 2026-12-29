@@ -151,4 +151,109 @@ class ScriptEngineTest {
         EventGroups.SERVER.post("recipes", event);
         assertEquals(42, event.getValue());
     }
+
+    public static final class FakeState {
+        private final String id;
+
+        public FakeState(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public String toString() {
+            return "Block{" + id + "}[]";
+        }
+    }
+
+    public static final class FakeStateFacade implements org.mozilla.javascript.Wrapper {
+        private final FakeState state;
+
+        public FakeStateFacade(FakeState state) {
+            this.state = state;
+        }
+
+        public String getBlockId() {
+            return state.id;
+        }
+
+        public boolean isAir() {
+            return false;
+        }
+
+        @Override
+        public Object unwrap() {
+            return state;
+        }
+
+        @Override
+        public String toString() {
+            return getBlockId() + "{}";
+        }
+    }
+
+    public static final class FakeLevel {
+        public FakeState getState(String id) {
+            return new FakeState(id);
+        }
+
+        public FakeStateFacade getFacadeDirectly(String id) {
+            return new FakeStateFacade(new FakeState(id));
+        }
+
+        public String sendBlockUpdated(String pos, FakeState oldState, FakeState newState, int flags) {
+            return pos + ":" + oldState.id + ":" + (oldState == newState) + ":" + flags;
+        }
+    }
+
+    @Test
+    void wrapperFacadeUnwrapsForJavaCallsWhileKeepingFacadeMembers() {
+        java.util.function.UnaryOperator<Object> adapter = obj -> obj instanceof FakeState s ? new FakeStateFacade(s) : null;
+        ModJSContextFactory.addWrapAdapter(adapter);
+        try {
+            ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+            manager.reload();
+            org.mozilla.javascript.ScriptableObject.putProperty(manager.scope(), "fakeLevel", new FakeLevel());
+            Object result = manager.eval(
+                "var s = fakeLevel.getState('minecraft:stone');"
+                    + "var d = fakeLevel.getFacadeDirectly('minecraft:oak_log');"
+                    + "var fn = s.getBlockId;"
+                    + "[s.getBlockId(), s.blockId, s.air, s.isAir(), fn(), s.getBlockId.call(d), String(s),"
+                    + " fakeLevel.sendBlockUpdated('p', s, s, 3),"
+                    + " fakeLevel.sendBlockUpdated('q', d, d, 3)].join('|');",
+                "facade_unwrap.js"
+            );
+            assertTrue(manager.errors().isEmpty(), manager.errors().toString());
+            assertEquals(
+                "minecraft:stone|minecraft:stone|false|false|minecraft:stone|minecraft:oak_log|minecraft:stone{}|"
+                    + "p:minecraft:stone:true:3|q:minecraft:oak_log:true:3",
+                String.valueOf(result)
+            );
+        } finally {
+            ModJSContextFactory.removeWrapAdapter(adapter);
+        }
+    }
+
+    @Test
+    void getClassRemainsBlockedBySandbox() throws IOException {
+        write(ScriptType.SERVER, "cls.js", "Java.loadClass('java.lang.Class');");
+        write(ScriptType.SERVER, "obj_cls.js", "var ArrayList = Java.loadClass('java.util.ArrayList'); var x = new ArrayList(); x.getClass();");
+        ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+        manager.reload();
+
+        assertEquals(2, manager.errors().size(), manager.errors().toString());
+        assertTrue(manager.errors().stream().allMatch(e -> e.contains("java.lang.Class")), manager.errors().toString());
+    }
+
+    @Test
+    void letIsBlockScopedInRhino193WhileConstIsFunctionScoped() throws IOException {
+        write(ScriptType.SERVER, "let_ok.js",
+            "if (true) { let t = 1; } if (true) { let t = 2; }"
+                + "var out = []; for (var i = 0; i < 3; i++) { let v = i; out.push(v); }"
+                + "global.letLoop = out.join(',');");
+        ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
+        manager.reload();
+
+        assertTrue(manager.errors().isEmpty(), manager.errors().toString());
+        assertEquals("0,1,2", String.valueOf(manager.eval("global.letLoop", "check.js")));
+    }
 }

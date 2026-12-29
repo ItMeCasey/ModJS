@@ -82,33 +82,106 @@ public final class ModJSContextFactory extends ContextFactory {
         }
 
         @Override
-        public Object wrap(Context cx, org.mozilla.javascript.Scriptable scope, Object obj, Class<?> staticType) {
+        public Object wrap(Context cx, Scriptable scope, Object obj, org.mozilla.javascript.lc.type.TypeInfo staticType) {
+            if (obj == null || obj == org.mozilla.javascript.Undefined.instance || obj instanceof Scriptable) {
+                return obj;
+            }
             Object adapted = obj;
-            if (adapted != null) {
-                for (java.util.function.UnaryOperator<Object> adapter : WRAP_ADAPTERS) {
-                    Object replacement = adapter.apply(adapted);
-                    if (replacement != null) {
-                        adapted = replacement;
-                    }
+            for (java.util.function.UnaryOperator<Object> adapter : WRAP_ADAPTERS) {
+                Object replacement = adapter.apply(adapted);
+                if (replacement != null) {
+                    adapted = replacement;
                 }
             }
-            return super.wrap(cx, scope, adapted, adapted == obj ? staticType : null);
+            return super.wrap(cx, scope, adapted, adapted == obj ? staticType : org.mozilla.javascript.lc.type.TypeInfo.NONE);
         }
 
         @Override
-        public org.mozilla.javascript.Scriptable wrapAsJavaObject(Context cx, org.mozilla.javascript.Scriptable scope, Object javaObject, Class<?> staticType) {
+        public Scriptable wrapAsJavaObject(Context cx, Scriptable scope, Object javaObject, org.mozilla.javascript.lc.type.TypeInfo staticType) {
             com.itmecasey.modjs.script.names.NameMap names = com.itmecasey.modjs.script.names.NameMap.get();
+            if (javaObject instanceof org.mozilla.javascript.Wrapper wrapper
+                && !(javaObject instanceof java.util.List)
+                && !(javaObject instanceof java.util.Map)
+                && !javaObject.getClass().isArray()) {
+                return new UnwrappingJavaObject(scope, javaObject, staticType, wrapper, names);
+            }
             if (names == null) {
                 return super.wrapAsJavaObject(cx, scope, javaObject, staticType);
             }
-            return new com.itmecasey.modjs.script.names.MappedJavaObject(names, scope, javaObject, staticType);
+            return com.itmecasey.modjs.script.names.MappedJavaObject.of(names, scope, javaObject, staticType);
         }
 
         @Override
-        public org.mozilla.javascript.Scriptable wrapJavaClass(Context cx, org.mozilla.javascript.Scriptable scope, Class<?> javaClass) {
+        public Scriptable wrapJavaClass(Context cx, Scriptable scope, Class<?> javaClass) {
             return com.itmecasey.modjs.script.names.NameMap.classObject(scope, javaClass);
         }
     };
+
+    /**
+     * Wraps a script-facing facade that implements {@link org.mozilla.javascript.Wrapper}: property and method lookups
+     * run against the facade (so Rhino never inspects the underlying class), while {@link #unwrap()} returns the
+     * underlying Java object so Java methods expecting that type receive it directly.
+     */
+    private static final class UnwrappingJavaObject extends org.mozilla.javascript.NativeJavaObject {
+        private final org.mozilla.javascript.Wrapper wrapper;
+        private final Scriptable facadeThis;
+        private final Scriptable topScope;
+
+        UnwrappingJavaObject(Scriptable scope, Object javaObject, org.mozilla.javascript.lc.type.TypeInfo staticType,
+                             org.mozilla.javascript.Wrapper wrapper, com.itmecasey.modjs.script.names.NameMap names) {
+            super(scope, javaObject, staticType);
+            this.wrapper = wrapper;
+            this.facadeThis = names == null
+                ? new org.mozilla.javascript.NativeJavaObject(scope, javaObject, staticType)
+                : com.itmecasey.modjs.script.names.MappedJavaObject.of(names, scope, javaObject, staticType);
+            this.topScope = org.mozilla.javascript.ScriptableObject.getTopLevelScope(scope);
+        }
+
+        @Override
+        public Object unwrap() {
+            return wrapper.unwrap();
+        }
+
+        @Override
+        public Object get(String name, Scriptable start) {
+            Object value = facadeThis.get(name, facadeThis);
+            if (value instanceof org.mozilla.javascript.Function fn && !(value instanceof org.mozilla.javascript.NativeJavaClass)) {
+                return new org.mozilla.javascript.BaseFunction(topScope, org.mozilla.javascript.FunctionObject.getFunctionPrototype(topScope)) {
+                    @Override
+                    public Object call(Context cx, Scriptable callScope, Scriptable thisObj, Object[] args) {
+                        Scriptable bound = thisObj instanceof UnwrappingJavaObject u ? u.facadeThis : facadeThis;
+                        return fn.call(cx, callScope, bound, args);
+                    }
+
+                    @Override
+                    public String getFunctionName() {
+                        return name;
+                    }
+                };
+            }
+            return value;
+        }
+
+        @Override
+        public boolean has(String name, Scriptable start) {
+            return facadeThis.has(name, facadeThis);
+        }
+
+        @Override
+        public void put(String name, Scriptable start, Object value) {
+            facadeThis.put(name, facadeThis, value);
+        }
+
+        @Override
+        public Object[] getIds() {
+            return facadeThis.getIds();
+        }
+
+        @Override
+        public Object getDefaultValue(Class<?> hint) {
+            return facadeThis.getDefaultValue(hint);
+        }
+    }
 
     private ModJSContextFactory() {
     }
@@ -119,6 +192,10 @@ public final class ModJSContextFactory extends ContextFactory {
      */
     public static void addWrapAdapter(java.util.function.UnaryOperator<Object> adapter) {
         WRAP_ADAPTERS.add(adapter);
+    }
+
+    static void removeWrapAdapter(java.util.function.UnaryOperator<Object> adapter) {
+        WRAP_ADAPTERS.remove(adapter);
     }
 
     public static boolean isVisible(String className) {

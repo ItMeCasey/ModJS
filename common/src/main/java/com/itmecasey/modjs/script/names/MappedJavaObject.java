@@ -10,8 +10,16 @@ public final class MappedJavaObject extends NativeJavaObject {
     private final NameMap map;
 
     public MappedJavaObject(NameMap map, Scriptable scope, Object javaObject, Class<?> staticType) {
-        super(scope, javaObject, staticType == null ? TypeInfo.NONE : TypeInfoFactory.GLOBAL.create(staticType));
+        this(map, scope, javaObject, staticType == null ? TypeInfo.NONE : TypeInfoFactory.GLOBAL.create(staticType));
+    }
+
+    private MappedJavaObject(NameMap map, Scriptable scope, Object javaObject, TypeInfo staticType) {
+        super(scope, javaObject, staticType == null ? TypeInfo.NONE : staticType);
         this.map = map;
+    }
+
+    public static MappedJavaObject of(NameMap map, Scriptable scope, Object javaObject, TypeInfo staticType) {
+        return new MappedJavaObject(map, scope, javaObject, staticType);
     }
 
     private Object rawGet(String name, Scriptable start) {

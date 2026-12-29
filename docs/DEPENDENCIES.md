@@ -6,20 +6,30 @@ How ModJS's third-party dependencies are pinned, tracked and mirrored. This is a
 
 ModJS embeds Mozilla Rhino as its JavaScript engine. It is **pinned**, never floated:
 
-- `*/gradle.properties` — `rhino_version=1.7.15` (one copy per loader/version module).
+- `*/gradle.properties` — `rhino_version=1.9.3` (one copy per loader/version module).
 - Each `<loader>-<mc>/build.gradle` consumes that property:
   - `implementation "org.mozilla:rhino:${rhino_version}"` (compile/runtime), and
   - the jar is shaded in (jar-in-jar) so players need no extra download.
 
-### The `[1.7.15,1.8)` jarJar caveat
+### Upstream Rhino 1.9.3 limitation: `const` is not block-scoped
 
-The jar-in-jar range is **deliberately capped below 1.8**:
+In Rhino 1.9.3 (the latest official release; no 1.9.4 or 2.0 release is published yet), `org.mozilla.javascript.Parser.defineSymbol` routes `Token.CONST` (170) to the enclosing function/script scope (`currentScriptOrFn`) — the same path as `var` and `function` — rather than to the block scope. Neither `Context.VERSION_ES6`, `Context.VERSION_ECMASCRIPT`, interpreted/compiled mode, nor `CompilerEnvirons` provides a switch to change this.
+
+- Redeclaring `const t` in sibling `if` or `{ ... }` blocks throws `redeclaration of const t.`.
+- Declaring `const` inside a `for` or `while` loop retains the first iteration's value.
+- `let` (token 169) is properly block-scoped and works in both sibling blocks and loops.
+
+Use `let` (or unique names) across sibling blocks and loops until an upstream Rhino release fixes `const` block scoping.
+
+### The jarJar upper-bound caveat
+
+The jar-in-jar range is **deliberately capped below the next major version** (historically `[1.7.15,1.8)`, now `[${rhino_version},2.0)` on NeoForge and Forge 1.20.1 / 1.21.1):
 
 - NeoForge (all versions) and Forge 1.20.1 / 1.21.1:
-  `jarJar("org.mozilla:rhino:[${rhino_version},1.8)")` / `jarJar.ranged(it, "[${rhino_version},1.8)")`.
+  `jarJar("org.mozilla:rhino:[${rhino_version},2.0)")` / `jarJar.ranged(it, "[${rhino_version},2.0)")`.
 - Forge 26.x and Fabric: the exact version is pinned (`jarJar("org.mozilla:rhino:${rhino_version}")` / `include "org.mozilla:rhino:${rhino_version}"`), no range.
 
-The `[1.7.15,1.8)` upper bound is there on purpose: **Rhino 1.8 can break ModJS's sandbox / wrap hooks**. Do not widen it to pull in 1.8 without first verifying those hooks against the new engine. Because Rhino ships ordinary releases (not snapshots), the no-snapshots rule never blocked upgrading — upgrades are simply done **deliberately**, not automatically.
+The upper bound is there on purpose: a major Rhino bump can break ModJS's sandbox / wrap hooks. Do not widen it without first verifying those hooks against the new engine. Because Rhino ships ordinary releases (not snapshots), the no-snapshots rule never blocked upgrading — upgrades are simply done **deliberately**, not automatically.
 
 ## Gated release tracking (Renovate)
 

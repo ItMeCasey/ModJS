@@ -289,7 +289,7 @@ More events: `ItemEvents.firstRightClicked` / `firstLeftClicked` / `canPickUp` (
 `PlayerEvents.decorateChat` (runs before `chat`; set `event.message`), `ServerEvents.basicCommand` (every command; only `event.message` is set, there is no `event.player`; cancellable; use `ServerEvents.command(name, ...)` when you need `event.player`),
 `ServerEvents.compostableRecipes(event => event.add(0.3, 'minecraft:stone'))` (0 removes), `EntityEvents.checkSpawn` (cancel to deny a spawn).
 Script errors are also shown in chat to operators when they join (server and startup scripts) and to every player for their own client scripts.
-On 26.1.2 blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`, `.defaultState.properties`.
+On 26.x blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`, `.defaultState.properties`. `StateFacade` implements Rhino's `Wrapper` so passing it to Java methods that expect `BlockState` (such as `ServerLevel.sendBlockUpdated`) unwraps it back to the underlying `BlockState`, while property and method reads stay on the stand-in.
 
 ## Client scripts
 
@@ -581,9 +581,14 @@ Each version is its own Gradle build: `cd forge-26.1.2 && ./gradlew build` (Grad
 headless server with `-Dmodjs.selftest=true`, which posts real Forge events for a test player and prints
 `SELFTEST PASS/FAIL` lines (scripts in `smoke-test/server_scripts/selftest.js`).
 
-### Loop-local variables in Rhino
+### Block- and loop-local variables in Rhino
 
-ModJS currently embeds Rhino 1.7.15 in interpreted ES6 mode. In that engine, a `const` declared inside a repeated loop block retains its first value on later iterations. Use `let` for values initialized inside `for` and `while` bodies. Top-level constants and constants in separately invoked functions do not have this loop behavior.
+ModJS currently embeds Rhino 1.9.3 in interpreted ES6 mode. Because of an upstream limitation in Rhino 1.9.3's parser (`Parser.defineSymbol` scopes `const` to the enclosing function or script instead of the block), even under `Context.VERSION_ES6` and `Context.VERSION_ECMASCRIPT`:
+
+- A `const` declared inside sibling `if` or `{ ... }` blocks throws `redeclaration of const <name>.`.
+- A `const` declared inside a repeated `for` or `while` loop block retains its first value on later iterations.
+
+Use `let` (which is properly block-scoped in Rhino 1.9.3) or distinct variable names for values declared inside sibling blocks and loops. Top-level constants and constants in separately invoked functions are unaffected.
 
 ## Dump and editor support
 
