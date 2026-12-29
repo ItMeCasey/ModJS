@@ -160,6 +160,16 @@ class ScriptEngineTest {
         }
 
         @Override
+        public boolean equals(Object o) {
+            return o instanceof FakeState other && id.equals(other.id);
+        }
+
+        @Override
+        public int hashCode() {
+            return id.hashCode();
+        }
+
+        @Override
         public String toString() {
             return "Block{" + id + "}[]";
         }
@@ -215,9 +225,12 @@ class ScriptEngineTest {
             org.mozilla.javascript.ScriptableObject.putProperty(manager.scope(), "fakeLevel", new FakeLevel());
             Object result = manager.eval(
                 "var s = fakeLevel.getState('minecraft:stone');"
+                    + "var sSame = fakeLevel.getState('minecraft:stone');"
                     + "var d = fakeLevel.getFacadeDirectly('minecraft:oak_log');"
                     + "var fn = s.getBlockId;"
                     + "[s.getBlockId(), s.blockId, s.air, s.isAir(), fn(), s.getBlockId.call(d), String(s),"
+                    + " s.getBlockId === s.getBlockId, s.equals(s), s.equals(sSame), s.equals(d), s.equals(null),"
+                    + " s.hashCode() === sSame.hashCode(),"
                     + " fakeLevel.sendBlockUpdated('p', s, s, 3),"
                     + " fakeLevel.sendBlockUpdated('q', d, d, 3)].join('|');",
                 "facade_unwrap.js"
@@ -225,9 +238,12 @@ class ScriptEngineTest {
             assertTrue(manager.errors().isEmpty(), manager.errors().toString());
             assertEquals(
                 "minecraft:stone|minecraft:stone|false|false|minecraft:stone|minecraft:oak_log|minecraft:stone{}|"
+                    + "true|true|true|false|false|true|"
                     + "p:minecraft:stone:true:3|q:minecraft:oak_log:true:3",
                 String.valueOf(result)
             );
+            manager.eval("s.getBlockId.call({});", "bad_receiver.js");
+            assertEquals(1, manager.errors().size(), manager.errors().toString());
         } finally {
             ModJSContextFactory.removeWrapAdapter(adapter);
         }
@@ -250,10 +266,14 @@ class ScriptEngineTest {
             "if (true) { let t = 1; } if (true) { let t = 2; }"
                 + "var out = []; for (var i = 0; i < 3; i++) { let v = i; out.push(v); }"
                 + "global.letLoop = out.join(',');");
+        write(ScriptType.SERVER, "const_sibling.js", "if (true) { const t = 1; } if (true) { const t = 2; }");
         ScriptManager manager = ScriptManager.of(ScriptType.SERVER);
         manager.reload();
 
-        assertTrue(manager.errors().isEmpty(), manager.errors().toString());
         assertEquals("0,1,2", String.valueOf(manager.eval("global.letLoop", "check.js")));
+        assertEquals(1, manager.errors().size(), manager.errors().toString());
+        assertTrue(manager.errors().get(0).contains("redeclaration of const t"), manager.errors().toString());
+        Object constLoop = manager.eval("var c = []; for (var j = 0; j < 3; j++) { const v = j; c.push(v); } c.join(',');", "const_loop.js");
+        assertEquals("0,0,0", String.valueOf(constLoop));
     }
 }

@@ -126,14 +126,17 @@ public final class ModJSContextFactory extends ContextFactory {
         private final org.mozilla.javascript.Wrapper wrapper;
         private final Scriptable facadeThis;
         private final Scriptable topScope;
+        private final java.util.Map<String, org.mozilla.javascript.Function> boundMethods = new java.util.concurrent.ConcurrentHashMap<>();
 
         UnwrappingJavaObject(Scriptable scope, Object javaObject, org.mozilla.javascript.lc.type.TypeInfo staticType,
                              org.mozilla.javascript.Wrapper wrapper, com.itmecasey.modjs.script.names.NameMap names) {
-            super(scope, javaObject, staticType);
+            super(scope, javaObject, staticType == null ? org.mozilla.javascript.lc.type.TypeInfo.NONE : staticType);
+            org.mozilla.javascript.lc.type.TypeInfo safeType =
+                staticType == null ? org.mozilla.javascript.lc.type.TypeInfo.NONE : staticType;
             this.wrapper = wrapper;
             this.facadeThis = names == null
-                ? new org.mozilla.javascript.NativeJavaObject(scope, javaObject, staticType)
-                : com.itmecasey.modjs.script.names.MappedJavaObject.of(names, scope, javaObject, staticType);
+                ? new org.mozilla.javascript.NativeJavaObject(scope, javaObject, safeType)
+                : com.itmecasey.modjs.script.names.MappedJavaObject.of(names, scope, javaObject, safeType);
             this.topScope = org.mozilla.javascript.ScriptableObject.getTopLevelScope(scope);
         }
 
@@ -142,22 +145,83 @@ public final class ModJSContextFactory extends ContextFactory {
             return wrapper.unwrap();
         }
 
-        @Override
-        public Object get(String name, Scriptable start) {
-            Object value = facadeThis.get(name, facadeThis);
-            if (value instanceof org.mozilla.javascript.Function fn && !(value instanceof org.mozilla.javascript.NativeJavaClass)) {
+        private Object resolveSelf(Scriptable callScope, Scriptable thisObj) {
+            if (thisObj instanceof UnwrappingJavaObject u) {
+                return u.wrapper.unwrap();
+            }
+            if (thisObj == null
+                || thisObj == org.mozilla.javascript.Undefined.instance
+                || thisObj == this
+                || thisObj == topScope
+                || thisObj == callScope) {
+                return wrapper.unwrap();
+            }
+            return thisObj instanceof org.mozilla.javascript.Wrapper w ? w.unwrap() : thisObj;
+        }
+
+        private org.mozilla.javascript.Function bindMethod(String name, org.mozilla.javascript.Function fn) {
+            return boundMethods.computeIfAbsent(name, key -> {
+                if ("equals".equals(key)) {
+                    return new org.mozilla.javascript.BaseFunction(topScope, org.mozilla.javascript.FunctionObject.getFunctionPrototype(topScope)) {
+                        @Override
+                        public Object call(Context cx, Scriptable callScope, Scriptable thisObj, Object[] args) {
+                            if (args.length == 0) {
+                                return Boolean.FALSE;
+                            }
+                            Object other = args[0] instanceof org.mozilla.javascript.Wrapper w ? w.unwrap() : args[0];
+                            return java.util.Objects.equals(resolveSelf(callScope, thisObj), other);
+                        }
+
+                        @Override
+                        public String getFunctionName() {
+                            return key;
+                        }
+                    };
+                }
+                if ("hashCode".equals(key)) {
+                    return new org.mozilla.javascript.BaseFunction(topScope, org.mozilla.javascript.FunctionObject.getFunctionPrototype(topScope)) {
+                        @Override
+                        public Object call(Context cx, Scriptable callScope, Scriptable thisObj, Object[] args) {
+                            return java.util.Objects.hashCode(resolveSelf(callScope, thisObj));
+                        }
+
+                        @Override
+                        public String getFunctionName() {
+                            return key;
+                        }
+                    };
+                }
                 return new org.mozilla.javascript.BaseFunction(topScope, org.mozilla.javascript.FunctionObject.getFunctionPrototype(topScope)) {
                     @Override
                     public Object call(Context cx, Scriptable callScope, Scriptable thisObj, Object[] args) {
-                        Scriptable bound = thisObj instanceof UnwrappingJavaObject u ? u.facadeThis : facadeThis;
+                        Scriptable bound;
+                        if (thisObj instanceof UnwrappingJavaObject u) {
+                            bound = u.facadeThis;
+                        } else if (thisObj == null
+                            || thisObj == org.mozilla.javascript.Undefined.instance
+                            || thisObj == UnwrappingJavaObject.this
+                            || thisObj == topScope
+                            || thisObj == callScope) {
+                            bound = facadeThis;
+                        } else {
+                            bound = thisObj;
+                        }
                         return fn.call(cx, callScope, bound, args);
                     }
 
                     @Override
                     public String getFunctionName() {
-                        return name;
+                        return key;
                     }
                 };
+            });
+        }
+
+        @Override
+        public Object get(String name, Scriptable start) {
+            Object value = facadeThis.get(name, facadeThis);
+            if (value instanceof org.mozilla.javascript.Function fn && !(value instanceof org.mozilla.javascript.NativeJavaClass)) {
+                return bindMethod(name, fn);
             }
             return value;
         }

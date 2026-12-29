@@ -289,7 +289,7 @@ More events: `ItemEvents.firstRightClicked` / `firstLeftClicked` / `canPickUp` (
 `PlayerEvents.decorateChat` (runs before `chat`; set `event.message`), `ServerEvents.basicCommand` (every command; only `event.message` is set, there is no `event.player`; cancellable; use `ServerEvents.command(name, ...)` when you need `event.player`),
 `ServerEvents.compostableRecipes(event => event.add(0.3, 'minecraft:stone'))` (0 removes), `EntityEvents.checkSpawn` (cancel to deny a spawn).
 Script errors are also shown in chat to operators when they join (server and startup scripts) and to every player for their own client scripts.
-On 26.x blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`, `.defaultState.properties`. `StateFacade` implements Rhino's `Wrapper` so passing it to Java methods that expect `BlockState` (such as `ServerLevel.sendBlockUpdated`) unwraps it back to the underlying `BlockState`, while property and method reads stay on the stand-in.
+On 26.x blocks and block states reach scripts as stand-ins: `Blocks.STONE.id`, `.defaultState.properties`. `StateFacade` implements Rhino's `Wrapper` so passing it to Java methods that expect `BlockState` (such as `ServerLevel.sendBlockUpdated`) unwraps it back to the underlying `BlockState`, while property and method reads stay on the stand-in (and `state.equals(...)` / `state.hashCode()` delegate to the underlying `BlockState`). Because Rhino's `Wrapper.unwrap()` has no target type parameter, Java methods accepting `Object` or `String` (such as `console.log(state)`) receive the unwrapped `BlockState` (`Block{minecraft:stone}[]`), whereas `String(state)` and `state + ''` call `StateFacade.toString()` (`minecraft:stone{}`).
 
 ## Client scripts
 

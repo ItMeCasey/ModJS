@@ -38,9 +38,9 @@ The upper bound is there on purpose: a major Rhino bump can break ModJS's sandbo
 - **Why Renovate, not Dependabot:** Renovate's Gradle manager understands the `rhino_version` property variable in `gradle.properties` and ties it to `org.mozilla:rhino`; Dependabot does not follow the property indirection.
 - **Scope:** Renovate is restricted to `org.mozilla:rhino` only. Every other Gradle dependency is disabled, because loaders, mappings and our own `com.itmecasey` APIs are managed through the droplet Maven and `ItMeCasey/mod-ci`, not Renovate.
 - **Schedule:** weekly (before 6am Monday). **Never auto-merges.** Proposes **pinned exact** versions (`rangeStrategy: pin`), never ranges.
-- **Two kinds of PR:**
-  - **Within 1.7.x** (e.g. `1.7.15 -> 1.7.16`): a normal reviewable PR, label `rhino`. The jarJar range does not change.
-  - **Out of the 1.7 line** (`1.8.0+`, `2.x`, ...): a **separate, lower-priority, clearly-labeled** PR (`rhino`, `major-review`, `do-not-automerge`) whose body spells out that it requires widening the `[1.7.15,1.8)` range and a full script-engine test pass, and that it exists for awareness only. It is never grouped with 1.7 patch PRs (distinct branch prefix).
+- **Two kinds of PR** (note: `renovate.json` still carries the legacy `1.7.x` / `[1.7.15,1.8)` branch rules and needs updating to `1.9.x` / `[1.9.3,2.0)` if Renovate is enabled):
+  - **Within the pinned minor line** (e.g. `1.9.3 -> 1.9.4`): a normal reviewable PR, label `rhino`. The jarJar range does not change.
+  - **Out of the pinned minor line** (e.g. `2.x`): a **separate, lower-priority, clearly-labeled** PR (`rhino`, `major-review`, `do-not-automerge`) whose body spells out that it requires widening the `[${rhino_version},2.0)` range and a full script-engine test pass, and that it exists for awareness only. It is never grouped with patch PRs (distinct branch prefix).
 
 ### Enabling it
 
