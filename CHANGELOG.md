@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.28
+
+- Fixed: `BlockFacades.StateFacade` now implements Rhino's `Wrapper` across all 12 `26.x` builds and `ModJSContextFactory` overrides Rhino 1.9.3's `TypeInfo` `WrapFactory` overloads with `UnwrappingJavaObject` (plus `MappedJavaObject.of` for `TypeInfo`), so passing a block state stand-in to Java methods expecting `BlockState` (such as `ServerLevel.sendBlockUpdated`) unwraps cleanly while keeping property/method reads on the stand-in.
+- Fixed: `UnwrappingJavaObject` caches bound method wrappers, rejects foreign receivers on `.call(...)`, normalizes `null` `staticType`, and delegates JS `equals`/`hashCode` calls to the unwrapped target.
+- Documented: upstream Rhino 1.9.3 `Parser.defineSymbol` scoping limitation (`const` is function/script-scoped in sibling blocks and retains its first value in loops; use `let` or distinct names), and updated `docs/DEPENDENCIES.md`, `docs/REFERENCE.md`, and `docs/PORTING.md` for Rhino 1.9.3.
+- Confirmed: `java.lang.Class` remains denied in `ModJSContextFactory.DENIED_CLASSES` as intentional sandbox hardening.
+- Tests: added `ScriptEngineTest` coverage for `Wrapper` unwrapping, `equals`/`hashCode`, cached/receiver-checked methods, `java.lang.Class` blocking, and `let` vs `const` scoping, plus a live `ServerLevel.sendBlockUpdated` check in `smoke-test/server_scripts/smoke.js`.
+
 ## 2026.12.27
 
 - Upgraded: `org.mozilla:rhino` from `1.7.15.1` to **`1.9.3`** across all 17 builds (Java 11 bytecode, 0 transitive deps; widened `jarJar` range to `[1.9.3,2.0)` on Forge 1.x/NeoForge).
